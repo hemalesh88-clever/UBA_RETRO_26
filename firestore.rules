@@ -1,0 +1,1187 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following Cloud Firestore
+// collections and document schemas for the UBA Event platform:
+//
+// 1. Collection: adminUsers
+//    Document ID: {uid} (Firebase Auth UID)
+//    Fields:
+//      - uid: string (required, immutable, matches doc ID, 1..128 chars)
+//      - email: string (required, valid email, <= 254 chars)
+//      - role: string (required, 'admin' | 'superadmin' | 'super_admin')
+//      - status: string (required, 'active' | 'inactive')
+//      - createdAt: timestamp (required, immutable)
+//
+// 2. Collection: eventSettings
+//    Document ID: {docId} (typically 'main')
+//    Fields:
+//      - tempEventName: string (required, 1..120 chars)
+//      - officialEventTitle: string (required, 0..150 chars)
+//      - officialTitlePublished: bool (optional)
+//      - eventDescription: string (required, 0..2000 chars)
+//      - eventDate: string (required, 0..40 chars)
+//      - countdownTarget: string (required, 0..64 chars)
+//      - clubInfo: string (required, 0..500 chars)
+//      - collegeName: string (required, 0..200 chars)
+//      - contactEmail: string (required, empty or valid email <= 254 chars)
+//      - contactPhone: string (required, 0..25 chars)
+//      - whatsappLink: string (required, empty or http(s) URL <= 500 chars)
+//      - authorizedDomains: list<string> (required, max 20 entries)
+//      - registrationOpen: bool (required)
+//      - sportRegistrationOpen: bool (required)
+//      - emailPasswordAuthEnabled: bool (optional)
+//      - updatedAt: timestamp (optional)
+//
+// 3. Collection: sports
+//    Document ID: {sportId}
+//    Fields:
+//      - id: string (optional, 1..128 chars, no '/')
+//      - name: string (required, 1..80 chars)
+//      - description: string (required, 0..1000 chars)
+//      - imageUrl: string (required, empty, http(s) URL, or /sports/<asset> <= 1000 chars)
+//      - teamCapacity: int (required, 1..100)
+//      - participationModel: string (required, 'team' | 'individual')
+//      - category: string (optional, 'outdoor' | 'indoor')
+//      - customFields: list<map> (required, max 20 entries)
+//      - equipmentRequirements: string (optional, 0..500 chars)
+//      - active: bool (required)
+//      - displayOrder: int (required, 0..10000)
+//      - createdAt: timestamp (optional)
+//      - updatedAt: timestamp (optional)
+//
+// 4. Collection: studentUniqueLocks
+//    Document ID: {lockId} ('mobile_<10digits>' | 'roll_<13digits>' | 'email_<normalized>')
+//    Fields:
+//      - uid: string (required, owner UID, 1..128 chars)
+//      - type: string (required, 'mobile' | 'roll' | 'rollNumber' | 'email')
+//      - createdAt: timestamp (required, immutable)
+//
+// 5. Collection: students
+//    Document ID: {uid} (Firebase Auth UID)
+//    Fields:
+//      - uid: string (required, immutable, matches doc ID)
+//      - name: string (required, 1..100 chars)
+//      - mobile: string (required, 10 digits)
+//      - email: string (required, valid email <= 254 chars, matches auth token on create)
+//      - className: string (required, 1..50 chars)
+//      - department: string (required on create, optional for legacy docs on update, 1..60 chars)
+//      - section: string (required, 1..20 chars)
+//      - rollNumber: string (required, exact 13 digits ^\d{13}$ on create or update change; legacy ^[a-z0-9._-]{1,64}$ allowed when unchanged on update)
+//      - selectedSport: string (required, 1..128 chars, no '/')
+//      - teamId: string | null (required, null on create)
+//      - teamRole: string | null (required, null on create, 'leader' | 'member' when in team)
+//      - registrationDate: timestamp (required, immutable)
+//      - status: string (required, 'active' on create, 'active' | 'inactive')
+//      - extraFields: map<string, string> (optional, max 10 entries, values <= 200 chars)
+//
+// 6. Collection: teams
+//    Document ID: {teamId}
+//    Fields:
+//      - name: string (required, 1..60 chars)
+//      - code: string (required, immutable, ^[A-Z0-9-]{4,20}$)
+//      - sportId: string (required, immutable, 1..128 chars, no '/')
+//      - leaderId: string (required, immutable for students, 1..128 chars)
+//      - leaderName: string (optional, 0..100 chars)
+//      - memberIds: list<string> (required, max 100 entries, size == memberCount)
+//      - memberCount: int (required, 0..capacity)
+//      - capacity: int (required, immutable for students, 1..100)
+//      - status: string (required, 'incomplete' | 'full' | 'closed' | 'disbanded')
+//      - qrCredentialId: string | null (required)
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//
+// 7. Collection: qrCredentials
+//    Document ID: {credId}
+//    Fields:
+//      - teamId: string (required, immutable, 1..128 chars, no '/')
+//      - token: string (required, immutable, 16..128 chars)
+//      - status: string (required, 'active' | 'revoked')
+//      - createdAt: timestamp (required, immutable)
+//      - revokedAt: timestamp | null (required, null when active, timestamp when revoked)
+//
+// 8. Collection: auditLogs
+//    Document ID: {logId}
+//    Fields:
+//      - actorId: string (required, matches request.auth.uid)
+//      - action: string (required, 1..100 chars)
+//      - target: string (required, 1..200 chars)
+//      - summary: string (required, 1..1000 chars)
+//      - timestamp: timestamp (required, recent server timestamp)
+//
+// 9. Collection: teamRequests
+//    Document ID: {reqId} ('join_${teamId}_${studentId}' | 'leave_${teamId}_${studentId}')
+//    Fields:
+//      - type: string (required, immutable, 'join' | 'leave')
+//      - teamId: string (required, immutable, 1..128 chars, no '/')
+//      - teamName: string (optional, 0..60 chars)
+//      - teamCode: string (optional, 0..20 chars)
+//      - sportId: string (required, immutable, 1..128 chars, no '/')
+//      - leaderId: string (required, 1..128 chars, no '/')
+//      - studentId: string (required, immutable, 1..128 chars, no '/')
+//      - studentName: string (required, 1..100 chars)
+//      - studentEmail: string (optional, 0..254 chars)
+//      - studentRollNumber: string (optional, 0..64 chars)
+//      - studentAcademic: string (optional, 0..100 chars)
+//      - studentMobile: string (optional, 0..20 chars)
+//      - reason: string (optional, 0..300 chars)
+//      - status: string (required, 'pending' | 'approved' | 'rejected' | 'cancelled')
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//      - resolvedAt: timestamp | null (required, null when pending, timestamp when resolved)
+//      - resolvedBy: string | null (required, null when pending, valid doc ID when resolved)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the caller is authenticated.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the caller owns the resource by document UID.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the caller owns the resource via stored uid field.
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    // Check if the caller is an active admin via Firebase Auth custom claim or adminUsers/{uid}.
+    function isActiveAdmin() {
+      return request.auth != null &&
+             (('admin' in request.auth.token && request.auth.token.admin == true) ||
+              (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
+               get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active'));
+    }
+
+    // Read a student profile document by UID.
+    function studentDoc(id) {
+      return get(/databases/$(database)/documents/students/$(id));
+    }
+
+    // Verify UID hasn't been tampered with on create.
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure UID field is not modified on update.
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate document IDs used in path interpolations (prevents '/' path traversal).
+    function isValidDocId(id) {
+      return id is string && id.matches("^[^/]{1,128}$") && id != '.' && id != '..';
+    }
+
+    // Validate required fields exist.
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only allowed fields.
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields were not modified on update.
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate bounded string length.
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate optional string field length.
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate HTTP/HTTPS URL format.
+    function isValidUrl(url) {
+      return url is string &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // Validate email format (disallows leading/trailing/consecutive dots or edge hyphens in domain labels).
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 254 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$");
+    }
+
+    // Validate list type and upper bound.
+    function isValidList(listVal, maxSize) {
+      return listVal is list && listVal.size() <= maxSize;
+    }
+
+    // Validate recent timestamp (within the last 5 minutes, not in the future).
+    function isRecent(time) {
+      return time is timestamp &&
+             time > request.time - duration.value(5, 'm') &&
+             time <= request.time;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAdminUser(data, docUid) {
+      return hasOnlyAllowedFields(['uid', 'email', 'role', 'status', 'createdAt']) &&
+             hasRequiredFields(['uid', 'email', 'role', 'status', 'createdAt']) &&
+             data.uid is string && data.uid == docUid && isValidDocId(data.uid) &&
+             isValidEmail(data.email) && data.email.size() <= 254 &&
+             data.role is string && data.role in ['admin', 'superadmin', 'super_admin'] &&
+             data.status is string && data.status in ['active', 'inactive'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidDomainEntryAt(domains, idx) {
+      return domains.size() <= idx ||
+             (domains[idx] is string &&
+              domains[idx].size() >= 3 &&
+              domains[idx].size() <= 100 &&
+              domains[idx].trim().lower().matches("^@?([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$"));
+    }
+
+    function isValidDomainList(domains) {
+      return isValidList(domains, 20) &&
+             isValidDomainEntryAt(domains, 0) &&
+             isValidDomainEntryAt(domains, 1) &&
+             isValidDomainEntryAt(domains, 2) &&
+             isValidDomainEntryAt(domains, 3) &&
+             isValidDomainEntryAt(domains, 4) &&
+             isValidDomainEntryAt(domains, 5) &&
+             isValidDomainEntryAt(domains, 6) &&
+             isValidDomainEntryAt(domains, 7) &&
+             isValidDomainEntryAt(domains, 8) &&
+             isValidDomainEntryAt(domains, 9) &&
+             isValidDomainEntryAt(domains, 10) &&
+             isValidDomainEntryAt(domains, 11) &&
+             isValidDomainEntryAt(domains, 12) &&
+             isValidDomainEntryAt(domains, 13) &&
+             isValidDomainEntryAt(domains, 14) &&
+             isValidDomainEntryAt(domains, 15) &&
+             isValidDomainEntryAt(domains, 16) &&
+             isValidDomainEntryAt(domains, 17) &&
+             isValidDomainEntryAt(domains, 18) &&
+             isValidDomainEntryAt(domains, 19);
+    }
+
+    function isValidEventSettings(data) {
+      return hasOnlyAllowedFields([
+               'tempEventName', 'officialEventTitle', 'officialTitlePublished',
+               'eventDescription', 'eventDate', 'countdownTarget', 'clubInfo',
+               'collegeName', 'contactEmail', 'contactPhone', 'whatsappLink',
+               'authorizedDomains', 'registrationOpen', 'sportRegistrationOpen',
+               'emailPasswordAuthEnabled', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'tempEventName', 'officialEventTitle', 'eventDescription',
+               'eventDate', 'countdownTarget', 'clubInfo', 'collegeName',
+               'contactEmail', 'contactPhone', 'whatsappLink',
+               'authorizedDomains', 'registrationOpen', 'sportRegistrationOpen'
+             ]) &&
+             validStringLength('tempEventName', 1, 120) &&
+             validStringLength('officialEventTitle', 0, 150) &&
+             (!('officialTitlePublished' in data) || data.officialTitlePublished is bool) &&
+             validStringLength('eventDescription', 0, 2000) &&
+             validStringLength('eventDate', 0, 40) &&
+             validStringLength('countdownTarget', 0, 64) &&
+             validStringLength('clubInfo', 0, 500) &&
+             validStringLength('collegeName', 0, 200) &&
+             data.contactEmail is string &&
+             (data.contactEmail.size() == 0 || (isValidEmail(data.contactEmail) && data.contactEmail.size() <= 254)) &&
+             validStringLength('contactPhone', 0, 25) &&
+             data.whatsappLink is string &&
+             (data.whatsappLink.size() == 0 || (isValidUrl(data.whatsappLink) && data.whatsappLink.size() <= 500)) &&
+             isValidDomainList(data.authorizedDomains) &&
+             data.registrationOpen is bool &&
+             data.sportRegistrationOpen is bool &&
+             (!('emailPasswordAuthEnabled' in data) || data.emailPasswordAuthEnabled is bool) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidCustomFieldAt(fields, idx) {
+      return fields.size() <= idx || fields[idx] is map;
+    }
+
+    function isValidCustomFieldsList(fields) {
+      return isValidList(fields, 20) &&
+             isValidCustomFieldAt(fields, 0) &&
+             isValidCustomFieldAt(fields, 1) &&
+             isValidCustomFieldAt(fields, 2) &&
+             isValidCustomFieldAt(fields, 3) &&
+             isValidCustomFieldAt(fields, 4) &&
+             isValidCustomFieldAt(fields, 5) &&
+             isValidCustomFieldAt(fields, 6) &&
+             isValidCustomFieldAt(fields, 7) &&
+             isValidCustomFieldAt(fields, 8) &&
+             isValidCustomFieldAt(fields, 9) &&
+             isValidCustomFieldAt(fields, 10) &&
+             isValidCustomFieldAt(fields, 11) &&
+             isValidCustomFieldAt(fields, 12) &&
+             isValidCustomFieldAt(fields, 13) &&
+             isValidCustomFieldAt(fields, 14) &&
+             isValidCustomFieldAt(fields, 15) &&
+             isValidCustomFieldAt(fields, 16) &&
+             isValidCustomFieldAt(fields, 17) &&
+             isValidCustomFieldAt(fields, 18) &&
+             isValidCustomFieldAt(fields, 19);
+    }
+
+    function isValidSport(data) {
+      return hasOnlyAllowedFields([
+               'id', 'name', 'description', 'imageUrl', 'teamCapacity',
+               'participationModel', 'category', 'customFields', 'equipmentRequirements',
+               'active', 'displayOrder', 'createdAt', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'name', 'description', 'imageUrl', 'teamCapacity',
+               'participationModel', 'customFields', 'active', 'displayOrder'
+             ]) &&
+             (!('id' in data) || isValidDocId(data.id)) &&
+             validStringLength('name', 1, 80) &&
+             validStringLength('description', 0, 1000) &&
+             data.imageUrl is string &&
+             data.imageUrl.size() <= 1000 &&
+             (data.imageUrl.size() == 0 ||
+              isValidUrl(data.imageUrl) ||
+              (data.imageUrl.matches("^/sports/[a-zA-Z0-9._-]+$") &&
+               data.imageUrl != '/sports/.' &&
+               data.imageUrl != '/sports/..' &&
+               !data.imageUrl.matches("^/sports/.*\\.\\..*"))) &&
+             data.teamCapacity is int && data.teamCapacity >= 1 && data.teamCapacity <= 100 &&
+             data.participationModel is string && data.participationModel in ['team', 'individual'] &&
+             (!('category' in data) || (data.category is string && data.category in ['outdoor', 'indoor'])) &&
+             isValidCustomFieldsList(data.customFields) &&
+             isValidOptionalString('equipmentRequirements', 0, 500) &&
+             data.active is bool &&
+             data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidLockIdFormat(lockId, lockType) {
+      return (lockType == 'mobile' && lockId.matches("^mobile_\\d{10}$")) ||
+             (lockType in ['roll', 'rollNumber'] && lockId.matches("^roll_\\d{13}$")) ||
+             (lockType == 'email' && lockId.size() <= 260 && lockId.matches("^email_[a-z0-9._%+-]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$"));
+    }
+
+    function isValidRollNumber(roll) {
+      return roll is string && roll.size() == 13 && roll.matches("^\\d{13}$");
+    }
+
+    function isValidUniqueLock(data, lockId) {
+      return hasOnlyAllowedFields(['uid', 'type', 'createdAt']) &&
+             hasRequiredFields(['uid', 'type', 'createdAt']) &&
+             isValidDocId(data.uid) &&
+             data.type is string && data.type in ['mobile', 'roll', 'rollNumber', 'email'] &&
+             isValidLockIdFormat(lockId, data.type) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidExtraFieldEntry(extra, keys, idx) {
+      return keys.size() <= idx ||
+             (keys[idx] is string &&
+              keys[idx].size() >= 1 &&
+              keys[idx].size() <= 40 &&
+              extra[keys[idx]] is string &&
+              extra[keys[idx]].size() <= 200);
+    }
+
+    function isValidExtraFieldsMap(extra) {
+      let keys = extra.keys();
+      return extra.size() <= 10 &&
+             isValidExtraFieldEntry(extra, keys, 0) &&
+             isValidExtraFieldEntry(extra, keys, 1) &&
+             isValidExtraFieldEntry(extra, keys, 2) &&
+             isValidExtraFieldEntry(extra, keys, 3) &&
+             isValidExtraFieldEntry(extra, keys, 4) &&
+             isValidExtraFieldEntry(extra, keys, 5) &&
+             isValidExtraFieldEntry(extra, keys, 6) &&
+             isValidExtraFieldEntry(extra, keys, 7) &&
+             isValidExtraFieldEntry(extra, keys, 8) &&
+             isValidExtraFieldEntry(extra, keys, 9);
+    }
+
+    function isValidStudent(data, docUid) {
+      return hasOnlyAllowedFields([
+               'uid', 'name', 'mobile', 'email', 'className', 'department', 'section',
+               'rollNumber', 'selectedSport', 'teamId', 'teamRole',
+               'registrationDate', 'status', 'extraFields'
+             ]) &&
+             hasRequiredFields([
+               'uid', 'name', 'mobile', 'email', 'className', 'section',
+               'rollNumber', 'selectedSport', 'teamId', 'teamRole',
+               'registrationDate', 'status'
+             ]) &&
+             data.uid == docUid && isValidDocId(data.uid) &&
+             validStringLength('name', 1, 100) &&
+             data.mobile is string && data.mobile.matches("^\\d{10}$") &&
+             isValidEmail(data.email) && data.email.size() <= 254 &&
+             validStringLength('className', 1, 50) &&
+             isValidOptionalString('department', 1, 60) &&
+             validStringLength('section', 1, 20) &&
+             data.rollNumber is string &&
+             data.rollNumber.size() >= 1 && data.rollNumber.size() <= 64 &&
+             data.rollNumber.lower().trim().matches("^[a-z0-9._-]{1,64}$") &&
+             isValidDocId(data.selectedSport) &&
+             ((data.teamId == null && data.teamRole == null) ||
+              (isValidDocId(data.teamId) &&
+               data.teamRole is string && data.teamRole in ['leader', 'member'])) &&
+             data.registrationDate is timestamp &&
+             data.status is string && data.status in ['active', 'inactive'] &&
+             (!('extraFields' in data) || (data.extraFields is map && isValidExtraFieldsMap(data.extraFields)));
+    }
+
+    function matchesCleanDomain(emailDomain, clean) {
+      return clean.size() >= 3 &&
+             clean.matches("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$") &&
+             (emailDomain == clean ||
+              (emailDomain.size() > clean.size() + 1 &&
+               emailDomain[emailDomain.size() - clean.size() - 1 : emailDomain.size()] == ('.' + clean)));
+    }
+
+    function matchesDomainEntry(emailDomain, entry) {
+      return entry is string &&
+             entry.size() <= 100 &&
+             matchesCleanDomain(emailDomain, entry.trim().lower().replace("^@", ""));
+    }
+
+    function isDomainAllowedInList(emailDomain, domains) {
+      return emailDomain in domains ||
+             (domains.size() > 0 && matchesDomainEntry(emailDomain, domains[0])) ||
+             (domains.size() > 1 && matchesDomainEntry(emailDomain, domains[1])) ||
+             (domains.size() > 2 && matchesDomainEntry(emailDomain, domains[2])) ||
+             (domains.size() > 3 && matchesDomainEntry(emailDomain, domains[3])) ||
+             (domains.size() > 4 && matchesDomainEntry(emailDomain, domains[4])) ||
+             (domains.size() > 5 && matchesDomainEntry(emailDomain, domains[5])) ||
+             (domains.size() > 6 && matchesDomainEntry(emailDomain, domains[6])) ||
+             (domains.size() > 7 && matchesDomainEntry(emailDomain, domains[7])) ||
+             (domains.size() > 8 && matchesDomainEntry(emailDomain, domains[8])) ||
+             (domains.size() > 9 && matchesDomainEntry(emailDomain, domains[9])) ||
+             (domains.size() > 10 && matchesDomainEntry(emailDomain, domains[10])) ||
+             (domains.size() > 11 && matchesDomainEntry(emailDomain, domains[11])) ||
+             (domains.size() > 12 && matchesDomainEntry(emailDomain, domains[12])) ||
+             (domains.size() > 13 && matchesDomainEntry(emailDomain, domains[13])) ||
+             (domains.size() > 14 && matchesDomainEntry(emailDomain, domains[14])) ||
+             (domains.size() > 15 && matchesDomainEntry(emailDomain, domains[15])) ||
+             (domains.size() > 16 && matchesDomainEntry(emailDomain, domains[16])) ||
+             (domains.size() > 17 && matchesDomainEntry(emailDomain, domains[17])) ||
+             (domains.size() > 18 && matchesDomainEntry(emailDomain, domains[18])) ||
+             (domains.size() > 19 && matchesDomainEntry(emailDomain, domains[19]));
+    }
+
+    function isAuthorizedEmailDomain(email) {
+      let settingsPath = /databases/$(database)/documents/eventSettings/main;
+      let parts = email.lower().trim().split("@");
+      return !exists(settingsPath) ||
+             !('authorizedDomains' in get(settingsPath).data) ||
+             !(get(settingsPath).data.authorizedDomains is list) ||
+             get(settingsPath).data.authorizedDomains.size() == 0 ||
+             (parts.size() == 2 &&
+              isDomainAllowedInList(parts[1], get(settingsPath).data.authorizedDomains));
+    }
+
+    function hasValidUniqueLocksAfter(data, uid) {
+      let mobileLock = /databases/$(database)/documents/studentUniqueLocks/$('mobile_' + data.mobile.trim());
+      let rollLock = /databases/$(database)/documents/studentUniqueLocks/$('roll_' + data.rollNumber);
+      let emailLock = /databases/$(database)/documents/studentUniqueLocks/$('email_' + data.email.lower().trim());
+      return existsAfter(mobileLock) && getAfter(mobileLock).data.uid == uid &&
+             existsAfter(rollLock) && getAfter(rollLock).data.uid == uid &&
+             existsAfter(emailLock) && getAfter(emailLock).data.uid == uid;
+    }
+
+    // Verify a newly created uniqueness lock is atomically bound to the caller's new student profile.
+    function isLockBoundToNewStudent(lockId, lockType, uid) {
+      let studentPath = /databases/$(database)/documents/students/$(uid);
+      return !exists(studentPath) &&
+             existsAfter(studentPath) &&
+             ((lockType == 'mobile' &&
+               getAfter(studentPath).data.mobile is string &&
+               lockId == 'mobile_' + getAfter(studentPath).data.mobile.trim()) ||
+              (lockType in ['roll', 'rollNumber'] &&
+               getAfter(studentPath).data.rollNumber is string &&
+               lockId == 'roll_' + getAfter(studentPath).data.rollNumber) ||
+              (lockType == 'email' &&
+               getAfter(studentPath).data.email is string &&
+               lockId == 'email_' + getAfter(studentPath).data.email.lower().trim()));
+    }
+
+    // Check if a teamRequests document ID is strictly scoped to the caller's UID.
+    function isSelfTeamRequestId(reqId) {
+      let uid = request.auth.uid;
+      return isValidDocId(reqId) &&
+             uid is string &&
+             uid.size() > 0 &&
+             reqId.matches("^(join|leave)_[^/]+_.+$") &&
+             ((reqId.size() > 6 + uid.size() &&
+               reqId[0:5] == 'join_' &&
+               reqId[reqId.size() - uid.size() - 1 : reqId.size()] == ('_' + uid)) ||
+              (reqId.size() > 7 + uid.size() &&
+               reqId[0:6] == 'leave_' &&
+               reqId[reqId.size() - uid.size() - 1 : reqId.size()] == ('_' + uid)));
+    }
+
+    function isValidNewStudentCreate(data, uid) {
+      return data.teamId == null &&
+             data.teamRole == null &&
+             data.status == 'active' &&
+             isRecent(data.registrationDate) &&
+             'department' in data &&
+             data.department is string &&
+             data.department.size() >= 1 &&
+             data.department.size() <= 60 &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             data.email.lower() == request.auth.token.email.lower() &&
+             isAuthorizedEmailDomain(data.email) &&
+             hasValidUniqueLocksAfter(data, uid);
+    }
+
+    function isSportActiveIfSeeded(sportId) {
+      let sportPath = /databases/$(database)/documents/sports/$(sportId);
+      return !exists(sportPath) || get(sportPath).data.active == true;
+    }
+
+    function canReadStudentProfile(targetUid) {
+      let callerPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return request.auth.uid == targetUid ||
+             (resource != null &&
+              exists(callerPath) &&
+              ((isValidDocId(resource.data.teamId) &&
+                get(callerPath).data.teamId == resource.data.teamId &&
+                exists(/databases/$(database)/documents/teams/$(resource.data.teamId)) &&
+                request.auth.uid in get(/databases/$(database)/documents/teams/$(resource.data.teamId)).data.memberIds &&
+                targetUid in get(/databases/$(database)/documents/teams/$(resource.data.teamId)).data.memberIds) ||
+               (get(callerPath).data.teamRole == 'leader' &&
+                isValidDocId(get(callerPath).data.teamId) &&
+                exists(/databases/$(database)/documents/teams/$(get(callerPath).data.teamId)) &&
+                get(/databases/$(database)/documents/teams/$(get(callerPath).data.teamId)).data.leaderId == request.auth.uid &&
+                exists(/databases/$(database)/documents/teamRequests/$('join_' + get(callerPath).data.teamId + '_' + targetUid)) &&
+                get(/databases/$(database)/documents/teamRequests/$('join_' + get(callerPath).data.teamId + '_' + targetUid)).data.status == 'pending')));
+    }
+
+    function isValidStudentSportUpdate(uid) {
+      return request.auth.uid == uid &&
+             resource.data.status == 'active' &&
+             resource.data.teamId == null &&
+             resource.data.teamRole == null &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selectedSport', 'extraFields']) &&
+             isValidDocId(request.resource.data.selectedSport) &&
+             isSportActiveIfSeeded(request.resource.data.selectedSport);
+    }
+
+    function isStudentCreatingTeamAsLeaderAfter(teamId, uid, studentSport) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return !exists(teamPath) &&
+             existsAfter(teamPath) &&
+             getAfter(teamPath).data.leaderId == uid &&
+             getAfter(teamPath).data.sportId == studentSport &&
+             uid in getAfter(teamPath).data.memberIds;
+    }
+
+    function isLeaderDisbandingTeamAfter(teamId, uid) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return exists(teamPath) &&
+             get(teamPath).data.leaderId == uid &&
+             get(teamPath).data.memberCount == 1 &&
+             existsAfter(teamPath) &&
+             getAfter(teamPath).data.status == 'disbanded' &&
+             !(uid in getAfter(teamPath).data.memberIds);
+    }
+
+    function isLeaderAddingApprovedMemberAfter(teamId, targetUid, studentSport) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      let joinReqPath = /databases/$(database)/documents/teamRequests/$('join_' + teamId + '_' + targetUid);
+      return exists(teamPath) &&
+             get(teamPath).data.leaderId == request.auth.uid &&
+             get(teamPath).data.sportId == studentSport &&
+             !(targetUid in get(teamPath).data.memberIds) &&
+             existsAfter(teamPath) &&
+             targetUid in getAfter(teamPath).data.memberIds &&
+             getAfter(teamPath).data.leaderId != targetUid &&
+             exists(joinReqPath) &&
+             get(joinReqPath).data.status == 'pending' &&
+             existsAfter(joinReqPath) &&
+             getAfter(joinReqPath).data.status == 'approved';
+    }
+
+    function isLeaderRemovingStudentFromTeam(teamId, targetUid) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return exists(teamPath) &&
+             get(teamPath).data.leaderId == request.auth.uid &&
+             targetUid != request.auth.uid &&
+             existsAfter(teamPath) &&
+             !(targetUid in getAfter(teamPath).data.memberIds);
+    }
+
+    function isValidStudentMembershipUpdate(uid) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teamId', 'teamRole']) &&
+             (
+               // Student creating a new team as leader in an atomic transaction.
+               (request.auth.uid == uid &&
+                resource.data.status == 'active' &&
+                resource.data.teamId == null &&
+                resource.data.teamRole == null &&
+                request.resource.data.teamRole == 'leader' &&
+                isValidDocId(request.resource.data.teamId) &&
+                isStudentCreatingTeamAsLeaderAfter(
+                  request.resource.data.teamId,
+                  uid,
+                  resource.data.selectedSport
+                )) ||
+               // Solo team leader disbanding their own team atomically.
+               (request.auth.uid == uid &&
+                isValidDocId(resource.data.teamId) &&
+                resource.data.teamRole == 'leader' &&
+                request.resource.data.teamId == null &&
+                request.resource.data.teamRole == null &&
+                isLeaderDisbandingTeamAfter(resource.data.teamId, uid)) ||
+               // Team leader adding an approved join-request applicant atomically.
+               (uid != request.auth.uid &&
+                resource.data.status == 'active' &&
+                resource.data.teamId == null &&
+                resource.data.teamRole == null &&
+                isValidDocId(request.resource.data.teamId) &&
+                request.resource.data.teamRole == 'member' &&
+                isLeaderAddingApprovedMemberAfter(
+                  request.resource.data.teamId,
+                  uid,
+                  resource.data.selectedSport
+                )) ||
+               // Team leader removing a non-leader member (via leave approval or roster removal).
+               (isValidDocId(resource.data.teamId) &&
+                request.resource.data.teamId == null &&
+                request.resource.data.teamRole == null &&
+                isLeaderRemovingStudentFromTeam(resource.data.teamId, uid))
+             );
+    }
+
+    function isValidTeam(data) {
+      return hasOnlyAllowedFields([
+               'name', 'code', 'sportId', 'leaderId', 'leaderName', 'memberIds',
+               'memberCount', 'capacity', 'status', 'qrCredentialId',
+               'createdAt', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'name', 'code', 'sportId', 'leaderId', 'memberIds',
+               'memberCount', 'capacity', 'status', 'qrCredentialId',
+               'createdAt', 'updatedAt'
+             ]) &&
+             validStringLength('name', 1, 60) &&
+             data.code is string && data.code.matches("^[A-Z0-9-]{4,20}$") &&
+             isValidDocId(data.sportId) &&
+             isValidDocId(data.leaderId) &&
+             isValidOptionalString('leaderName', 0, 100) &&
+             data.capacity is int && data.capacity >= 1 && data.capacity <= 100 &&
+             data.memberCount is int && data.memberCount >= 0 && data.memberCount <= data.capacity &&
+             isValidList(data.memberIds, 100) &&
+             data.memberIds.size() == data.memberCount &&
+             (data.memberIds.size() == 0 || isValidDocId(data.memberIds[0])) &&
+             data.status is string && data.status in ['incomplete', 'full', 'closed', 'disbanded'] &&
+             (data.qrCredentialId == null || isValidDocId(data.qrCredentialId)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function hasValidActiveQrAfter(qrId, teamId) {
+      let qrPath = /databases/$(database)/documents/qrCredentials/$(qrId);
+      return existsAfter(qrPath) &&
+             getAfter(qrPath).data.teamId == teamId &&
+             getAfter(qrPath).data.status == 'active';
+    }
+
+    function isOldQrRevokedAfter(qrId) {
+      let qrPath = /databases/$(database)/documents/qrCredentials/$(qrId);
+      return existsAfter(qrPath) &&
+             getAfter(qrPath).data.status == 'revoked';
+    }
+
+    // Validate built-in default sport IDs and capacities when sports/{sportId} is not yet seeded.
+    function isDefaultSportCapacity(sportId, capacity) {
+      return sportId is string &&
+             capacity is int &&
+             ((sportId in ['cricket', 'football', 'hockey'] && capacity == 11) ||
+              (sportId in ['handball', 'throwball'] && capacity == 7) ||
+              (sportId == 'volleyball' && capacity == 6) ||
+              (sportId == 'basketball' && capacity == 5) ||
+              (sportId == 'carrom' && capacity == 4) ||
+              (sportId in ['badminton', 'table-tennis', 'tennis', 'chess', 'boxing'] && capacity == 2) ||
+              (sportId in ['athletics', 'skating', 'swimming', 'yoga'] && capacity == 1));
+    }
+
+    function canCreateTeam(teamId) {
+      let data = request.resource.data;
+      let sportPath = /databases/$(database)/documents/sports/$(data.sportId);
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return data.leaderId == request.auth.uid &&
+             data.memberIds == [request.auth.uid] &&
+             data.memberCount == 1 &&
+             isRecent(data.createdAt) &&
+             isRecent(data.updatedAt) &&
+             ((exists(sportPath) &&
+               get(sportPath).data.active == true &&
+               data.capacity == get(sportPath).data.teamCapacity) ||
+              (!exists(sportPath) &&
+               isDefaultSportCapacity(data.sportId, data.capacity))) &&
+             ((data.capacity == 1 &&
+               data.status == 'full' &&
+               (data.qrCredentialId == null ||
+                (isValidDocId(data.qrCredentialId) &&
+                 hasValidActiveQrAfter(data.qrCredentialId, teamId)))) ||
+              (data.capacity > 1 &&
+               data.status == 'incomplete' &&
+               data.qrCredentialId == null)) &&
+             exists(studentPath) &&
+             get(studentPath).data.status == 'active' &&
+             get(studentPath).data.selectedSport == data.sportId &&
+             get(studentPath).data.teamId == null &&
+             existsAfter(studentPath) &&
+             getAfter(studentPath).data.teamId == teamId &&
+             getAfter(studentPath).data.teamRole == 'leader';
+    }
+
+    function isValidApprovedJoinMember(teamId, oldData, newData, addedUid) {
+      let joinReqPath = /databases/$(database)/documents/teamRequests/$('join_' + teamId + '_' + addedUid);
+      let studentPath = /databases/$(database)/documents/students/$(addedUid);
+      return addedUid != oldData.leaderId &&
+             !(addedUid in oldData.memberIds) &&
+             ((newData.memberCount < oldData.capacity &&
+               newData.status == 'incomplete' &&
+               newData.qrCredentialId == null) ||
+              (newData.memberCount == oldData.capacity &&
+               newData.status == 'full' &&
+               isValidDocId(newData.qrCredentialId) &&
+               hasValidActiveQrAfter(newData.qrCredentialId, teamId))) &&
+             exists(joinReqPath) &&
+             get(joinReqPath).data.type == 'join' &&
+             get(joinReqPath).data.teamId == teamId &&
+             get(joinReqPath).data.studentId == addedUid &&
+             get(joinReqPath).data.status == 'pending' &&
+             existsAfter(joinReqPath) &&
+             getAfter(joinReqPath).data.status == 'approved' &&
+             exists(studentPath) &&
+             get(studentPath).data.status == 'active' &&
+             get(studentPath).data.selectedSport == oldData.sportId &&
+             get(studentPath).data.teamId == null &&
+             get(studentPath).data.teamRole == null &&
+             existsAfter(studentPath) &&
+             getAfter(studentPath).data.teamId == teamId &&
+             getAfter(studentPath).data.teamRole == 'member';
+    }
+
+    function isLeaderApprovingJoin(teamId) {
+      let oldData = resource.data;
+      let newData = request.resource.data;
+      return request.auth.uid == oldData.leaderId &&
+             oldData.status == 'incomplete' &&
+             oldData.memberCount >= 1 &&
+             oldData.memberCount < oldData.capacity &&
+             newData.memberIds.hasAll(oldData.memberIds) &&
+             newData.memberIds.size() == oldData.memberCount + 1 &&
+             newData.memberIds.toSet().size() == newData.memberIds.size() &&
+             newData.memberCount == oldData.memberCount + 1 &&
+             isValidDocId(newData.memberIds[oldData.memberCount]) &&
+             isValidApprovedJoinMember(
+               teamId,
+               oldData,
+               newData,
+               newData.memberIds[oldData.memberCount]
+             );
+    }
+
+    // Verify solo leader's own student record clears teamId and teamRole atomically.
+    function isSelfStudentClearedAfter() {
+      let selfStudentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return exists(selfStudentPath) &&
+             existsAfter(selfStudentPath) &&
+             getAfter(selfStudentPath).data.teamId == null &&
+             getAfter(selfStudentPath).data.teamRole == null;
+    }
+
+    function isMemberLeavingOrRemoved(teamId) {
+      let oldData = resource.data;
+      let newData = request.resource.data;
+      return request.auth.uid == oldData.leaderId &&
+             oldData.status in ['incomplete', 'full'] &&
+             oldData.memberCount >= 2 &&
+             oldData.memberIds.hasAll(newData.memberIds) &&
+             newData.memberIds.size() == oldData.memberCount - 1 &&
+             newData.memberIds.toSet().size() == newData.memberIds.size() &&
+             newData.memberCount == oldData.memberCount - 1 &&
+             oldData.leaderId in newData.memberIds &&
+             newData.status == 'incomplete' &&
+             newData.qrCredentialId == null &&
+             (oldData.qrCredentialId == null ||
+              (isValidDocId(oldData.qrCredentialId) &&
+               isOldQrRevokedAfter(oldData.qrCredentialId)));
+    }
+
+    function isLeaderDisbandingSoloTeam(teamId) {
+      let oldData = resource.data;
+      let newData = request.resource.data;
+      return request.auth.uid == oldData.leaderId &&
+             oldData.status in ['incomplete', 'full'] &&
+             oldData.memberCount == 1 &&
+             oldData.memberIds == [request.auth.uid] &&
+             newData.status == 'disbanded' &&
+             newData.memberIds.size() == 0 &&
+             newData.memberCount == 0 &&
+             newData.qrCredentialId == null &&
+             (oldData.qrCredentialId == null ||
+              (isValidDocId(oldData.qrCredentialId) &&
+               isOldQrRevokedAfter(oldData.qrCredentialId))) &&
+             isSelfStudentClearedAfter();
+    }
+
+    function isValidStudentTeamUpdate(teamId) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'memberIds', 'memberCount', 'status', 'qrCredentialId', 'updatedAt'
+             ]) &&
+             isRecent(request.resource.data.updatedAt) &&
+             (isLeaderApprovingJoin(teamId) ||
+              isMemberLeavingOrRemoved(teamId) ||
+              isLeaderDisbandingSoloTeam(teamId));
+    }
+
+    function isValidQrCredential(data) {
+      return hasOnlyAllowedFields(['teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
+             hasRequiredFields(['teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
+             isValidDocId(data.teamId) &&
+             validStringLength('token', 16, 128) &&
+             data.status is string && data.status in ['active', 'revoked'] &&
+             data.createdAt is timestamp &&
+             ((data.status == 'active' && data.revokedAt == null) ||
+              (data.status == 'revoked' && data.revokedAt is timestamp));
+    }
+
+    function isTeamMember(teamId) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return exists(teamPath) && request.auth.uid in get(teamPath).data.memberIds;
+    }
+
+    function isValidStudentQrCreate(teamId, credId) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return request.resource.data.status == 'active' &&
+             request.resource.data.revokedAt == null &&
+             isRecent(request.resource.data.createdAt) &&
+             existsAfter(teamPath) &&
+             getAfter(teamPath).data.status == 'full' &&
+             getAfter(teamPath).data.qrCredentialId == credId &&
+             getAfter(teamPath).data.leaderId == request.auth.uid &&
+             request.auth.uid in getAfter(teamPath).data.memberIds;
+    }
+
+    function isValidStudentQrRevoke(teamId) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt']) &&
+             resource.data.status == 'active' &&
+             request.resource.data.status == 'revoked' &&
+             isRecent(request.resource.data.revokedAt) &&
+             exists(teamPath) &&
+             get(teamPath).data.leaderId == request.auth.uid &&
+             request.auth.uid in get(teamPath).data.memberIds &&
+             existsAfter(teamPath) &&
+             getAfter(teamPath).data.qrCredentialId == null;
+    }
+
+    function isValidAuditLog(data) {
+      return hasOnlyAllowedFields(['actorId', 'action', 'target', 'summary', 'timestamp']) &&
+             hasRequiredFields(['actorId', 'action', 'target', 'summary', 'timestamp']) &&
+             isValidDocId(data.actorId) &&
+             data.actorId == request.auth.uid &&
+             validStringLength('action', 1, 100) &&
+             validStringLength('target', 1, 200) &&
+             validStringLength('summary', 1, 1000) &&
+             isRecent(data.timestamp);
+    }
+
+    function isValidTeamRequest(data, reqId) {
+      return hasOnlyAllowedFields([
+               'type', 'teamId', 'teamName', 'teamCode', 'sportId', 'leaderId',
+               'studentId', 'studentName', 'studentEmail', 'studentRollNumber',
+               'studentAcademic', 'studentMobile', 'reason', 'status',
+               'createdAt', 'updatedAt', 'resolvedAt', 'resolvedBy'
+             ]) &&
+             hasRequiredFields([
+               'type', 'teamId', 'sportId', 'leaderId', 'studentId', 'studentName',
+               'status', 'createdAt', 'updatedAt', 'resolvedAt', 'resolvedBy'
+             ]) &&
+             data.type is string && data.type in ['join', 'leave'] &&
+             isValidDocId(data.teamId) &&
+             isValidDocId(data.sportId) &&
+             isValidDocId(data.leaderId) &&
+             isValidDocId(data.studentId) &&
+             reqId == data.type + '_' + data.teamId + '_' + data.studentId &&
+             isValidOptionalString('teamName', 0, 60) &&
+             isValidOptionalString('teamCode', 0, 20) &&
+             validStringLength('studentName', 1, 100) &&
+             isValidOptionalString('studentEmail', 0, 254) &&
+             isValidOptionalString('studentRollNumber', 0, 64) &&
+             isValidOptionalString('studentAcademic', 0, 100) &&
+             isValidOptionalString('studentMobile', 0, 20) &&
+             isValidOptionalString('reason', 0, 300) &&
+             data.status is string &&
+             data.status in ['pending', 'approved', 'rejected', 'cancelled'] &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             ((data.status == 'pending' &&
+               data.resolvedAt == null &&
+               data.resolvedBy == null) ||
+              (data.status in ['approved', 'rejected', 'cancelled'] &&
+               data.resolvedAt is timestamp &&
+               isValidDocId(data.resolvedBy)));
+    }
+
+    function isValidStudentTeamRequestEligibility(data) {
+      let teamPath = /databases/$(database)/documents/teams/$(data.teamId);
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      return data.studentId == request.auth.uid &&
+             data.status == 'pending' &&
+             exists(teamPath) &&
+             get(teamPath).data.leaderId == data.leaderId &&
+             get(teamPath).data.sportId == data.sportId &&
+             exists(studentPath) &&
+             get(studentPath).data.status == 'active' &&
+             get(studentPath).data.selectedSport == data.sportId &&
+             ((data.type == 'join' &&
+               get(studentPath).data.teamId == null &&
+               get(teamPath).data.status == 'incomplete' &&
+               get(teamPath).data.memberCount < get(teamPath).data.capacity &&
+               !(request.auth.uid in get(teamPath).data.memberIds)) ||
+              (data.type == 'leave' &&
+               get(studentPath).data.teamId == data.teamId &&
+               request.auth.uid in get(teamPath).data.memberIds &&
+               get(teamPath).data.leaderId != request.auth.uid));
+    }
+
+    function isValidStudentCreatingTeamRequest(data) {
+      return isRecent(data.createdAt) &&
+             isRecent(data.updatedAt) &&
+             isValidStudentTeamRequestEligibility(data);
+    }
+
+    function isStudentCancellingTeamRequest(data) {
+      return resource.data.studentId == request.auth.uid &&
+             resource.data.status == 'pending' &&
+             data.status == 'cancelled' &&
+             data.resolvedBy == request.auth.uid &&
+             isRecent(data.resolvedAt) &&
+             isRecent(data.updatedAt) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status', 'updatedAt', 'resolvedAt', 'resolvedBy'
+             ]);
+    }
+
+    function isValidStudentCreatingTeamRequestAfterReopen(data) {
+      return resource.data.studentId == request.auth.uid &&
+             resource.data.status in ['rejected', 'cancelled', 'approved'] &&
+             isRecent(data.updatedAt) &&
+             isValidStudentTeamRequestEligibility(data);
+    }
+
+    function isLeaderResolvingTeamAtomically(data) {
+      let teamPath = /databases/$(database)/documents/teams/$(data.teamId);
+      let studentPath = /databases/$(database)/documents/students/$(data.studentId);
+      return (data.type == 'join' &&
+              !(data.studentId in get(teamPath).data.memberIds) &&
+              existsAfter(teamPath) &&
+              data.studentId in getAfter(teamPath).data.memberIds &&
+              existsAfter(studentPath) &&
+              getAfter(studentPath).data.teamId == data.teamId &&
+              getAfter(studentPath).data.teamRole == 'member') ||
+             (data.type == 'leave' &&
+              data.studentId in get(teamPath).data.memberIds &&
+              data.studentId != get(teamPath).data.leaderId &&
+              existsAfter(teamPath) &&
+              !(data.studentId in getAfter(teamPath).data.memberIds) &&
+              existsAfter(studentPath) &&
+              getAfter(studentPath).data.teamId == null &&
+              getAfter(studentPath).data.teamRole == null);
+    }
+
+    function isLeaderResolvingTeamRequest(data) {
+      let teamPath = /databases/$(database)/documents/teams/$(data.teamId);
+      return resource.data.status == 'pending' &&
+             data.status in ['approved', 'rejected'] &&
+             data.resolvedBy == request.auth.uid &&
+             isRecent(data.resolvedAt) &&
+             isRecent(data.updatedAt) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'status', 'updatedAt', 'resolvedAt', 'resolvedBy'
+             ]) &&
+             exists(teamPath) &&
+             get(teamPath).data.leaderId == request.auth.uid &&
+             (data.status == 'rejected' || isLeaderResolvingTeamAtomically(data));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. Admin Users: Only active admins (custom-claim or Firestore-backed) can manage or list admin records.
+    match /adminUsers/{uid} {
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isActiveAdmin());
+      allow list: if isActiveAdmin();
+      allow create: if isActiveAdmin() &&
+                       isValidAdminUser(request.resource.data, uid) &&
+                       isRecent(request.resource.data.createdAt);
+      allow update: if isActiveAdmin() &&
+                       isValidAdminUser(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid', 'createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // 2. Event Settings: Publicly readable for landing & registration; admin-only writes.
+    match /eventSettings/{docId} {
+      allow read: if true;
+      allow create: if isActiveAdmin() && isValidEventSettings(request.resource.data);
+      allow update: if isActiveAdmin() && isValidEventSettings(request.resource.data);
+      allow delete: if isActiveAdmin();
+    }
+
+    // 3. Sports: Publicly readable for discovery & registration; admin-only writes.
+    match /sports/{sportId} {
+      allow read: if true;
+      allow create: if isActiveAdmin() && isValidSport(request.resource.data);
+      allow update: if isActiveAdmin() && isValidSport(request.resource.data);
+      allow delete: if isActiveAdmin();
+    }
+
+    // 4. Student Unique Locks: Uniqueness guard for mobile, roll number, and email without exposing student list.
+    match /studentUniqueLocks/{lockId} {
+      allow get: if isAuthenticated();
+      allow list: if isActiveAdmin();
+      allow create: if isAuthenticated() &&
+                       isValidUniqueLock(request.resource.data, lockId) &&
+                       isRecent(request.resource.data.createdAt) &&
+                       ((!exists(/databases/$(database)/documents/studentUniqueLocks/$(lockId)) &&
+                         request.resource.data.uid == request.auth.uid &&
+                         isLockBoundToNewStudent(lockId, request.resource.data.type, request.auth.uid)) ||
+                        isActiveAdmin());
+      allow update: if isActiveAdmin() &&
+                       isValidUniqueLock(request.resource.data, lockId) &&
+                       areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    // 5. Students: Restricted PII; get allowed for self, teammates, leader of pending join request, or active admins.
+    match /students/{uid} {
+      allow get: if isAuthenticated() &&
+                    (canReadStudentProfile(uid) || isActiveAdmin());
+      allow list: if isActiveAdmin();
+      allow create: if isAuthenticated() &&
+                       isValidStudent(request.resource.data, uid) &&
+                       isValidRollNumber(request.resource.data.rollNumber) &&
+                       ((isOwner(uid) && isValidNewStudentCreate(request.resource.data, uid)) ||
+                        (isActiveAdmin() &&
+                         'department' in request.resource.data &&
+                         isRecent(request.resource.data.registrationDate)));
+      allow update: if isAuthenticated() &&
+                       isValidStudent(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid', 'registrationDate']) &&
+                       (('rollNumber' in resource.data &&
+                         request.resource.data.rollNumber == resource.data.rollNumber) ||
+                        isValidRollNumber(request.resource.data.rollNumber)) &&
+                       (isValidStudentMembershipUpdate(uid) ||
+                        isValidStudentSportUpdate(uid) ||
+                        isActiveAdmin());
+      allow delete: if isActiveAdmin();
+    }
+
+    // 6. Teams: Authenticated read; atomic student creation and membership transitions.
+    match /teams/{teamId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+                       isValidTeam(request.resource.data) &&
+                       (canCreateTeam(teamId) || isActiveAdmin());
+      allow update: if isAuthenticated() &&
+                       isValidTeam(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['code', 'sportId', 'createdAt']) &&
+                       (isValidStudentTeamUpdate(teamId) || isActiveAdmin());
+      allow delete: if isActiveAdmin();
+    }
+
+    // 7. QR Credentials: Readable by team members and active admins; atomic creation/revocation with team state.
+    match /qrCredentials/{credId} {
+      allow get: if isAuthenticated() &&
+                    ((resource != null &&
+                      isValidDocId(resource.data.teamId) &&
+                      isTeamMember(resource.data.teamId)) ||
+                     isActiveAdmin());
+      allow list: if isActiveAdmin();
+      allow create: if isAuthenticated() &&
+                       isValidQrCredential(request.resource.data) &&
+                       (isValidStudentQrCreate(request.resource.data.teamId, credId) ||
+                        isActiveAdmin());
+      allow update: if isAuthenticated() &&
+                       isValidQrCredential(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['teamId', 'token', 'createdAt']) &&
+                       (isValidStudentQrRevoke(resource.data.teamId) ||
+                        isActiveAdmin());
+      allow delete: if isActiveAdmin();
+    }
+
+    // 8. Audit Logs: Append-only by active admins; immutable history.
+    match /auditLogs/{logId} {
+      allow read: if isActiveAdmin();
+      allow create: if isActiveAdmin() && isValidAuditLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    // 9. Team Requests: Join & Leave approval workflow scoped to requester, team leader, and active admins.
+    match /teamRequests/{reqId} {
+      allow get: if isAuthenticated() &&
+                    ((resource == null &&
+                      (isSelfTeamRequestId(reqId) || isActiveAdmin())) ||
+                     (resource != null &&
+                      (resource.data.studentId == request.auth.uid ||
+                       resource.data.leaderId == request.auth.uid ||
+                       isActiveAdmin())));
+      allow list: if isAuthenticated() &&
+                     (resource.data.studentId == request.auth.uid ||
+                      resource.data.leaderId == request.auth.uid ||
+                      isActiveAdmin());
+      allow create: if isAuthenticated() &&
+                       isValidTeamRequest(request.resource.data, reqId) &&
+                       (isValidStudentCreatingTeamRequest(request.resource.data) ||
+                        isActiveAdmin());
+      allow update: if isAuthenticated() &&
+                       isValidTeamRequest(request.resource.data, reqId) &&
+                       areImmutableFieldsUnchanged(['type', 'teamId', 'sportId', 'studentId', 'createdAt']) &&
+                       (isStudentCancellingTeamRequest(request.resource.data) ||
+                        isValidStudentCreatingTeamRequestAfterReopen(request.resource.data) ||
+                        isLeaderResolvingTeamRequest(request.resource.data) ||
+                        isActiveAdmin());
+      allow delete: if isActiveAdmin();
+    }
+
+    // Default Deny: Reject all other paths and operations.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

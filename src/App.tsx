@@ -1,0 +1,334 @@
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import toast, { Toaster } from 'react-hot-toast';
+import { auth } from './lib/firebase';
+import {
+  getEventSettings,
+  getAllSports,
+  isAdminUser,
+  subscribeStudentProfile,
+} from './lib/firestore';
+import {
+  completeStudentGoogleAuth,
+  consumeGoogleRedirectResult,
+} from './lib/googleAuth';
+import {
+  useAppStore,
+  INITIAL_EVENT_SETTINGS,
+  INITIAL_SPORTS,
+} from './store/appStore';
+import LoadingScreen from './components/ui/LoadingScreen';
+import IntroOverlay from './components/ui/IntroOverlay';
+import LandingPage from './pages/LandingPage';
+
+// Lazy-loaded portal routes for fast mobile initial paint
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
+const CreateTeamPage = lazy(() => import('./pages/student/CreateTeam'));
+const JoinTeamPage = lazy(() => import('./pages/student/JoinTeam'));
+const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
+const TeamQRPage = lazy(() => import('./pages/student/TeamQR'));
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
+const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
+const AdminTeams = lazy(() => import('./pages/admin/AdminTeams'));
+const AdminQRScanner = lazy(() => import('./pages/admin/AdminQRScanner'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+const AccessDenied = lazy(() => import('./pages/AccessDenied'));
+
+function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
+  const { user, studentProfile, isAdmin, isLoading } = useAppStore();
+  if (isLoading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (isAdmin && !studentProfile) return <Navigate to="/admin" replace />;
+  if (!studentProfile) return <Navigate to="/register" replace />;
+  return <>{children}</>;
+}
+
+function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
+  const { user, isAdmin, isLoading } = useAppStore();
+  if (isLoading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!isAdmin) return <Navigate to="/access-denied" replace />;
+  return <>{children}</>;
+}
+
+function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
+  const { user, studentProfile, isAdmin } = useAppStore();
+  if (user && isAdmin) return <Navigate to="/admin" replace />;
+  if (user && studentProfile) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+}
+
+export default function App() {
+  const {
+    setUser,
+    setStudentProfile,
+    setEventSettings,
+    setSports,
+    setIsAdmin,
+    setIsLoading,
+  } = useAppStore();
+
+  useEffect(() => {
+    let active = true;
+
+    const initData = async () => {
+      try {
+        const [settings, sports] = await Promise.all([getEventSettings(), getAllSports()]);
+        if (!active) return;
+        setEventSettings(settings);
+        setSports(sports.length > 0 ? sports : INITIAL_SPORTS);
+      } catch {
+        if (!active) return;
+        setEventSettings(INITIAL_EVENT_SETTINGS);
+        setSports(INITIAL_SPORTS);
+      }
+    };
+
+    initData();
+
+    const handleRedirect = async () => {
+      const res = await consumeGoogleRedirectResult();
+      if (!active) return;
+      if (res.errorMessage) {
+        toast.error(res.errorMessage, { duration: 7000 });
+        return;
+      }
+      if (!res.credential?.user) return;
+
+      if (res.intent === 'admin_login') {
+        try {
+          const admin = await isAdminUser(res.credential.user.uid);
+          if (!active) return;
+          if (!admin) {
+            await signOut(auth);
+            toast.error('Access denied. This account does not have active administrator privileges.');
+            return;
+          }
+          setIsAdmin(true);
+          toast.success('Welcome to the Admin Console');
+        } catch {
+          toast.error('Signed in with Google, but failed to verify admin privileges in Firestore.');
+        }
+        return;
+      }
+
+      try {
+        const outcome = await completeStudentGoogleAuth(res.credential.user, {
+          mode: res.intent === 'student_login' ? 'login' : 'register',
+          fallbackSettings: useAppStore.getState().eventSettings,
+        });
+        if (!active) return;
+        setIsAdmin(outcome.adminStatus);
+        if (outcome.profile) {
+          setStudentProfile(outcome.profile);
+        }
+        if (outcome.firestoreWarning) {
+          toast.error(outcome.firestoreWarning, { duration: 6000 });
+        } else if (outcome.adminStatus) {
+          toast.success('Signed in as Administrator');
+        } else if (outcome.profile) {
+          toast.success('Signed in with Google');
+        } else {
+          toast.success('College Google verified! Complete your registration to continue.');
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.message) {
+          toast.error(err.message, { duration: 6000 });
+        }
+      }
+    };
+
+    const redirectTask = handleRedirect();
+
+    let unsubProfile: (() => void) | null = null;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
+      if (unsubProfile) {
+        unsubProfile();
+        unsubProfile = null;
+      }
+
+      await redirectTask;
+      if (!active) return;
+      const currentUser = auth.currentUser;
+
+      if (currentUser && user && currentUser.uid === user.uid) {
+        setUser(currentUser);
+        try {
+          const adminStatus = await isAdminUser(currentUser.uid).catch(() => false);
+          if (!active) return;
+          setIsAdmin(adminStatus);
+          unsubProfile = subscribeStudentProfile(currentUser.uid, (profile) => {
+            setStudentProfile(profile);
+            setIsLoading(false);
+          });
+        } catch {
+          setIsLoading(false);
+        }
+      } else {
+        setUser(null);
+        setStudentProfile(null);
+        setIsAdmin(false);
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      active = false;
+      unsubscribeAuth();
+      if (unsubProfile) unsubProfile();
+    };
+  }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
+
+  return (
+    <BrowserRouter>
+      <IntroOverlay />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          style: {
+            background: '#0D1B2A',
+            color: '#fff',
+            border: '1px solid rgba(255,107,26,0.35)',
+          },
+          success: { iconTheme: { primary: '#22C55E', secondary: '#fff' } },
+          error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
+        }}
+      />
+      <Suspense fallback={<LoadingScreen />}>
+        <Routes>
+          {/* Public — instant render without auth blocking */}
+          <Route path="/" element={<LandingPage />} />
+          <Route
+            path="/register"
+            element={
+              <PublicOnlyRoute>
+                <RegisterPage />
+              </PublicOnlyRoute>
+            }
+          />
+          <Route
+            path="/login"
+            element={
+              <PublicOnlyRoute>
+                <LoginPage />
+              </PublicOnlyRoute>
+            }
+          />
+
+          {/* Student Portal */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedStudentRoute>
+                <StudentDashboard />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/create-team"
+            element={
+              <ProtectedStudentRoute>
+                <CreateTeamPage />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/join-team"
+            element={
+              <ProtectedStudentRoute>
+                <JoinTeamPage />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/my-team"
+            element={
+              <ProtectedStudentRoute>
+                <MyTeamPage />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/team-qr"
+            element={
+              <ProtectedStudentRoute>
+                <TeamQRPage />
+              </ProtectedStudentRoute>
+            }
+          />
+
+          {/* Admin Portal */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedAdminRoute>
+                <AdminDashboard />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/sports"
+            element={
+              <ProtectedAdminRoute>
+                <AdminSports />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/students"
+            element={
+              <ProtectedAdminRoute>
+                <AdminStudents />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/teams"
+            element={
+              <ProtectedAdminRoute>
+                <AdminTeams />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/scanner"
+            element={
+              <ProtectedAdminRoute>
+                <AdminQRScanner />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/reports"
+            element={
+              <ProtectedAdminRoute>
+                <AdminReports />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/settings"
+            element={
+              <ProtectedAdminRoute>
+                <AdminSettings />
+              </ProtectedAdminRoute>
+            }
+          />
+
+          {/* Error & Access Control */}
+          <Route path="/access-denied" element={<AccessDenied />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
+  );
+}

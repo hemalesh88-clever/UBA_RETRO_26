@@ -1,0 +1,211 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-navy: #07111F;
+    --color-midnight: #0D1B2A;
+    --color-orange: #FF6B1A;
+    --color-amber: #FFB000;
+    --color-cool: #AAB6C5;
+    --color-emerald: #22C55E;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #07111F;
+  }
+
+  body {
+    @apply bg-navy text-white font-sans antialiased selection:bg-orange/30 selection:text-white;
+    overflow-x: hidden;
+    text-rendering: optimizeSpeed;
+  }
+
+  select option {
+    background-color: #0D1B2A;
+    color: #FFFFFF;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-midnight;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-orange/70 hover:bg-orange rounded-full;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-orange hover:bg-orange-600 active:scale-[0.98] text-white font-semibold px-5 py-3 min-h-[44px] rounded-xl transition-all duration-150 inline-flex items-center gap-2 justify-center disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-orange/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber;
+  }
+
+  .btn-secondary {
+    @apply border border-orange/60 text-orange hover:bg-orange/10 active:scale-[0.98] font-semibold px-5 py-3 min-h-[44px] rounded-xl transition-all duration-150 inline-flex items-center gap-2 justify-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange;
+  }
+
+  .btn-ghost {
+    @apply text-gray-cool hover:text-white hover:bg-white/10 active:scale-[0.98] font-medium px-4 py-2.5 min-h-[42px] rounded-xl transition-colors duration-150 inline-flex items-center gap-2 justify-center disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30;
+  }
+
+  /* Solid opaque surface instead of heavy per-card backdrop-blur for 60fps mobile scroll */
+  .card,
+  .card-hover {
+    @apply bg-midnight border border-white/10 rounded-xl p-4 sm:p-6 shadow-lg shadow-black/20;
+  }
+
+  .card-hover {
+    @apply hover:border-orange/45 transition-colors duration-200;
+  }
+
+  /* 16px on mobile prevents iOS Safari auto-zoom on input focus */
+  .input-field {
+    @apply w-full bg-navy/90 border border-white/15 rounded-xl px-4 py-3 min-h-[44px] text-base sm:text-sm text-white placeholder-gray-cool/50 focus:outline-none focus:border-orange/75 focus:ring-1 focus:ring-orange/40 transition-colors duration-150;
+  }
+
+  .label {
+    @apply text-xs font-semibold uppercase tracking-wider text-gray-cool mb-1.5 block;
+  }
+
+  .section-title {
+    @apply font-display text-3xl sm:text-4xl md:text-5xl font-bold text-white uppercase tracking-tight;
+  }
+
+  .section-subtitle {
+    @apply text-gray-cool text-sm sm:text-base md:text-lg mt-2.5 max-w-2xl;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-orange via-amber to-orange bg-clip-text text-transparent;
+  }
+
+  .admin-sidebar-item {
+    @apply flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-lg text-gray-cool hover:text-white hover:bg-white/10 transition-colors duration-150 cursor-pointer text-sm font-medium;
+  }
+
+  .admin-sidebar-item.active {
+    @apply text-white bg-gradient-to-r from-orange/25 to-orange/5 border-l-2 border-orange;
+  }
+
+  .stat-card {
+    @apply bg-midnight border border-white/10 rounded-xl p-4 sm:p-5 flex flex-col gap-1.5;
+  }
+
+  .badge,
+  .badge-green,
+  .badge-orange,
+  .badge-amber,
+  .badge-red,
+  .badge-gray {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider;
+  }
+
+  .badge-green {
+    @apply bg-emerald/20 text-emerald border border-emerald/30;
+  }
+
+  .badge-orange {
+    @apply bg-orange/20 text-orange border border-orange/30;
+  }
+
+  .badge-amber {
+    @apply bg-amber/20 text-amber border border-amber/30;
+  }
+
+  .badge-red {
+    @apply bg-red-500/20 text-red-400 border border-red-500/30;
+  }
+
+  .badge-gray {
+    @apply bg-white/10 text-gray-cool border border-white/10;
+  }
+
+  .scanner-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #FF6B1A, #FFB000, #FF6B1A, transparent);
+    box-shadow: 0 0 12px rgba(255, 107, 26, 0.8);
+    animation: scan 2s ease-in-out infinite;
+  }
+
+  @keyframes scan {
+    0%, 100% { transform: translateY(8px); top: 0; }
+    50% { transform: translateY(176px); top: 0; }
+  }
+
+  .table-row {
+    @apply border-b border-white/5 hover:bg-white/5 transition-colors duration-100;
+  }
+
+  .table-header {
+    @apply text-xs font-semibold text-gray-cool uppercase tracking-wider py-3 px-4 text-left whitespace-nowrap;
+  }
+
+  .table-cell {
+    @apply py-3 px-4 text-sm text-white/90;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.offscreen-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+/* Lightweight GPU 3D perspective floor grid (zero JS/Canvas cost) */
+.perspective-arena-floor {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -15%;
+  height: 55%;
+  background-image:
+    linear-gradient(to right, rgba(255, 107, 26, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 176, 0, 0.08) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(650px) rotateX(68deg);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, transparent 92%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, transparent 92%);
+}
+
+/* 3D orbital emblem rotation */
+@keyframes orbit-spin-3d {
+  0% { transform: perspective(600px) rotateX(58deg) rotateZ(0deg); }
+  100% { transform: perspective(600px) rotateX(58deg) rotateZ(360deg); }
+}
+
+.orbit-ring-3d {
+  animation: orbit-spin-3d 12s linear infinite;
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
