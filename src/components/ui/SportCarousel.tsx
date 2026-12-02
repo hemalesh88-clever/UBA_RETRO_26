@@ -289,10 +289,10 @@ export function HeroSportCarousel({
           All {safeLength} sports <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
         </button>
         <Link
-          to={`/register?sport=${currentSport.id}`}
+          to="/register"
           className="inline-flex items-center gap-1 text-forest font-bold hover:text-gold-ink transition-colors whitespace-nowrap min-w-0"
         >
-          <span className="truncate">Register · {currentSport.name}</span>
+          <span className="truncate">Register Now</span>
           <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
         </Link>
       </div>

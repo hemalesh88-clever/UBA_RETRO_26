@@ -366,12 +366,10 @@ export default function LandingPage() {
                 <div className="flex flex-nowrap items-center gap-1.5 min-[360px]:gap-2 sm:gap-3 max-w-full">
                   <MagneticWrap strength={4} className="min-w-0 shrink">
                     <Link
-                      to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
+                      to="/register"
                       className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all whitespace-nowrap max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
                     >
-                      <span className="truncate">
-                        {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
-                      </span>
+                      <span className="truncate">Register Now</span>
                       <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 flex-shrink-0" />
                     </Link>
                   </MagneticWrap>
@@ -885,10 +883,10 @@ export default function LandingPage() {
                           Close
                         </button>
                         <Link
-                          to={`/register?sport=${activeSport.id}`}
+                          to="/register"
                           className="btn-primary text-xs sm:text-sm py-2.5 px-5"
                         >
-                          Register for {activeSport.name} <ArrowRight className="w-4 h-4" />
+                          Register Now <ArrowRight className="w-4 h-4" />
                         </Link>
                       </div>
                     </div>

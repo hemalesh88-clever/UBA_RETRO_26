@@ -1,6 +1,14 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  browserPopupRedirectResolver,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  getAuth,
+  initializeAuth,
+  setPersistence,
+  type Auth,
+} from 'firebase/auth';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import {
   connectFirestoreEmulator,
@@ -33,7 +41,18 @@ if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
 }
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+// Session-scoped auth ensures closing the browser/tab signs out cleanly so reopening opens on the fresh Landing Page
+let authInstance: Auth;
+try {
+  authInstance = initializeAuth(app, {
+    persistence: browserSessionPersistence,
+    popupRedirectResolver: browserPopupRedirectResolver,
+  });
+} catch {
+  authInstance = getAuth(app);
+  void setPersistence(authInstance, browserSessionPersistence);
+}
+export const auth = authInstance;
 auth.useDeviceLanguage();
 
 // Multi-tab IndexedDB persistence eliminates repeated Firestore reads under heavy traffic
