@@ -466,9 +466,9 @@ export default function LandingPage() {
           {/* Unified Single Interactive Pillars & Specification Container */}
           <div
             data-testid="overview-pillars-container"
-            className="rounded-3xl bg-forest border-[3px] border-forest overflow-hidden shadow-md"
+            className="rounded-3xl bg-cream-surface overflow-hidden shadow-sm"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[3px] bg-forest border-b-[3px] border-forest">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
               {highlightCards.map((card, idx) => {
                 const selected = activePillarIndex === idx;
                 return (
@@ -479,7 +479,7 @@ export default function LandingPage() {
                     aria-pressed={selected}
                     className={`w-full text-left p-5 transition-colors flex flex-col justify-between ${
                       selected
-                        ? 'bg-cream-elevated shadow-[inset_0_-4px_0_0_#C69A45]'
+                        ? 'bg-cream-elevated'
                         : 'bg-cream-surface hover:bg-cream'
                     }`}
                   >
