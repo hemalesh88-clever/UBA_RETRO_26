@@ -503,17 +503,6 @@ export default function LandingPage() {
             <p className="section-subtitle mx-auto">
               How equipment allocation, team approvals, meals, and QR passes work.
             </p>
-            <div className="mt-3 flex justify-center">
-              <a
-                href="https://uba-event.web.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cream-elevated border border-stone hover:border-forest text-xs font-semibold text-forest transition-colors"
-              >
-                Official Portal · uba-event.web.app
-                <ArrowRight className="w-3.5 h-3.5 text-gold-ink" />
-              </a>
-            </div>
           </div>
 
           {/* Unified Single Interactive Pillars & Specification Container */}
@@ -1339,7 +1328,7 @@ export default function LandingPage() {
       </section>
 
       {/* ─── COMPACT FOOTER (Institutional Forest Green with Golden Atmospheric Particles) ─── */}
-      <footer className="relative overflow-hidden bg-forest border-t border-gold/30 py-6 sm:py-7 text-cream">
+      <footer className="relative overflow-hidden bg-forest border-t border-gold/30 pt-6 pb-24 sm:pt-7 md:pb-7 text-cream">
         <ArenaBackdrop3D variant="subtle" accent="orange" className="opacity-45" />
         <motion.div
           {...scrollRevealProps(0)}
@@ -1391,7 +1380,7 @@ export default function LandingPage() {
         </motion.div>
       </footer>
 
-      <BackToTop />
+      <BackToTop hasMobileBottomNav />
     </div>
   );
 }

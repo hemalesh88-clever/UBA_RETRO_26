@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type MutableRefObject } from 'react';
 import introSoundUrl from '../../assets/audio/uba-intro-sound.wav';
 import { resumeAudioSync } from '../../lib/soundEffects';
 
@@ -10,9 +10,10 @@ interface IntroAudioProps {
 
 /**
  * Unmuted automatic intro audio controller backed by a mounted `<audio autoPlay>` element.
- * - Starts unmuted at full volume immediately on mount whenever permitted by the browser.
- * - Without any mute toggles or on-screen prompts, quietly catches strict cold-load browser
- *   autoplay blocks and starts seamlessly on the user's first natural interaction during load.
+ * - Starts unmuted at full volume immediately on mount (`useLayoutEffect` + `autoPlay`)
+ *   whenever permitted by the browser, without any mute toggles or manual prompts.
+ * - Quietly attaches passive first-interaction listeners only if the browser rejects cold-tab
+ *   unmuted autoplay, so any immediate tap/key/scroll unlocks playback seamlessly.
  * - Preserves the 2-second intro resonance cleanly past overlay exit instead of clipping mid-decay.
  */
 export default function IntroAudio({
@@ -22,32 +23,47 @@ export default function IntroAudio({
 }: IntroAudioProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hasStartedRef = useRef(false);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
 
   const attemptPlay = useCallback(async () => {
     const audio = audioRef.current;
-    if (!audio || hasStartedRef.current) return false;
-    try {
-      audio.muted = false;
-      audio.volume = 1.0;
-      // Keep seek capped near 0 so the golden peak around 0.5s always rings out
-      const elapsedSec = Math.max(0, (performance.now() - startTimeRef.current) / 1000);
-      if (elapsedSec > 0.04 && elapsedSec < 0.35 && audio.readyState >= 1 && audio.currentTime === 0) {
-        audio.currentTime = elapsedSec;
+    if (!audio || hasStartedRef.current) return hasStartedRef.current;
+    if (inFlightRef.current) return inFlightRef.current;
+
+    const run = (async () => {
+      try {
+        audio.muted = false;
+        audio.volume = 1.0;
+        // Keep seek capped near 0 so the golden peak around 0.5s always rings out
+        const elapsedSec = Math.max(0, (performance.now() - startTimeRef.current) / 1000);
+        if (elapsedSec > 0.04 && elapsedSec < 0.35 && audio.readyState >= 1 && audio.currentTime === 0) {
+          audio.currentTime = elapsedSec;
+        }
+        await audio.play();
+        hasStartedRef.current = true;
+        return true;
+      } catch {
+        return false;
+      } finally {
+        inFlightRef.current = null;
       }
-      await audio.play();
-      hasStartedRef.current = true;
-      return true;
-    } catch {
-      return false;
-    }
+    })();
+
+    inFlightRef.current = run;
+    return run;
   }, [startTimeRef]);
+
+  useLayoutEffect(() => {
+    if (!visible || prefersReducedMotion) return;
+    void attemptPlay();
+  }, [visible, prefersReducedMotion, attemptPlay]);
 
   useEffect(() => {
     if (!visible || prefersReducedMotion) return;
 
     let cancelled = false;
     const handleFirstInteraction = () => {
-      if (cancelled) return;
+      if (cancelled || hasStartedRef.current) return;
       resumeAudioSync();
       void attemptPlay();
     };
@@ -56,13 +72,14 @@ export default function IntroAudio({
     const handlePlaying = () => {
       hasStartedRef.current = true;
     };
-    const handleCanPlay = () => {
+    const handleMediaReady = () => {
       if (!cancelled && !hasStartedRef.current) {
         void attemptPlay();
       }
     };
     audio?.addEventListener('playing', handlePlaying, { once: true });
-    audio?.addEventListener('canplay', handleCanPlay, { once: true });
+    audio?.addEventListener('loadeddata', handleMediaReady, { once: true });
+    audio?.addEventListener('canplay', handleMediaReady, { once: true });
 
     void attemptPlay().then((started) => {
       if (started || cancelled || typeof window === 'undefined') return;
@@ -75,7 +92,8 @@ export default function IntroAudio({
     return () => {
       cancelled = true;
       audio?.removeEventListener('playing', handlePlaying);
-      audio?.removeEventListener('canplay', handleCanPlay);
+      audio?.removeEventListener('loadeddata', handleMediaReady);
+      audio?.removeEventListener('canplay', handleMediaReady);
       if (typeof window !== 'undefined') {
         window.removeEventListener('pointerdown', handleFirstInteraction, { capture: true });
         window.removeEventListener('touchstart', handleFirstInteraction, { capture: true });

@@ -1,7 +1,17 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, LogIn, UserPlus, LayoutDashboard, LogOut, Shield } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  LogIn,
+  UserPlus,
+  LayoutDashboard,
+  LogOut,
+  Shield,
+  Compass,
+  Trophy,
+  Award,
+  CalendarClock,
+} from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { useAppStore } from '../../store/appStore';
@@ -15,9 +25,15 @@ const SECTION_LINKS = [
   { id: 'rewards', label: 'Benefits & Pass' },
 ] as const;
 
+const MOBILE_SECTION_LINKS = [
+  { id: 'about', label: 'Overview', icon: Compass },
+  { id: 'sports', label: 'Sports', icon: Trophy },
+  { id: 'rewards', label: 'Benefits', icon: Award },
+  { id: 'schedule', label: 'Timeline', icon: CalendarClock },
+] as const;
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const { user, isAdmin } = useAppStore();
   const navigate = useNavigate();
@@ -35,7 +51,7 @@ export default function Navbar() {
       return;
     }
 
-    const targets = SECTION_LINKS.map((s) => document.getElementById(s.id)).filter(
+    const targets = MOBILE_SECTION_LINKS.map((s) => document.getElementById(s.id)).filter(
       (el): el is HTMLElement => Boolean(el)
     );
     if (targets.length === 0) return;
@@ -70,7 +86,6 @@ export default function Navbar() {
   }, [location.pathname]);
 
   const handleSectionNav = (sectionId: string) => {
-    setMenuOpen(false);
     const scrollToTarget = () => {
       const el = document.getElementById(sectionId);
       if (el) {
@@ -97,20 +112,21 @@ export default function Navbar() {
     }
   };
 
-  const solidBar = location.pathname !== '/' || scrolled || menuOpen;
+  const solidBar = location.pathname !== '/' || scrolled;
 
   return (
-    <motion.nav
-      aria-label="Primary navigation"
-      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
-        solidBar
-          ? 'bg-forest/95 backdrop-blur-xl border-b border-gold/30 shadow-lg shadow-charcoal/20'
-          : 'bg-gradient-to-b from-forest-deep/95 via-forest-deep/70 to-transparent'
-      }`}
-      initial={{ y: -80 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <>
+      <motion.nav
+        aria-label="Primary navigation"
+        className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
+          solidBar
+            ? 'bg-forest/95 backdrop-blur-xl border-b border-gold/30 shadow-lg shadow-charcoal/20'
+            : 'bg-gradient-to-b from-forest-deep/95 via-forest-deep/70 to-transparent'
+        }`}
+        initial={{ y: -80 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between h-16 md:h-[72px] gap-3">
           {/* Left: Brand Lockup */}
@@ -118,7 +134,6 @@ export default function Navbar() {
             <Link
               to="/"
               onClick={() => {
-                setMenuOpen(false);
                 if (location.pathname === '/') {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
@@ -205,93 +220,89 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Hamburger */}
-          <button
-            type="button"
-            className="md:hidden p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-cream/90 hover:text-white hover:bg-white/10 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Mobile Direct Auth Icon Buttons */}
+          <div className="md:hidden flex items-center gap-2 flex-shrink-0">
+            {user ? (
+              <>
+                <Link
+                  to={isAdmin ? '/admin' : '/dashboard'}
+                  aria-label={isAdmin ? 'Admin Console' : 'Student Dashboard'}
+                  title={isAdmin ? 'Admin Console' : 'Student Dashboard'}
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-gold/60 bg-white/10 hover:bg-white/20 active:scale-[0.97] text-gold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  {isAdmin ? <Shield className="w-[18px] h-[18px]" /> : <LayoutDashboard className="w-[18px] h-[18px]" />}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  aria-label="Sign Out"
+                  title="Sign Out"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-cream/35 bg-forest-deep/45 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  <LogOut className="w-[18px] h-[18px]" />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  aria-label="Student Login"
+                  title="Student Login"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  <LogIn className="w-[18px] h-[18px]" />
+                </Link>
+                <Link
+                  to="/register"
+                  aria-label="Register"
+                  title="Register"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl bg-gold hover:bg-[#d6ab56] active:scale-[0.97] text-forest-deep border border-gold shadow-md shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                >
+                  <UserPlus className="w-[18px] h-[18px]" />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
+      </motion.nav>
 
-      <AnimatePresence>
-        {menuOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setMenuOpen(false)}
-              className="md:hidden fixed inset-x-0 top-16 bottom-0 bg-forest-deep/80 backdrop-blur-md z-40"
-              aria-hidden="true"
-            />
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden relative z-50 bg-forest border-b border-gold/30 shadow-2xl shadow-charcoal/40 overflow-hidden"
-            >
-              <div className="px-4 py-4 flex flex-col gap-1.5">
-                {SECTION_LINKS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSectionNav(item.id)}
-                    className="text-left text-cream/90 hover:text-white hover:bg-white/10 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium transition-colors"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-                <div className="border-t border-white/15 pt-3 mt-1 flex flex-col gap-2.5">
-                  {user ? (
-                    <>
-                      <Link
-                        to={isAdmin ? '/admin' : '/dashboard'}
-                        className="inline-flex items-center justify-center gap-2 border border-gold/60 bg-white/10 text-cream font-semibold text-sm w-full py-2.5 rounded-xl"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        {isAdmin ? <Shield className="w-4 h-4 text-gold" /> : <LayoutDashboard className="w-4 h-4 text-gold" />}
-                        {isAdmin ? 'Admin Console' : 'Student Dashboard'}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleLogout();
-                          setMenuOpen(false);
-                        }}
-                        className="text-cream/85 hover:bg-white/10 text-sm w-full py-2.5 rounded-xl inline-flex items-center justify-center gap-2 font-medium"
-                      >
-                        <LogOut className="w-4 h-4" /> Sign Out
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        to="/login"
-                        className="inline-flex items-center justify-center gap-2 border-2 border-cream/75 bg-forest-deep/55 text-cream hover:bg-white/10 font-semibold text-sm w-full py-2.5 rounded-2xl"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        <LogIn className="w-4 h-4" /> Student Login
-                      </Link>
-                      <Link
-                        to="/register"
-                        className="inline-flex items-center justify-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-sm w-full py-2.5 rounded-2xl border border-gold shadow-sm"
-                        onClick={() => setMenuOpen(false)}
-                      >
-                        <UserPlus className="w-4 h-4" /> Register
-                      </Link>
-                    </>
+      {/* Mobile Bottom Navigation Bar on Landing Page */}
+      {location.pathname === '/' && (
+        <nav
+          aria-label="Mobile section navigation"
+          data-testid="landing-mobile-bottom-nav"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-forest/95 backdrop-blur-xl border-t border-gold/30 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_28px_rgba(11,36,25,0.32)]"
+        >
+          <div className="grid grid-cols-4 h-16 max-w-md mx-auto">
+            {MOBILE_SECTION_LINKS.map((item) => {
+              const Icon = item.icon;
+              const activeSection = activeSectionId === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSectionNav(item.id)}
+                  aria-current={activeSection ? 'location' : undefined}
+                  className={`relative flex flex-col items-center justify-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-inset ${
+                    activeSection ? 'text-gold font-semibold' : 'text-cream/75 hover:text-white'
+                  }`}
+                >
+                  {activeSection && (
+                    <motion.span
+                      layoutId="mobile-bottom-active-bar"
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="absolute top-0 inset-x-4 h-0.5 bg-gold rounded-full"
+                    />
                   )}
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </motion.nav>
+                  <Icon className="w-4 h-4" />
+                  <span className="text-[11px] leading-none">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+    </>
   );
 }
