@@ -15,6 +15,7 @@
  *   # Apply against Production (only after explicit approval):
  *   node scripts/populateOfficialSports.mjs --apply
  */
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,6 +37,10 @@ if (useEmulator && !process.env.FIRESTORE_EMULATOR_HOST) {
 }
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'uba-event';
+const DATABASE_URL =
+  process.env.FIREBASE_DATABASE_URL ||
+  'https://uba-event-default-rtdb.asia-southeast1.firebasedatabase.app';
+const LOCAL_SERVICE_ACCOUNT_PATH = path.join(projectRoot, 'serviceAccountKey.json');
 
 const OFFICIAL_SPORTS = [
   // Category A: Outdoor Sports (1..7)
@@ -228,7 +233,19 @@ const EXCLUDED_LEGACY_IDS = new Set(['athletics', 'skating', 'boxing']);
 
 async function main() {
   if (!admin.apps.length) {
-    admin.initializeApp({ projectId: PROJECT_ID });
+    if (!useEmulator && fs.existsSync(LOCAL_SERVICE_ACCOUNT_PATH)) {
+      const serviceAccount = JSON.parse(fs.readFileSync(LOCAL_SERVICE_ACCOUNT_PATH, 'utf8'));
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: PROJECT_ID,
+        databaseURL: DATABASE_URL,
+      });
+    } else {
+      admin.initializeApp({
+        projectId: PROJECT_ID,
+        databaseURL: DATABASE_URL,
+      });
+    }
   }
   const db = admin.firestore();
 

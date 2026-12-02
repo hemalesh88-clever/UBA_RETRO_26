@@ -15,7 +15,11 @@ if (process.env.FIRESTORE_EMULATOR_HOST) {
   delete process.env.GRPC_PROXY;
 }
 
-initializeApp();
+initializeApp({
+  databaseURL:
+    process.env.FIREBASE_DATABASE_URL ||
+    'https://uba-event-default-rtdb.asia-southeast1.firebasedatabase.app',
+});
 const db = getFirestore();
 
 function normalizeMobile(mobile: string): string {
