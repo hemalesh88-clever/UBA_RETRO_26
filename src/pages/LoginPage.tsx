@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { claimSingleSession, getStudentProfile, isAdminUser } from '../lib/firestore';
 import {
@@ -51,7 +51,7 @@ export default function LoginPage() {
   const allowedDomains = eventSettings?.authorizedDomains?.length
     ? eventSettings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
-  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
+  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? false;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -73,6 +73,16 @@ export default function LoginPage() {
         const domainMsg = `Only official RIT college emails (${formatAuthorizedDomainsLabel(allowedDomains)}) are permitted.`;
         setAuthConfigError(domainMsg);
         toast.error(domainMsg, { duration: 6000 });
+        return;
+      }
+
+      if (!adminStatus && !cred.user.emailVerified) {
+        await sendEmailVerification(cred.user).catch(() => {});
+        await signOut(auth).catch(() => {});
+        const verifyMsg =
+          'Email not verified yet. Check your @ritchennai.edu.in inbox for the verification link before signing in.';
+        setAuthConfigError(verifyMsg);
+        toast.error(verifyMsg, { duration: 7000 });
         return;
       }
 

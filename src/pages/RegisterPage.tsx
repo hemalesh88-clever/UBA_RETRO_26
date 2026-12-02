@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -101,13 +102,14 @@ export default function RegisterPage() {
   const [customDepartment, setCustomDepartment] = useState('');
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   const [sportCategoryFilter, setSportCategoryFilter] = useState<'all' | 'outdoor' | 'indoor' | 'solo'>('all');
 
   const allowedDomains = eventSettings?.authorizedDomains?.length
     ? eventSettings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
   const domainLabel = formatAuthorizedDomainsLabel(allowedDomains);
-  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
+  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? false;
   const registrationOpen = eventSettings?.registrationOpen ?? true;
   const sportRegistrationOpen = eventSettings?.sportRegistrationOpen ?? true;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
@@ -340,8 +342,26 @@ export default function RegisterPage() {
           data.password!
         );
         await updateProfile(cred.user, { displayName: data.name.trim() });
+        if (!cred.user.emailVerified) {
+          await sendEmailVerification(cred.user).catch(() => {});
+          await signOut(auth).catch(() => {});
+          setPendingVerificationEmail(normalizeEmail(data.email));
+          toast.success(
+            'Verification email sent! Confirm the link in your RIT inbox, then sign in on Student Login to complete your profile.',
+            { duration: 7000 }
+          );
+          return;
+        }
         uid = cred.user.uid;
         createdNewAuthUser = cred.user;
+      } else if (user && !user.emailVerified) {
+        await sendEmailVerification(user).catch(() => {});
+        await signOut(auth).catch(() => {});
+        setPendingVerificationEmail(normalizeEmail(targetEmail));
+        toast.error('Please verify your college email inbox before creating your profile.', {
+          duration: 7000,
+        });
+        return;
       }
 
       try {
@@ -485,6 +505,18 @@ export default function RegisterPage() {
           </p>
           <Link to="/login" className="btn-secondary rounded-2xl">
             Student Login
+          </Link>
+        </div>
+      ) : pendingVerificationEmail ? (
+        <div className="rounded-[34px] bg-cream-surface border border-success/40 p-5 sm:p-6 text-center shadow-lg">
+          <ShieldCheck className="w-11 h-11 text-success mx-auto mb-3" />
+          <h2 className="text-forest font-semibold text-xl mb-2">Verify Your College Inbox</h2>
+          <p className="text-charcoal-muted text-sm mb-5">
+            We sent a verification link to <strong className="text-forest">{pendingVerificationEmail}</strong>. Open
+            that link first, then sign in on Student Login to complete your registration.
+          </p>
+          <Link to="/login" className="btn-primary rounded-2xl">
+            Go to Student Login
           </Link>
         </div>
       ) : (

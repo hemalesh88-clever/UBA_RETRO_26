@@ -1,5 +1,6 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
+import { reportClientError } from '../../lib/telemetry';
 
 interface State {
   hasError: boolean;
@@ -18,6 +19,10 @@ export default class ErrorBoundary extends React.Component<
     return { hasError: true };
   }
 
+  componentDidCatch(error: Error): void {
+    reportClientError('React.ErrorBoundary', error);
+  }
+
   render() {
     if (this.state.hasError) {
       return (
@@ -30,15 +35,24 @@ export default class ErrorBoundary extends React.Component<
               Connection Interrupted
             </h1>
             <p className="text-charcoal-muted text-sm mb-6">
-              A temporary network hiccup occurred while loading the portal. Reload cleanly to continue.
+              A temporary network or rendering hiccup occurred while loading the portal. Retry or reload cleanly to continue.
             </p>
-            <button
-              type="button"
-              onClick={() => window.location.reload()}
-              className="btn-primary w-full justify-center"
-            >
-              <RefreshCw className="w-4 h-4" /> Reload Portal
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false })}
+                className="btn-secondary flex-1 justify-center"
+              >
+                <RotateCcw className="w-4 h-4" /> Try Again
+              </button>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="btn-primary flex-1 justify-center"
+              >
+                <RefreshCw className="w-4 h-4" /> Reload Portal
+              </button>
+            </div>
           </div>
         </div>
       );

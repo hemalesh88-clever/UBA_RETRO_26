@@ -162,6 +162,12 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    // Require a verified email identity for students while permitting active admins.
+    function isVerifiedCaller() {
+      return request.auth != null &&
+             (request.auth.token.email_verified == true || isActiveAdmin());
+    }
+
     // Check if the caller is an active admin: an explicit adminUsers/{uid} record
     // takes precedence so revoked admins are blocked immediately even before token expiry.
     function isActiveAdmin() {
@@ -1172,9 +1178,9 @@ service cloud.firestore {
 
     // 4. Student Unique Locks: Uniqueness guard for mobile, roll number, and email without exposing student list.
     match /studentUniqueLocks/{lockId} {
-      allow get: if isAuthenticated();
+      allow get: if isVerifiedCaller();
       allow list: if isActiveAdmin();
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedCaller() &&
                        isValidUniqueLock(request.resource.data, lockId) &&
                        isRecent(request.resource.data.createdAt) &&
                        ((!exists(/databases/$(database)/documents/studentUniqueLocks/$(lockId)) &&
@@ -1189,17 +1195,17 @@ service cloud.firestore {
 
     // 5. Students: Restricted PII; get allowed for self, teammates, leader of pending join request, or active admins.
     match /students/{uid} {
-      allow get: if isAuthenticated() &&
+      allow get: if isVerifiedCaller() &&
                     (canReadStudentProfile(uid) || isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedCaller() &&
                        isValidStudent(request.resource.data, uid) &&
                        isValidRollNumber(request.resource.data.rollNumber) &&
                        ((isOwner(uid) && isValidNewStudentCreate(request.resource.data, uid)) ||
                         (isActiveAdmin() &&
                          'department' in request.resource.data &&
                          isRecent(request.resource.data.registrationDate)));
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedCaller() &&
                        isValidStudent(request.resource.data, uid) &&
                        areImmutableFieldsUnchanged(['uid', 'registrationDate']) &&
                        (('rollNumber' in resource.data &&
@@ -1212,22 +1218,22 @@ service cloud.firestore {
       allow delete: if isActiveAdmin();
     }
 
-    // 6. Teams: Authenticated read; atomic student creation and membership transitions.
+    // 6. Teams: Verified read; atomic student creation and membership transitions.
     match /teams/{teamId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() &&
+      allow read: if isVerifiedCaller();
+      allow create: if isVerifiedCaller() &&
                        isValidTeam(request.resource.data) &&
                        (canCreateTeam(teamId) || isActiveAdmin());
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedCaller() &&
                        isValidTeam(request.resource.data) &&
-                       areImmutableFieldsUnchanged(['code', 'sportId', 'createdAt']) &&
+                       areImmutableFieldsUnchanged(['code', 'sportId', 'capacity', 'createdAt']) &&
                        (isValidStudentTeamUpdate(teamId) || isActiveAdmin());
       allow delete: if isActiveAdmin();
     }
 
     // 7. QR Credentials: Team passes & immutable personal student+goods passes.
     match /qrCredentials/{credId} {
-      allow get: if isAuthenticated() &&
+      allow get: if isVerifiedCaller() &&
                     ((resource != null &&
                       ((!('kind' in resource.data) || resource.data.kind == 'team') &&
                        isValidDocId(resource.data.teamId) &&
@@ -1236,14 +1242,14 @@ service cloud.firestore {
                        resource.data.studentId == request.auth.uid)) ||
                      isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedCaller() &&
                        isValidQrCredential(request.resource.data) &&
                        (((!('kind' in request.resource.data) || request.resource.data.kind == 'team') &&
                          isValidStudentQrCreate(request.resource.data.teamId, credId)) ||
                         (('kind' in request.resource.data && request.resource.data.kind == 'student') &&
                          isValidPersonalStudentQrCreate(credId)) ||
                         isActiveAdmin());
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedCaller() &&
                        isValidQrCredential(request.resource.data) &&
                        (((!('kind' in resource.data) || resource.data.kind == 'team') &&
                          areImmutableFieldsUnchanged(['kind', 'teamId', 'token', 'createdAt']) &&
@@ -1261,22 +1267,22 @@ service cloud.firestore {
 
     // 9. Team Requests: Join & Leave approval workflow scoped to requester, team leader, and active admins.
     match /teamRequests/{reqId} {
-      allow get: if isAuthenticated() &&
+      allow get: if isVerifiedCaller() &&
                     ((resource == null &&
                       (isSelfTeamRequestId(reqId) || isActiveAdmin())) ||
                      (resource != null &&
                       (resource.data.studentId == request.auth.uid ||
                        resource.data.leaderId == request.auth.uid ||
                        isActiveAdmin())));
-      allow list: if isAuthenticated() &&
+      allow list: if isVerifiedCaller() &&
                      (resource.data.studentId == request.auth.uid ||
                       resource.data.leaderId == request.auth.uid ||
                       isActiveAdmin());
-      allow create: if isAuthenticated() &&
+      allow create: if isVerifiedCaller() &&
                        isValidTeamRequest(request.resource.data, reqId) &&
                        (isValidStudentCreatingTeamRequest(request.resource.data) ||
                         isActiveAdmin());
-      allow update: if isAuthenticated() &&
+      allow update: if isVerifiedCaller() &&
                        isValidTeamRequest(request.resource.data, reqId) &&
                        areImmutableFieldsUnchanged(['type', 'teamId', 'sportId', 'studentId', 'createdAt']) &&
                        (isStudentCancellingTeamRequest(request.resource.data) ||
@@ -1288,14 +1294,15 @@ service cloud.firestore {
 
     // 10. User Sessions: Single-session lock per authenticated UID to prevent concurrent multi-device login.
     match /userSessions/{uid} {
-      allow get: if isOwner(uid) || isActiveAdmin();
+      allow get: if isVerifiedCaller() && (isOwner(uid) || isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create, update: if isOwner(uid) &&
+      allow create, update: if isVerifiedCaller() &&
+                               isOwner(uid) &&
                                hasOnlyAllowedFields(['activeSessionId', 'updatedAt']) &&
                                hasRequiredFields(['activeSessionId', 'updatedAt']) &&
                                validStringLength('activeSessionId', 16, 128) &&
                                request.resource.data.updatedAt is timestamp;
-      allow delete: if isOwner(uid) || isActiveAdmin();
+      allow delete: if isVerifiedCaller() && (isOwner(uid) || isActiveAdmin());
     }
 
     // Default Deny: Reject all other paths and operations.

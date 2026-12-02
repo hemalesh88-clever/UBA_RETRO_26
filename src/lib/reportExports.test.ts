@@ -89,20 +89,39 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
     expect(emptySheetRows).toEqual([{ Info: 'No records available' }]);
   });
 
-  it('neutralizes CSV and XLSX spreadsheet formula injection payloads', async () => {
+  it('neutralizes CSV and XLSX spreadsheet formula injection payloads including whitespace prefixes', async () => {
     expect(sanitizeCsvCell('=CMD("calc")')).toBe('"\'=CMD(""calc"")"');
     expect(sanitizeCsvCell('+1+1')).toBe('"\'+1+1"');
     expect(sanitizeCsvCell('-2+3')).toBe('"\'-2+3"');
     expect(sanitizeCsvCell('@SUM(A1:A2)')).toBe('"\'@SUM(A1:A2)"');
+    expect(sanitizeCsvCell('\t=1+1')).toBe('"\'\t=1+1"');
+    expect(sanitizeCsvCell('\r=1+1')).toBe('"\'\r=1+1"');
+    expect(sanitizeCsvCell('  =SUM(B1:B5)')).toBe('"\'  =SUM(B1:B5)"');
+    expect(sanitizeCsvCell('  +cmd|calc')).toBe('"\'  +cmd|calc"');
     expect(sanitizeCsvCell('Normal Name')).toBe('"Normal Name"');
 
     const buf = await exportReportXLSX(
-      [{ name: 'Security', data: [{ Name: '=HYPERLINK("http://evil")', Count: 7 }] }],
+      [
+        {
+          name: 'Security',
+          data: [
+            { Name: '=HYPERLINK("http://evil")', Count: 7 },
+            { Name: '  @SUM(A1:A2)', Count: 3 },
+            { Name: '\t+1+1', Count: 2 },
+            { Name: '-CMD("x")', Count: 1 },
+          ],
+        },
+      ],
       'sec-check',
       false
     );
     const wb = XLSX.read(buf, { type: 'array' });
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets.Security);
-    expect(rows).toEqual([{ Name: '\'=HYPERLINK("http://evil")', Count: 7 }]);
+    expect(rows).toEqual([
+      { Name: '\'=HYPERLINK("http://evil")', Count: 7 },
+      { Name: '\'  @SUM(A1:A2)', Count: 3 },
+      { Name: '\'\t+1+1', Count: 2 },
+      { Name: '\'-CMD("x")', Count: 1 },
+    ]);
   });
 });

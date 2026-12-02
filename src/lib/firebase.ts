@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import {
@@ -64,6 +65,25 @@ if (useEmulators) {
     connectFunctionsEmulator(functions, '127.0.0.1', 5001);
   } catch {
     // Ignore if already connected during HMR
+  }
+}
+
+// Initialize Firebase App Check when VITE_RECAPTCHA_SITE_KEY is configured (Free Tier reCAPTCHA v3)
+if (typeof window !== 'undefined') {
+  const siteKey = (import.meta.env.VITE_RECAPTCHA_SITE_KEY || '').trim();
+  if (import.meta.env.DEV && useEmulators) {
+    (globalThis as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+      true;
+  }
+  if (siteKey && siteKey !== 'your_recaptcha_v3_site_key') {
+    try {
+      initializeAppCheck(app, {
+        provider: new ReCaptchaV3Provider(siteKey),
+        isTokenAutoRefreshEnabled: true,
+      });
+    } catch {
+      // Ignore duplicate initialization during HMR
+    }
   }
 }
 

@@ -201,6 +201,20 @@ export default function App() {
             return;
           }
 
+          if (!adminStatus && !currentUser.emailVerified) {
+            clearLocalSessionId(currentUser.uid);
+            await signOut(auth).catch(() => {});
+            if (!active) return;
+            setUser(null);
+            setStudentProfile(null);
+            setIsAdmin(false);
+            setIsLoading(false);
+            toast.error('Please verify your college email inbox link first before accessing the portal.', {
+              duration: 6000,
+            });
+            return;
+          }
+
           if (!getLocalSessionId(currentUser.uid)) {
             await claimSingleSession(currentUser.uid).catch(() => {});
             if (!active) return;

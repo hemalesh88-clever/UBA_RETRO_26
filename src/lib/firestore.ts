@@ -1,4 +1,9 @@
 import { auth, db, functions, useCloudFunctions } from '../lib/firebase';
+import {
+  extractFirebaseErrorCode,
+  formatFirestoreActionError,
+  reportClientError,
+} from './telemetry';
 import { httpsCallable } from 'firebase/functions';
 import {
   collection,
@@ -80,6 +85,15 @@ async function runTxWithRetry<T>(
         await new Promise((r) => setTimeout(r, delayMs));
         continue;
       }
+      const code = extractFirebaseErrorCode(err);
+      if (code) {
+        reportClientError('firestore.transaction', err);
+        const mapped = new Error(
+          formatFirestoreActionError(err, 'Database transaction failed. Please retry.')
+        ) as Error & { code?: string };
+        mapped.code = code;
+        throw mapped;
+      }
       throw err;
     }
   }
@@ -88,7 +102,8 @@ async function runTxWithRetry<T>(
 
 const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
-const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v4';
+const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v5';
+const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v5';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -124,7 +139,7 @@ function invalidatePublicConfigCache() {
   settingsCache = null;
   sportsCache = null;
   try {
-    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_uba_settings_cache_v4`);
+    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_${SETTINGS_STORAGE_KEY}`);
     localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_uba_sports_cache_v4`);
   } catch {
     // Ignore storage errors
@@ -1417,6 +1432,14 @@ export async function setTeamCheckInStatus(
     if (checkedIn && team.status !== 'full') {
       throw new Error('Only full QR-ready teams can be marked as checked in.');
     }
+    if (Boolean(team.checkedIn) === checkedIn) {
+      return {
+        alreadyInDesiredState: true,
+        name: String(team.name || ''),
+        code: String(team.code || ''),
+        existingCheckedInAt: (team.checkedInAt as Timestamp)?.toDate?.() || null,
+      };
+    }
     tx.update(
       teamRef,
       checkedIn
@@ -1433,8 +1456,20 @@ export async function setTeamCheckInStatus(
             updatedAt: serverTimestamp(),
           }
     );
-    return { name: String(team.name || ''), code: String(team.code || '') };
+    return {
+      alreadyInDesiredState: false,
+      name: String(team.name || ''),
+      code: String(team.code || ''),
+      existingCheckedInAt: null as Date | null,
+    };
   });
+
+  if (teamMeta.alreadyInDesiredState) {
+    return {
+      checkedIn,
+      checkedInAt: checkedIn ? teamMeta.existingCheckedInAt || new Date() : null,
+    };
+  }
 
   if (resolvedActor) {
     await logAudit(
@@ -2211,7 +2246,7 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
   authorizedDomains: [...DEFAULT_AUTHORIZED_DOMAINS],
   registrationOpen: true,
   sportRegistrationOpen: true,
-  emailPasswordAuthEnabled: true,
+  emailPasswordAuthEnabled: false,
 };
 
 export async function getEventSettings(forceRefresh = false): Promise<EventSettings> {
@@ -2219,7 +2254,7 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
     return settingsCache.data;
   }
   if (!forceRefresh) {
-    const persisted = readLocalCacheWithTtl<EventSettings>('uba_settings_cache_v4');
+    const persisted = readLocalCacheWithTtl<EventSettings>(SETTINGS_STORAGE_KEY);
     if (persisted) {
       settingsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
       return persisted;
@@ -2232,7 +2267,7 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
           ? DEFAULT_EVENT_SETTINGS
           : { ...DEFAULT_EVENT_SETTINGS, ...(snap.data() as Partial<EventSettings>) };
         settingsCache = { data: merged, expiresAt: Date.now() + PUBLIC_TTL_MS };
-        writeLocalCacheTtl('uba_settings_cache_v4', merged);
+        writeLocalCacheTtl(SETTINGS_STORAGE_KEY, merged);
         return merged;
       })
       .finally(() => {

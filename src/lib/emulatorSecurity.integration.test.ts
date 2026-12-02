@@ -13,7 +13,7 @@ async function emulatorsAvailable(): Promise<boolean> {
   }
 }
 
-async function signUpEmulatorUser(email: string, password: string) {
+async function signUpEmulatorUser(email: string, password: string, verifyEmail = true) {
   const res = await fetch(
     `${AUTH_EMU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
     {
@@ -23,7 +23,48 @@ async function signUpEmulatorUser(email: string, password: string) {
     }
   );
   if (!res.ok) throw new Error(`Auth signup failed: ${await res.text()}`);
-  return (await res.json()) as { idToken: string; localId: string; email: string };
+  const created = (await res.json()) as { idToken: string; localId: string; email: string };
+  if (!verifyEmail) return created;
+
+  await fetch(
+    `${AUTH_EMU}/identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ requestType: 'VERIFY_EMAIL', idToken: created.idToken }),
+    }
+  );
+  const oobRes = await fetch(`${AUTH_EMU}/emulator/v1/projects/uba-event/oobCodes`);
+  const oobPayload = (await oobRes.json()) as {
+    oobCodes?: Array<{ email?: string; oobCode?: string; requestType?: string }>;
+  };
+  const match = [...(oobPayload.oobCodes || [])]
+    .reverse()
+    .find((entry) => entry.email?.toLowerCase() === email.toLowerCase() && entry.requestType === 'VERIFY_EMAIL');
+  if (!match?.oobCode) {
+    throw new Error(`No verification oobCode found in emulator for ${email}`);
+  }
+
+  const updateRes = await fetch(
+    `${AUTH_EMU}/identitytoolkit.googleapis.com/v1/accounts:update?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oobCode: match.oobCode }),
+    }
+  );
+  if (!updateRes.ok) throw new Error(`Auth verify failed: ${await updateRes.text()}`);
+
+  const signInRes = await fetch(
+    `${AUTH_EMU}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    }
+  );
+  if (!signInRes.ok) throw new Error(`Auth re-sign-in failed: ${await signInRes.text()}`);
+  return (await signInRes.json()) as { idToken: string; localId: string; email: string };
 }
 
 async function callCallable(fnName: string, idToken: string, data: unknown) {
@@ -179,6 +220,36 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       }),
     });
     expect(overwriteOtherSession.status).toBe(403);
+
+    // 9. Unverified @ritchennai.edu.in account (emailVerified: false) is blocked from reading teams or writing student records
+    const unverified = await signUpEmulatorUser(`spoof_${suffix}@ritchennai.edu.in`, 'Secret123!', false);
+    const unverifiedTeamsRead = await fetch(`${FIRESTORE_EMU}/teams`, {
+      headers: { Authorization: `Bearer ${unverified.idToken}` },
+    });
+    expect(unverifiedTeamsRead.status).toBe(403);
+
+    const unverifiedStudentWrite = await fetch(`${FIRESTORE_EMU}/students?documentId=${unverified.localId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${unverified.idToken}` },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: unverified.localId },
+          name: { stringValue: 'Spoofed Student' },
+          mobile: { stringValue: `99988${String(suffix).slice(-5)}` },
+          email: { stringValue: unverified.email },
+          className: { stringValue: 'III Year' },
+          department: { stringValue: 'CSE' },
+          section: { stringValue: 'A' },
+          rollNumber: { stringValue: `21172499${String(suffix).slice(-5)}` },
+          selectedSport: { stringValue: 'chess' },
+          teamId: { nullValue: null },
+          teamRole: { nullValue: null },
+          status: { stringValue: 'active' },
+          registrationDate: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(unverifiedStudentWrite.status).toBe(403);
   }, 45000);
 
   it('enforces registration uniqueness, domain allowlist, QR replay/concurrency, and admin workflows', async () => {
@@ -542,6 +613,52 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       selectedSport: 'nonexistent-fabricated-sport',
     });
     expect([400, 412]).toContain(regFabricated.status);
+
+    // 10. Audit logs are strictly append-only (even active admins cannot update or delete existing logs)
+    const createAuditAsAdmin = await fetch(`${FIRESTORE_EMU}/auditLogs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${admin.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          actorId: { stringValue: admin.localId },
+          action: { stringValue: 'TEST_AUDIT_IMMUTABILITY' },
+          target: { stringValue: 'system/check' },
+          summary: { stringValue: 'Verifying append-only rule enforcement' },
+          timestamp: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(createAuditAsAdmin.status).toBe(200);
+    const createdAuditJson = (await createAuditAsAdmin.json()) as { name?: string };
+    const createdAuditDocId = createdAuditJson.name?.split('/').pop();
+    expect(createdAuditDocId).toBeTruthy();
+
+    const mutateAuditAsAdmin = await fetch(`${FIRESTORE_EMU}/auditLogs/${createdAuditDocId}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${admin.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          actorId: { stringValue: admin.localId },
+          action: { stringValue: 'TAMPERED' },
+          target: { stringValue: 'system/check' },
+          summary: { stringValue: 'Tampered summary' },
+          timestamp: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(mutateAuditAsAdmin.status).toBe(403);
+
+    const deleteAuditAsAdmin = await fetch(`${FIRESTORE_EMU}/auditLogs/${createdAuditDocId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.idToken}` },
+    });
+    expect(deleteAuditAsAdmin.status).toBe(403);
     } finally {
       await Promise.all(
         [duoSportId, soloSportId].map((sportDocId) =>

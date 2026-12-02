@@ -1,0 +1,48 @@
+name: CI Quality, Build & Security Emulator Tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint_build_and_security_tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java 21 for Firebase Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install root & functions dependencies
+        run: |
+          npm ci
+          npm --prefix functions ci
+
+      - name: Lint and Build Frontend & Functions
+        run: |
+          npm run lint
+          npm run build
+          npm --prefix functions run build
+
+      - name: Run Unit & Firebase Emulator Security Integration Tests
+        run: |
+          npx --yes firebase-tools emulators:exec --only auth,firestore,functions --project uba-event "npm test"

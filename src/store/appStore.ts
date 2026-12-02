@@ -146,7 +146,7 @@ export const INITIAL_EVENT_SETTINGS: EventSettings = {
   authorizedDomains: [...DEFAULT_AUTHORIZED_DOMAINS],
   registrationOpen: true,
   sportRegistrationOpen: true,
-  emailPasswordAuthEnabled: true,
+  emailPasswordAuthEnabled: false,
 };
 
 export const INITIAL_SPORTS: SportData[] = OFFICIAL_SPORTS;
