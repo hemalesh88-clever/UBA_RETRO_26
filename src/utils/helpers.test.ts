@@ -3,7 +3,6 @@ import {
   formatAuthorizedDomainsLabel,
   formatStudentAcademic,
   formatStudentPassId,
-  formatTeamPassId,
   buildStudentQrPayload,
   getDisplayEventTitle,
   getPublicActiveSports,
@@ -85,7 +84,7 @@ describe('event title, countdown, status badges & image helpers', () => {
     expect(res.hours).toBeGreaterThanOrEqual(4);
   });
 
-  it('maps team statuses to badge classes, optimizes URLs, and resolves per-sport images', () => {
+  it('maps status badges, optimizes URLs, and resolves per-sport images', () => {
     expect(getStatusColor('full')).toBe('badge-green');
     expect(getStatusColor('incomplete')).toBe('badge-forest');
     expect(getStatusColor('closed')).toBe('badge-gold');
@@ -136,7 +135,6 @@ describe('CSV formula injection neutralization', () => {
 describe('readable QR pass ID formatters', () => {
   it('formats consistent student order pass IDs and identical unique student QR payloads', () => {
     expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('RETRO-ORD-4001-F999');
-    expect(formatTeamPassId('UBA-7K9M2P', 'cred_team_01')).toBe('RETRO-GATE-7K9M2P');
 
     const studentA = {
       uid: 'uid_alice_01',

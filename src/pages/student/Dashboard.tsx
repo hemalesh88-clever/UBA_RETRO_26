@@ -18,6 +18,7 @@ import { useAppStore, type SportData } from '../../store/appStore';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StudentEPassCard from '../../components/student/StudentEPassCard';
+import SportIcon from '../../components/ui/SportIcon';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
   formatDate,
@@ -436,8 +437,9 @@ export default function StudentDashboard() {
                       </div>
                     </div>
                     <div className="p-2.5 sm:p-3">
-                      <div className="font-display text-sm sm:text-base font-bold text-forest uppercase truncate">
-                        {sport.name}
+                      <div className="font-display text-sm sm:text-base font-bold text-forest uppercase truncate flex items-center gap-1.5">
+                        <SportIcon sportId={sport.id} className="w-3.5 h-3.5 text-gold-ink flex-shrink-0" />
+                        <span className="truncate">{sport.name}</span>
                       </div>
                       <div className="text-[11px] text-charcoal-muted line-clamp-1 mt-0.5">
                         {sport.description || 'Official event'}

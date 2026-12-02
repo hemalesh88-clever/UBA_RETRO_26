@@ -314,17 +314,6 @@ export async function downloadXLSX(
   return exportReportXLSX(sheets, filename);
 }
 
-export function buildWhatsAppInviteUrl(
-  teamName: string,
-  code: string,
-  sportName?: string
-): string {
-  const portalUrl = typeof window !== 'undefined' ? window.location.origin : 'https://uba-event.web.app';
-  const sportLabel = sportName ? ` (${sportName})` : '';
-  const text = `Join my UBA Retro'26 squad "${teamName}"${sportLabel}!\nTeam Invite Code: ${code}\nRequest to join at: ${portalUrl}/squads`;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-}
-
 export function scrollPortalToTop(): void {
   if (typeof window === 'undefined') return;
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -369,24 +358,4 @@ export function buildStudentQrPayload(
     uid: student.uid,
     hash: student.studentQrHash,
   });
-}
-
-/**
- * Formats a clean human-readable Gate Pass ID for Team / Arena Entry QR cards.
- */
-export function formatTeamPassId(
-  teamCode?: string | null,
-  credId?: string | null
-): string {
-  const cleanCode = String(teamCode || '')
-    .trim()
-    .toUpperCase()
-    .replace(/^UBA-/, '')
-    .replace(/[^A-Z0-9]/g, '');
-  if (cleanCode) return `RETRO-GATE-${cleanCode}`;
-  const fallback = String(credId || 'ENTRY')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .slice(-6)
-    .toUpperCase();
-  return `RETRO-GATE-${fallback}`;
 }

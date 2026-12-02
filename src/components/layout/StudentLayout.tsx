@@ -3,11 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
-  Dumbbell,
-  Settings,
+  Compass,
+  SlidersHorizontal,
   LogOut,
   Menu,
   X,
+  IdCard,
   UserCircle2,
   ShieldCheck,
   type LucideIcon,
@@ -35,13 +36,13 @@ const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
   },
   {
     section: 'Sports & Entry',
-    items: [{ path: '/sports', icon: Dumbbell, label: 'Discover Sports' }],
+    items: [{ path: '/sports', icon: Compass, label: 'Discover Sports' }],
   },
   {
     section: 'Pass & Account',
     items: [
-      { path: '/profile', icon: UserCircle2, label: 'My Profile & E-Pass' },
-      { path: '/settings', icon: Settings, label: 'Settings' },
+      { path: '/profile', icon: IdCard, label: 'My Profile & E-Pass' },
+      { path: '/settings', icon: SlidersHorizontal, label: 'Settings' },
     ],
   },
 ];
@@ -306,7 +307,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                         }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <Settings className="w-3.5 h-3.5" /> Settings
+                        <SlidersHorizontal className="w-3.5 h-3.5" /> Settings
                       </Link>
                       <button
                         type="button"

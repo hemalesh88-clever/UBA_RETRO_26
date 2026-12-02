@@ -21,6 +21,7 @@ import {
 } from '../../utils/helpers';
 import { useAppStore, type SportData, type StudentProfile } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
+import SportIcon from '../ui/SportIcon';
 
 interface StudentEPassCardProps {
   student: StudentProfile | null;
@@ -148,7 +149,10 @@ export default function StudentEPassCard({
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl bg-cream border border-stone px-3 py-2">
               <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">Chosen Sport</div>
-              <div className="font-semibold text-forest truncate mt-0.5">{sportLabel}</div>
+              <div className="font-semibold text-forest truncate mt-0.5 flex items-center gap-1.5">
+                <SportIcon sportId={student.selectedSport} className="w-3.5 h-3.5 text-gold-ink flex-shrink-0" />
+                <span className="truncate">{sportLabel}</span>
+              </div>
             </div>
             <div className="rounded-xl bg-cream border border-stone px-3 py-2">
               <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">Participation</div>

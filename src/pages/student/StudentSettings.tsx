@@ -220,7 +220,7 @@ export default function StudentSettings() {
                 <div>
                   <div className="text-sm font-semibold text-forest">Browser Notifications</div>
                   <div className="text-xs text-charcoal-muted">
-                    Instant alerts for join approvals, Team QR unlock &amp; goods handover.
+                    Instant alerts for Virtual QR E-Pass issuance &amp; Veg/Non-Veg Meal handover.
                   </div>
                 </div>
                 {browserAlertPerm === 'granted' ? (

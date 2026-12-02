@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, UserCheck } from 'lucide-react';
+import { ArrowLeft, QrCode, ShieldCheck, UserCheck, Utensils } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
 import PortalStage3D from '../three/PortalStage3D';
 import { type SportData, useAppStore } from '../../store/appStore';
@@ -146,10 +146,25 @@ export function AuthSplitLayout() {
                         : 'Complete your personal & academic profile, select your sport, and unlock your Virtual QR E-Pass.'}
                     </p>
 
-                    {activeShowcaseSport && (
+                    {activeShowcaseSport ? (
                       <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-deep/75 border border-gold/45 text-xs font-semibold text-cream">
                         <UserCheck className="w-3.5 h-3.5 text-gold" />
                         <span>Individual Registration</span>
+                      </div>
+                    ) : (
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
+                          <UserCheck className="w-3.5 h-3.5 text-gold" /> Individual Entry
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
+                          <Utensils className="w-3.5 h-3.5 text-gold" /> Veg &amp; Non-Veg Meal
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
+                          <QrCode className="w-3.5 h-3.5 text-gold" /> Virtual E-Pass
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
+                          <ShieldCheck className="w-3.5 h-3.5 text-gold" /> Verified RIT Login
+                        </span>
                       </div>
                     )}
                   </motion.div>

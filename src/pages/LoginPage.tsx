@@ -32,7 +32,7 @@ import {
   normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
-import { LogIn, Eye, EyeOff, Loader2, X, Shield, UserCheck, RefreshCw } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, X, Shield, UserCheck, RefreshCw, KeyRound, GraduationCap } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 
@@ -321,6 +321,9 @@ export default function LoginPage() {
     <div className="rounded-[34px]">
       <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-xl shadow-charcoal/10">
         <div className="mb-4 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest/10 border border-forest/20 text-[10px] font-bold uppercase tracking-widest text-forest mb-2">
+            <GraduationCap className="w-3.5 h-3.5 text-gold-ink" /> Official Portal Sign-In
+          </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-tight">
             Sign In
           </h1>
@@ -357,8 +360,18 @@ export default function LoginPage() {
                     }}
                     className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
                   >
-                    <div className="w-8 h-8 rounded-full bg-forest text-gold flex items-center justify-center text-xs font-bold flex-shrink-0 border border-gold/40">
+                    <div className="relative w-8 h-8 rounded-full bg-forest text-gold flex items-center justify-center text-xs font-bold flex-shrink-0 border border-gold/40">
                       {saved.displayName.charAt(0).toUpperCase()}
+                      <span
+                        title={saved.provider === 'google' ? 'Google Sign-In' : 'Password Login'}
+                        className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-cream-surface border border-stone flex items-center justify-center shadow-sm"
+                      >
+                        {saved.provider === 'google' ? (
+                          <GoogleIcon className="w-2.5 h-2.5" />
+                        ) : (
+                          <KeyRound className="w-2.5 h-2.5 text-forest" />
+                        )}
+                      </span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-forest truncate flex items-center gap-1.5">

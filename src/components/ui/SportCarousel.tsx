@@ -10,11 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   MoveHorizontal,
-  Users,
+  UserCheck,
 } from 'lucide-react';
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
-import { SportCategorySvg } from './MotionPrimitives';
+import SportIcon from './SportIcon';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -567,16 +567,11 @@ export function SportsTrackCarousel({
                       <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
                       <div className="absolute top-3 left-3 right-3 flex flex-nowrap items-center justify-between gap-1.5 pointer-events-none">
                         <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream whitespace-nowrap flex-shrink-0">
-                          <Users className="w-3 h-3 text-gold flex-shrink-0" />
+                          <UserCheck className="w-3 h-3 text-gold flex-shrink-0" />
                           Individual
                         </span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold whitespace-nowrap flex-shrink-0">
-                          <SportCategorySvg
-                            sportId={sport.id}
-                            category={sport.category}
-                            teamCapacity={sport.teamCapacity}
-                            className="w-3 h-3 text-gold-ink flex-shrink-0"
-                          />
+                          <SportIcon sportId={sport.id} className="w-3 h-3 text-gold-ink flex-shrink-0" />
                           {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                         </span>
                       </div>

@@ -31,7 +31,7 @@ import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils
 
 interface VerificationResult {
   valid: boolean;
-  verificationKind?: 'team' | 'student';
+  verificationKind?: string;
   statusType: 'valid' | 'revoked' | 'invalid';
   student?: StudentProfile;
   purchasedGoods?: PurchasedGoodItem[];

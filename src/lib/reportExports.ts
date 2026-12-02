@@ -215,7 +215,7 @@ export async function exportReportPDF(
     doc.setTextColor(74, 93, 82); // #4A5D52 Muted Charcoal Green
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
-    const subText = meta.subtitle || 'Official Administration Report';
+    const subText = meta.subtitle || 'Official Individual Event Administration Report';
     doc.text(subText, textLeftX, topMargin + 20.2);
 
     // Right-aligned metadata
@@ -364,7 +364,7 @@ export async function exportReportPDF(
     doc.setFontSize(7.5);
     doc.setTextColor(74, 93, 82);
     doc.text(
-      'RETRO 26 Official Report · Unnat Bharat Abhiyan, RIT Chennai',
+      'RETRO 26 Individual Event Report · Unnat Bharat Abhiyan, RIT Chennai',
       marginX,
       pageHeight - 6.5
     );

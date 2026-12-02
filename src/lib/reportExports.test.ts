@@ -12,7 +12,7 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
       Section: 'A',
       Mobile: `9876543${String(100 + i).slice(-3)}`,
       Sport: 'Cricket',
-      'Team Status': i % 2 === 0 ? 'full' : 'incomplete',
+      'E-Pass Status': i % 2 === 0 ? 'Active' : 'Pending',
     }));
 
     const progressSteps: number[] = [];
@@ -61,7 +61,7 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
           name: 'Summary: 2026 [Official]',
           data: [
             { Metric: 'Total Students', Count: 42 },
-            { Metric: 'Full Teams', Count: 8 },
+            { Metric: 'E-Passes Issued', Count: 8 },
           ],
         },
         {
@@ -81,7 +81,7 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
     const parsedSummary = XLSX.utils.sheet_to_json<Record<string, unknown>>(summarySheet);
     expect(parsedSummary).toEqual([
       { Metric: 'Total Students', Count: 42 },
-      { Metric: 'Full Teams', Count: 8 },
+      { Metric: 'E-Passes Issued', Count: 8 },
     ]);
     expect(summarySheet['!ref']).toBe('A1:B3');
 
@@ -144,9 +144,9 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
       {
         Category: 'Outdoor Sports',
         Sport: 'Athletics',
-        Capacity: 1,
+        Participation: 'Individual',
         Registrations: 12,
-        'Active Teams': 4,
+        'E-Passes Issued': 4,
         Status: 'Active',
       },
     ];

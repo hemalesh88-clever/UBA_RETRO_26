@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
+import SportIcon from '../../components/ui/SportIcon';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import { useAppStore, type SportData } from '../../store/appStore';
 import {
@@ -195,9 +196,14 @@ export default function StudentSports() {
 
                     <div className="p-3 sm:p-4">
                       <div className="flex items-start justify-between gap-2 mb-1">
-                        <h3 className="font-display text-sm sm:text-lg font-bold text-forest uppercase truncate">
-                          {sport.name}
-                        </h3>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="w-6 h-6 rounded-lg bg-forest/10 text-forest flex items-center justify-center flex-shrink-0">
+                            <SportIcon sportId={sport.id} className="w-3.5 h-3.5" />
+                          </span>
+                          <h3 className="font-display text-sm sm:text-lg font-bold text-forest uppercase truncate">
+                            {sport.name}
+                          </h3>
+                        </div>
                         <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-gold-ink flex-shrink-0">
                           <UserCheck className="w-3 h-3" /> Solo
                         </span>

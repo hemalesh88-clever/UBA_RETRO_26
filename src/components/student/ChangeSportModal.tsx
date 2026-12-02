@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Dumbbell, Loader2, UserCheck, X } from 'lucide-react';
 import { changeStudentSport } from '../../lib/firestore';
 import type { SportData, StudentProfile } from '../../store/appStore';
+import SportIcon from '../ui/SportIcon';
 import {
   getPublicActiveSports,
   getSportFallbackImage,
@@ -185,10 +186,11 @@ function ChangeSportModalForm({
                               />
                               <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/90 via-forest-deep/25 to-transparent" />
                               <div className="absolute bottom-2 left-2.5 right-2.5">
-                                <div className="text-white text-xs font-bold leading-tight truncate">
-                                  {sport.name}
+                                <div className="text-white text-xs font-bold leading-tight truncate flex items-center gap-1.5">
+                                  <SportIcon sportId={sport.id} className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                                  <span className="truncate">{sport.name}</span>
                                 </div>
-                                <div className="text-gold text-[11px] font-medium flex items-center gap-1">
+                                <div className="text-gold text-[11px] font-medium flex items-center gap-1 mt-0.5">
                                   <UserCheck className="w-3 h-3" />
                                   Individual
                                 </div>
@@ -237,11 +239,7 @@ function ChangeSportModalForm({
                     <option value="">Select Discipline</option>
                     {openDisciplines.map((d) => (
                       <option key={d.id} value={d.name}>
-                        {d.name} ({d.participationType} ·{' '}
-                        {d.participationModel === 'individual'
-                          ? 'Individual'
-                          : `Team max ${d.maxParticipants}`}
-                        )
+                        {d.name} ({d.participationType} · Individual)
                       </option>
                     ))}
                   </select>

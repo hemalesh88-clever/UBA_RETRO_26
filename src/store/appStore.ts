@@ -148,7 +148,7 @@ export const INITIAL_EVENT_SETTINGS: EventSettings = {
   officialEventTitle: 'RETRO 26',
   officialTitlePublished: true,
   eventDescription:
-    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across ${OFFICIAL_SPORTS.length} official sporting disciplines.`,
+    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs individual sports kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official sporting disciplines.`,
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
   clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',

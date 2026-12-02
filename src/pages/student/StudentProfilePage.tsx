@@ -149,16 +149,14 @@ export default function StudentProfilePage() {
                   : `Currently registered under: ${getSportName(studentProfile?.selectedSport, sports)}`}
               </div>
             </div>
-            {!studentProfile?.teamId && (
-              <button
-                type="button"
-                onClick={() => setChangeSportOpen(true)}
-                className="btn-secondary text-xs py-2 px-4"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-                {studentProfile?.selectedSport ? 'Change Priority Sport' : 'Select Priority Sport'}
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setChangeSportOpen(true)}
+              className="btn-secondary text-xs py-2 px-4"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+              {studentProfile?.selectedSport ? 'Change Priority Sport' : 'Select Priority Sport'}
+            </button>
           </div>
         )}
 
@@ -172,7 +170,7 @@ export default function StudentProfilePage() {
           }}
         />
 
-        {/* Personalised Student + Goods QR & Team Entry QR Passes */}
+        {/* Personalised Participant & Meal QR Pass */}
         <div id="goods-qr-generator">
           <QrAndGoodsContent />
         </div>

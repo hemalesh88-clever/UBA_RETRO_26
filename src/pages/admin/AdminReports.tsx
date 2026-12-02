@@ -110,7 +110,7 @@ const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; sub
     key: 'overview',
     badge: 'Level 1',
     title: 'Event & Sport Summary',
-    subtitle: 'Registrations, E-Passes & Veg/Non-Veg meals per sport',
+    subtitle: 'Individual registrations, E-Passes & Veg/Non-Veg meals per sport',
   },
   {
     key: 'students',
@@ -298,6 +298,7 @@ export default function AdminReports() {
               return {
                 Category: getSportCategoryLabel(sp.category),
                 Sport: sp.name,
+                Participation: 'Individual',
                 Registrations: sportStudents.length,
                 'E-Passes Issued': goodsLockedCount,
                 'Veg Meals': vegCount,
@@ -321,6 +322,7 @@ export default function AdminReports() {
               Email: s.email,
               Category: getCategoryForSport(s.selectedSport),
               Sport: getSportName(s.selectedSport, sports),
+              Participation: 'Individual',
               'Meal Order': formatGoodsSummary(s.purchasedGoods),
               'Meal Delivered': s.goodsDelivered ? 'Yes' : 'No',
               'Registered Date': formatDate(s.registrationDate),
@@ -559,7 +561,7 @@ export default function AdminReports() {
               Reports &amp; Exports
             </h1>
             <p className="text-charcoal-muted text-xs sm:text-sm mt-1 truncate">
-              Structured multi-level reporting with custom attribute selection &amp; branded A4 PDF output
+              Structured individual registration reporting with custom attribute selection &amp; branded A4 PDF output
             </p>
           </div>
 

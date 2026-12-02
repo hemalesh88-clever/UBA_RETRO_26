@@ -29,6 +29,7 @@ import {
 import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
 import BackToTop from '../components/ui/BackToTop';
+import SportIcon from '../components/ui/SportIcon';
 import StructuredSearchInput from '../components/ui/StructuredSearchInput';
 import {
   HeroSportCarousel,
@@ -40,7 +41,6 @@ import {
   FloatingHeroAccents,
   HeroSpotlightLayer,
   MagneticWrap,
-  SportCategorySvg,
 } from '../components/ui/MotionPrimitives';
 import { useAppStore, type SportData } from '../store/appStore';
 import {
@@ -170,9 +170,9 @@ export default function LandingPage() {
     {
       icon: Award,
       title: '₹25L Equipment Pool',
-      desc: 'Team-wise sports kits worth up to ₹25 lakhs across participating squads.',
+      desc: 'Official sports equipment & kit pool worth ₹25 lakhs for participating athletes.',
       detail:
-        'Allocation scales by sport and squad size. Complete your team or solo entry before kickoff.',
+        'Select your priority sport and complimentary Meal pass individually inside your student dashboard.',
       ctaLabel: 'Browse Sports',
       ctaHref: '#sports',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
@@ -441,7 +441,7 @@ export default function LandingPage() {
                 Sports Equipment Pool
               </h2>
               <span className="text-xs sm:text-sm text-cream/75">
-                Team-wise allocation across all {activeSports.length} sports, plus free meals &amp; QR check-in.
+                Individual kit &amp; venue equipment allocation across all {activeSports.length} sports, plus free meals &amp; Virtual E-Pass.
               </span>
             </div>
 
@@ -454,10 +454,7 @@ export default function LandingPage() {
               </span>
               <span className="text-gold/50">•</span>
               <span>
-                <strong className="text-cream font-semibold tabular-nums">
-                  1–<CountUpNumber target={11} startFrom={1} />
-                </strong>{' '}
-                Players
+                <strong className="text-cream font-semibold">100% Individual</strong> Entry
               </span>
               <span className="text-gold/50">•</span>
               <span>
@@ -492,7 +489,7 @@ export default function LandingPage() {
             </div>
             <h2 className="section-title">About {eventTitle}</h2>
             <p className="section-subtitle mx-auto">
-              How equipment allocation, team approvals, meals, and QR passes work.
+              How sport registration, Meal orders, equipment kits, and Virtual QR E-Passes work.
             </p>
           </div>
 
@@ -585,8 +582,8 @@ export default function LandingPage() {
                 {(
                   [
                     { id: 'workflow', label: 'How It Works' },
-                    { id: 'rules', label: 'Team Rules' },
-                    { id: 'qr', label: 'QR Pass' },
+                    { id: 'rules', label: 'Event Rules' },
+                    { id: 'qr', label: 'QR E-Pass' },
                     { id: 'uba', label: 'About UBA' },
                   ] as const
                 ).map((t) => {
@@ -626,21 +623,21 @@ export default function LandingPage() {
                       },
                       {
                         step: '02 · Choose One Sport',
-                        body: `Pick one sport from ${activeSports.length} events. Unassigned players can switch sports before joining a team.`,
+                        body: `Pick one priority sport from ${activeSports.length} events directly inside your student dashboard.`,
                       },
                       {
-                        step: '03 · Form Team & Get QR',
-                        body: 'Create a team for a UBA-XXXXXX invite code or request to join one. Full teams unlock QR entry.',
+                        step: '03 · Meal & Virtual E-Pass',
+                        body: 'Select Veg or Non-Veg Meal inside My Profile to generate your signed Virtual QR E-Pass.',
                       },
                     ],
                     rules: [
                       {
                         step: 'One Sport Per Student',
-                        body: 'Each student participates in one sport at a time for fair scheduling and kit allocation.',
+                        body: 'Each student registers in one priority discipline for streamlined scheduling and kit support.',
                       },
                       {
-                        step: 'Leader Approvals',
-                        body: 'Team leaders approve every join or leave request and manage incomplete rosters.',
+                        step: 'Individual Participation',
+                        body: 'Every student creates an individual account and pass — no group forms or invites needed.',
                       },
                       {
                         step: 'Unique Student Records',
@@ -649,16 +646,16 @@ export default function LandingPage() {
                     ],
                     qr: [
                       {
-                        step: 'Private QR Payload',
-                        body: 'Passes encode only a credential ID and version — phone numbers and emails stay private.',
+                        step: 'Verified QR Payload',
+                        body: 'Your single unique QR credential works identically on both your Virtual E-Pass and Meal Pass.',
                       },
                       {
-                        step: 'Automatic Revocation',
-                        body: 'If a team member leaves or is removed, old QR passes expire until the roster fills again.',
+                        step: 'Locked Meal Selection',
+                        body: 'Once issued, your Veg or Non-Veg Meal preference is cryptographically locked against duplicates.',
                       },
                       {
-                        step: 'Live Gate Check-In',
-                        body: 'Organizers scan team QR passes at the venue gate to record attendance in real time.',
+                        step: 'Admin Desk Check-In',
+                        body: 'Admins scan your Virtual QR E-Pass at the venue counter to verify identity and handover meals.',
                       },
                     ],
                     uba: [
@@ -668,11 +665,11 @@ export default function LandingPage() {
                       },
                       {
                         step: '₹25L Equipment Pool',
-                        body: 'Eligible teams receive sport-specific kits from the ₹25 Lakhs equipment budget.',
+                        body: 'Registered participants benefit from sport-specific kits from the ₹25 Lakhs equipment budget.',
                       },
                       {
                         step: 'Complimentary Meals',
-                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered players.',
+                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered students.',
                       },
                     ],
                   }[activeGuideTab]
@@ -707,7 +704,7 @@ export default function LandingPage() {
               </div>
               <h2 className="section-title">Sports &amp; Events</h2>
               <p className="section-subtitle">
-                Filter outdoor, indoor, or solo events. Select a sport to view team capacity.
+                Filter outdoor or indoor events. Select any sport to view kit notes and participation details.
               </p>
             </div>
 
@@ -791,12 +788,7 @@ export default function LandingPage() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5 flex-wrap">
                           <span className="w-9 h-9 rounded-xl bg-forest text-gold flex items-center justify-center flex-shrink-0 shadow-sm">
-                            <SportCategorySvg
-                              sportId={activeSport.id}
-                              category={activeSport.category}
-                              teamCapacity={activeSport.teamCapacity}
-                              className="w-5 h-5"
-                            />
+                            <SportIcon sportId={activeSport.id} className="w-5 h-5" />
                           </span>
                           <h3 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase leading-none">
                             {activeSport.name}
@@ -1184,7 +1176,7 @@ export default function LandingPage() {
                     time: '07:30 AM',
                     title: 'Gate QR Verification & Kit Desk',
                     detail:
-                      'Teams & solo athletes scan verified QR passes at the main entrance and collect squad kit allocations.',
+                      'Registered students scan their Virtual QR E-Pass at the entrance desk to verify entry and collect Meal & kit items.',
                   },
                   {
                     time: '08:30 AM',
@@ -1257,8 +1249,8 @@ export default function LandingPage() {
                 <ul className="space-y-3 text-xs sm:text-sm text-cream/90">
                   {[
                     'Valid @ritchennai.edu.in college email and physical Student ID card mandatory at gate check-in.',
-                    'Each student may register in exactly one priority discipline for balanced fixtures.',
-                    'Team leaders manage squad invites and approvals; rosters lock cleanly once full.',
+                    'Each student may register in one priority discipline for balanced fixtures.',
+                    'Every registration is strictly individual with instant Virtual QR E-Pass & Meal verification.',
                     'Non-marking indoor court shoes and required discipline kit must be worn on venue surfaces.',
                     `Referees’ decisions on tie-breakers and timeouts are final across all ${activeSports.length} categories.`,
                   ].map((rule) => (
@@ -1274,7 +1266,7 @@ export default function LandingPage() {
                     to="/register"
                     className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl transition-colors flex-1 whitespace-nowrap"
                   >
-                    Register Squad <ArrowRight className="w-4 h-4 flex-shrink-0" />
+                    Register Now <ArrowRight className="w-4 h-4 flex-shrink-0" />
                   </Link>
                   <Link
                     to="/login"

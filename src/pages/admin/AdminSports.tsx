@@ -4,7 +4,6 @@ import {
   getAllSportsAdmin,
   getAllSports,
   getAllStudents,
-  getTeamsByStatus,
   createSport,
   updateSport,
   deleteSport,
@@ -20,6 +19,7 @@ import { OFFICIAL_TOTAL_SPORTS_COUNT } from '../../data/officialSports';
 import { getSportCategoryLabel, getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
+import SportIcon from '../../components/ui/SportIcon';
 import {
   Plus,
   Edit2,
@@ -28,7 +28,7 @@ import {
   X,
   Check,
   Sparkles,
-  Users,
+  UserCheck,
   Settings2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -37,8 +37,8 @@ const emptySport: Omit<SportData, 'id'> = {
   name: '',
   description: '',
   imageUrl: '',
-  teamCapacity: 2,
-  participationModel: 'team',
+  teamCapacity: 1,
+  participationModel: 'individual',
   category: 'outdoor',
   customFields: [],
   disciplines: [],
@@ -58,7 +58,7 @@ export default function AdminSports() {
   const [seeding, setSeeding] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'active' | 'outdoor' | 'indoor' | 'inactive'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sportCounts, setSportCounts] = useState<Map<string, { registrations: number; teams: number }>>(
+  const [sportCounts, setSportCounts] = useState<Map<string, number>>(
     () => new Map()
   );
 
@@ -71,41 +71,31 @@ export default function AdminSports() {
   // Configurable discipline draft (for multi-discipline sports like Athletics)
   const [newDiscName, setNewDiscName] = useState('');
   const [newDiscType, setNewDiscType] = useState('Track');
-  const [newDiscModel, setNewDiscModel] = useState<'individual' | 'team'>('individual');
+  const [newDiscModel, setNewDiscModel] = useState<'individual'>('individual');
   const [newDiscMax, setNewDiscMax] = useState(1);
   const [newDiscRequiredInfo, setNewDiscRequiredInfo] = useState('');
 
   const buildCounts = (
-    studentsList: Array<{ selectedSport: string }>,
-    teamsList: Array<{ sportId: string; status: string }>
+    studentsList: Array<{ selectedSport: string }>
   ) => {
-    const map = new Map<string, { registrations: number; teams: number }>();
+    const map = new Map<string, number>();
     studentsList.forEach((s) => {
-      const entry = map.get(s.selectedSport) || { registrations: 0, teams: 0 };
-      entry.registrations += 1;
-      map.set(s.selectedSport, entry);
+      if (!s.selectedSport) return;
+      map.set(s.selectedSport, (map.get(s.selectedSport) || 0) + 1);
     });
-    teamsList
-      .filter((t) => t.status !== 'disbanded')
-      .forEach((t) => {
-        const entry = map.get(t.sportId) || { registrations: 0, teams: 0 };
-        entry.teams += 1;
-        map.set(t.sportId, entry);
-      });
     return map;
   };
 
   const fetchSports = async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
     try {
-      const [allAdmin, activePublic, studentsRes, teamsRes] = await Promise.all([
+      const [allAdmin, activePublic, studentsRes] = await Promise.all([
         getAllSportsAdmin(),
         getAllSports(),
         getAllStudents(5000, undefined, true),
-        getTeamsByStatus(undefined, true),
       ]);
       setSports(allAdmin);
-      setSportCounts(buildCounts(studentsRes.students, teamsRes));
+      setSportCounts(buildCounts(studentsRes.students));
       if (activePublic.length > 0) {
         setGlobalSports(activePublic);
       }
@@ -122,12 +112,11 @@ export default function AdminSports() {
       getAllSportsAdmin(),
       getAllSports(),
       getAllStudents(5000),
-      getTeamsByStatus(),
     ])
-      .then(([allAdmin, activePublic, studentsRes, teamsRes]) => {
+      .then(([allAdmin, activePublic, studentsRes]) => {
         if (!active) return;
         setSports(allAdmin);
-        setSportCounts(buildCounts(studentsRes.students, teamsRes));
+        setSportCounts(buildCounts(studentsRes.students));
         if (activePublic.length > 0) {
           setGlobalSports(activePublic);
         }
@@ -149,8 +138,8 @@ export default function AdminSports() {
       name: sport.name,
       description: sport.description,
       imageUrl: sport.imageUrl,
-      teamCapacity: sport.teamCapacity,
-      participationModel: sport.participationModel || 'team',
+      teamCapacity: 1,
+      participationModel: 'individual',
       category: sport.category || 'outdoor',
       customFields: sport.customFields || [],
       disciplines: sport.disciplines || [],
@@ -298,11 +287,6 @@ export default function AdminSports() {
       toast.error('Sport name is required');
       return;
     }
-    if (form.teamCapacity < 1 || form.teamCapacity > 100) {
-      toast.error('Team capacity must be between 1 and 100');
-      return;
-    }
-
     setSaving(true);
     try {
       const payload: Omit<SportData, 'id'> = {
@@ -310,7 +294,8 @@ export default function AdminSports() {
         name: form.name.trim(),
         description: form.description.trim(),
         imageUrl: form.imageUrl.trim(),
-        teamCapacity: form.participationModel === 'individual' ? 1 : Number(form.teamCapacity),
+        participationModel: 'individual',
+        teamCapacity: 1,
         equipmentRequirements: form.equipmentRequirements?.trim() || '',
       };
 
@@ -331,7 +316,7 @@ export default function AdminSports() {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Delete "${name}" permanently? Existing student/team references will retain its ID.`)) {
+    if (!window.confirm(`Delete "${name}" permanently? Existing student registrations will retain its ID.`)) {
       return;
     }
     try {
@@ -362,7 +347,7 @@ export default function AdminSports() {
               Sports Management
             </h1>
             <p className="text-charcoal-muted text-sm">
-              Configure team capacities, imagery, participation models, and sport-specific fields ({sports.length} total)
+              Configure individual sports catalog, imagery, equipment notes, and custom registration fields ({sports.length} total)
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5">
@@ -410,38 +395,11 @@ export default function AdminSports() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="label">Participation Model</label>
-                    <select
-                      value={form.participationModel}
-                      onChange={(e) => {
-                        const model = e.target.value as 'team' | 'individual';
-                        setForm((f) => ({
-                          ...f,
-                          participationModel: model,
-                          teamCapacity: model === 'individual' ? 1 : Math.max(2, f.teamCapacity),
-                        }));
-                      }}
-                      className="input-field"
-                    >
-                      <option value="team">Team</option>
-                      <option value="individual">Individual (1)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Team Capacity *</label>
-                    <input
-                      type="number"
-                      disabled={form.participationModel === 'individual'}
-                      value={form.participationModel === 'individual' ? 1 : form.teamCapacity}
-                      onChange={(e) =>
-                        setForm((f) => ({ ...f, teamCapacity: Math.max(1, parseInt(e.target.value) || 1) }))
-                      }
-                      className="input-field disabled:opacity-60"
-                      min={1}
-                      max={100}
-                    />
+                <div>
+                  <label className="label">Participation Mode</label>
+                  <div className="input-field bg-cream/70 text-forest font-semibold flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-success" />
+                    Individual Student Registration Only
                   </div>
                 </div>
 
@@ -639,10 +597,7 @@ export default function AdminSports() {
                             #{disc.displayOrder} {disc.name}
                           </span>{' '}
                           <span className="text-charcoal-muted">
-                            ({disc.participationType} ·{' '}
-                            {disc.participationModel === 'individual'
-                              ? 'Individual (1)'
-                              : `Team (max ${disc.maxParticipants})`}
+                            ({disc.participationType} · Individual
                             {disc.requiredInfo ? ` · Req: ${disc.requiredInfo}` : ''})
                           </span>
                         </div>
@@ -695,16 +650,13 @@ export default function AdminSports() {
                     <label className="label text-[10px]">Participation</label>
                     <select
                       value={newDiscModel}
-                      onChange={(e) => {
-                        const model = e.target.value as 'individual' | 'team';
-                        setNewDiscModel(model);
-                        if (model === 'individual') setNewDiscMax(1);
-                        else setNewDiscMax((m) => Math.max(2, m));
+                      onChange={() => {
+                        setNewDiscModel('individual');
+                        setNewDiscMax(1);
                       }}
                       className="input-field py-2 text-xs"
                     >
                       <option value="individual">Individual</option>
-                      <option value="team">Team</option>
                     </select>
                   </div>
                   <div className="sm:col-span-2">
@@ -803,7 +755,7 @@ export default function AdminSports() {
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
             {filteredSports.map((sport, i) => {
-              const counts = sportCounts.get(sport.id) || { registrations: 0, teams: 0 };
+              const registrationCount = sportCounts.get(sport.id) || 0;
               return (
               <div key={sport.id} className="rounded-2xl min-w-0">
                 <motion.div
@@ -841,19 +793,19 @@ export default function AdminSports() {
                   <div className="p-2.5 sm:p-4">
                     <div className="flex items-center justify-between gap-1.5 mb-1">
                       <h3 className="font-display text-sm sm:text-lg font-bold text-forest uppercase truncate">{sport.name}</h3>
-                      <span className="text-[11px] font-semibold text-gold-ink flex items-center gap-1 flex-shrink-0">
-                        <Users className="w-3 h-3 text-forest" /> {sport.teamCapacity}
+                      <span className="w-6 h-6 rounded-lg bg-forest/10 text-forest flex items-center justify-center flex-shrink-0">
+                        <SportIcon sportId={sport.id} className="w-3.5 h-3.5" />
                       </span>
                     </div>
                     <p className="text-charcoal-muted text-[11px] sm:text-xs line-clamp-2 mb-2.5">{sport.description}</p>
                     <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-xs mb-2">
                       <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate">
-                        <span className="text-charcoal-muted">Reg:</span>{' '}
-                        <strong className="text-forest tabular-nums">{counts.registrations}</strong>
+                        <span className="text-charcoal-muted">Registrations:</span>{' '}
+                        <strong className="text-forest tabular-nums">{registrationCount}</strong>
                       </div>
-                      <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate">
-                        <span className="text-charcoal-muted">Teams:</span>{' '}
-                        <strong className="text-forest tabular-nums">{counts.teams}</strong>
+                      <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate text-forest font-semibold flex items-center gap-1">
+                        <UserCheck className="w-3 h-3 text-success flex-shrink-0" />
+                        <span className="truncate">Individual</span>
                       </div>
                     </div>
                     {sport.customFields && sport.customFields.length > 0 && (

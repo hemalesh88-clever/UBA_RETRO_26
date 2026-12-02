@@ -3,15 +3,15 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
-  Users,
+  UsersRound,
   QrCode,
-  Settings,
-  FileBarChart,
+  SlidersHorizontal,
+  FileBarChart2,
   LogOut,
   Menu,
   X,
   Shield,
-  Dumbbell,
+  Medal,
   UserCircle2,
   type LucideIcon,
 } from 'lucide-react';
@@ -39,16 +39,16 @@ const navGroups: Array<{ section: string; items: NavItem[] }> = [
   {
     section: 'Operations',
     items: [
-      { path: '/admin/sports', icon: Dumbbell, label: 'Sports' },
-      { path: '/admin/students', icon: Users, label: 'Students' },
+      { path: '/admin/sports', icon: Medal, label: 'Sports' },
+      { path: '/admin/students', icon: UsersRound, label: 'Students' },
       { path: '/admin/scanner', icon: QrCode, label: 'QR Scanner' },
     ],
   },
   {
     section: 'Governance',
     items: [
-      { path: '/admin/reports', icon: FileBarChart, label: 'Reports & Exports' },
-      { path: '/admin/profile', icon: Settings, label: 'Settings' },
+      { path: '/admin/reports', icon: FileBarChart2, label: 'Reports & Exports' },
+      { path: '/admin/profile', icon: SlidersHorizontal, label: 'Settings' },
     ],
   },
 ];
@@ -298,7 +298,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <Settings className="w-3.5 h-3.5" /> Settings
+                        <SlidersHorizontal className="w-3.5 h-3.5" /> Settings
                       </Link>
                       <button
                         type="button"
