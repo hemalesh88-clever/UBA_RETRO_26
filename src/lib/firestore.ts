@@ -1357,18 +1357,8 @@ export async function isAdminUser(uid: string, forceRefreshToken = false): Promi
 
   try {
     const snap = await getDoc(doc(db, 'adminUsers', uid));
-    if (snap.exists() && snap.data().status === 'active') {
-      return true;
-    }
-    if (!snap.exists() && hasAdminClaim && current?.email) {
-      await setDoc(doc(db, 'adminUsers', uid), {
-        uid,
-        email: normalizeEmail(current.email),
-        role: 'admin',
-        status: 'active',
-        createdAt: serverTimestamp(),
-      }).catch(() => {});
-      return true;
+    if (snap.exists()) {
+      return snap.data().status === 'active';
     }
   } catch {
     if (hasAdminClaim) return true;
@@ -1384,36 +1374,6 @@ export async function getAdminUsers(): Promise<AdminUserRecord[]> {
     uid: d.id,
     createdAt: (d.data().createdAt as Timestamp)?.toDate(),
   })) as AdminUserRecord[];
-}
-
-export async function upsertAdminUser(
-  uid: string,
-  email: string,
-  role = 'admin',
-  status: 'active' | 'inactive' = 'active',
-  actorId?: string
-): Promise<void> {
-  const cleanUid = uid.trim();
-  const ref = doc(db, 'adminUsers', cleanUid);
-  const existing = await getDoc(ref);
-  if (existing.exists()) {
-    await updateDoc(ref, {
-      email: normalizeEmail(email),
-      role,
-      status,
-    });
-  } else {
-    await setDoc(ref, {
-      uid: cleanUid,
-      email: normalizeEmail(email),
-      role,
-      status,
-      createdAt: serverTimestamp(),
-    });
-  }
-  if (actorId) {
-    await logAudit(actorId, 'UPSERT_ADMIN_USER', `adminUsers/${cleanUid}`, `Set admin ${email} (${status})`);
-  }
 }
 
 export async function logAudit(

@@ -5,7 +5,6 @@ import {
   getAuditLogs,
   getEventSettings,
   updateEventSettings,
-  upsertAdminUser,
 } from '../../lib/firestore';
 import {
   useAppStore,
@@ -38,28 +37,6 @@ export default function AdminSettings() {
   const [newDomain, setNewDomain] = useState('');
   const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
   const [logs, setLogs] = useState<AuditLogRecord[]>([]);
-
-  const [newAdminUid, setNewAdminUid] = useState('');
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [addingAdmin, setAddingAdmin] = useState(false);
-
-  const loadAll = async () => {
-    setLoading(true);
-    try {
-      const [settings, adminList, logList] = await Promise.all([
-        getEventSettings(),
-        getAdminUsers(),
-        getAuditLogs(30),
-      ]);
-      setForm(settings);
-      setAdmins(adminList);
-      setLogs(logList);
-    } catch {
-      toast.error('Failed to load settings');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     let active = true;
@@ -119,36 +96,6 @@ export default function AdminSettings() {
       ...f,
       authorizedDomains: f.authorizedDomains.filter((d) => d !== domain),
     }));
-  };
-
-  const handleAddAdmin = async () => {
-    if (!newAdminUid.trim() || !newAdminEmail.trim()) {
-      toast.error('Enter both Firebase Auth UID and email');
-      return;
-    }
-    setAddingAdmin(true);
-    try {
-      await upsertAdminUser(newAdminUid.trim(), newAdminEmail.trim(), 'admin', 'active', user?.uid);
-      toast.success('Administrator added');
-      setNewAdminUid('');
-      setNewAdminEmail('');
-      await loadAll();
-    } catch {
-      toast.error('Failed to add administrator');
-    } finally {
-      setAddingAdmin(false);
-    }
-  };
-
-  const toggleAdminStatus = async (admin: AdminUserRecord) => {
-    if (admin.uid === user?.uid) {
-      toast.error('You cannot deactivate your own admin account');
-      return;
-    }
-    const next = admin.status === 'active' ? 'inactive' : 'active';
-    await upsertAdminUser(admin.uid, admin.email, admin.role, next, user?.uid);
-    toast.success(`Admin ${next}`);
-    await loadAll();
   };
 
   const { title: previewTitle, isOfficial } = getDisplayEventTitle(form);
@@ -407,34 +354,17 @@ export default function AdminSettings() {
           </div>
         </div>
 
-        {/* Admin Account Management */}
+        {/* Authorized Administrators (Owner-Provisioned Read-Only View) */}
         <div className="card">
-          <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
-            <Shield className="w-5 h-5 text-forest" /> Admin Account Management
-          </h2>
-
-          <div className="grid sm:grid-cols-12 gap-2.5 mb-5 p-3.5 rounded-xl bg-cream border border-stone">
-            <input
-              value={newAdminUid}
-              onChange={(e) => setNewAdminUid(e.target.value)}
-              className="input-field py-2 text-xs sm:col-span-5 font-mono"
-              placeholder="Firebase Auth UID"
-            />
-            <input
-              value={newAdminEmail}
-              onChange={(e) => setNewAdminEmail(e.target.value)}
-              className="input-field py-2 text-xs sm:col-span-5"
-              placeholder="Admin Email"
-            />
-            <button
-              type="button"
-              onClick={handleAddAdmin}
-              disabled={addingAdmin}
-              className="btn-secondary py-2 text-xs sm:col-span-2"
-            >
-              {addingAdmin ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Add Admin'}
-            </button>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <h2 className="text-forest font-display text-xl uppercase flex items-center gap-2">
+              <Shield className="w-5 h-5 text-forest" /> Authorized Administrators
+            </h2>
+            <span className="badge badge-gold">Owner-Controlled Access</span>
           </div>
+          <p className="text-charcoal-muted text-xs mb-4">
+            Admin privileges are strictly provisioned and revoked by the project owner via Firebase Console / Admin SDK. In-app admin creation is disabled.
+          </p>
 
           <div className="space-y-2">
             {admins.map((a) => (
@@ -446,20 +376,9 @@ export default function AdminSettings() {
                   <div className="text-charcoal font-semibold truncate">{a.email}</div>
                   <div className="text-charcoal-muted font-mono text-[11px] truncate">UID: {a.uid}</div>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className={`badge ${a.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
-                    {a.status}
-                  </span>
-                  {a.uid !== user?.uid && (
-                    <button
-                      type="button"
-                      onClick={() => toggleAdminStatus(a)}
-                      className="btn-secondary py-1 px-2.5 text-xs"
-                    >
-                      {a.status === 'active' ? 'Revoke' : 'Restore'}
-                    </button>
-                  )}
-                </div>
+                <span className={`badge flex-shrink-0 ${a.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
+                  {a.status}
+                </span>
               </div>
             ))}
           </div>

@@ -38,11 +38,13 @@ async function assertAdmin(
   uid: string,
   token?: Record<string, unknown>
 ): Promise<void> {
-  if (token?.admin === true) return;
   const snap = await db.collection('adminUsers').doc(uid).get();
-  if (!snap.exists || snap.data()?.status !== 'active') {
+  if (snap.exists) {
+    if (snap.data()?.status === 'active') return;
     throw new HttpsError('permission-denied', 'Administrator privileges required.');
   }
+  if (token?.admin === true) return;
+  throw new HttpsError('permission-denied', 'Administrator privileges required.');
 }
 
 function generateTeamCode(): string {
@@ -806,11 +808,10 @@ export const respondToTeamRequestServer = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Decision must be approved or rejected.');
   }
 
-  let isAdminActor = request.auth.token?.admin === true;
-  if (!isAdminActor) {
-    const adminSnap = await db.collection('adminUsers').doc(actorUid).get();
-    isAdminActor = adminSnap.exists && adminSnap.data()?.status === 'active';
-  }
+  const adminSnap = await db.collection('adminUsers').doc(actorUid).get();
+  const isAdminActor = adminSnap.exists
+    ? adminSnap.data()?.status === 'active'
+    : request.auth.token?.admin === true;
 
   const resultMessage = await db.runTransaction(async (tx) => {
     const reqRef = db.collection('teamRequests').doc(cleanReqId);

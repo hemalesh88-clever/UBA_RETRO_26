@@ -161,12 +161,13 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == resource.data.uid;
     }
 
-    // Check if the caller is an active admin via Firebase Auth custom claim or adminUsers/{uid}.
+    // Check if the caller is an active admin: an explicit adminUsers/{uid} record
+    // takes precedence so revoked admins are blocked immediately even before token expiry.
     function isActiveAdmin() {
       return request.auth != null &&
-             (('admin' in request.auth.token && request.auth.token.admin == true) ||
-              (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid)) &&
-               get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active'));
+             (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+               ? get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active'
+               : ('admin' in request.auth.token && request.auth.token.admin == true));
     }
 
     // Read a student profile document by UID.
@@ -1066,17 +1067,11 @@ service cloud.firestore {
     // Collection Rules
     // ===============================================================
 
-    // 1. Admin Users: Only active admins (custom-claim or Firestore-backed) can manage or list admin records.
+    // 1. Admin Users: Strictly owner-provisioned via Admin SDK / Console; client writes are denied.
     match /adminUsers/{uid} {
       allow get: if isAuthenticated() && (request.auth.uid == uid || isActiveAdmin());
       allow list: if isActiveAdmin();
-      allow create: if isActiveAdmin() &&
-                       isValidAdminUser(request.resource.data, uid) &&
-                       isRecent(request.resource.data.createdAt);
-      allow update: if isActiveAdmin() &&
-                       isValidAdminUser(request.resource.data, uid) &&
-                       areImmutableFieldsUnchanged(['uid', 'createdAt']);
-      allow delete: if isActiveAdmin();
+      allow create, update, delete: if false;
     }
 
     // 2. Event Settings: Publicly readable for landing & registration; admin-only writes.

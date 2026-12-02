@@ -205,6 +205,25 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect([200, 409]).toContain(seedAdmin.status);
 
+    // Verify even an active admin cannot mint/modify adminUsers via client Firestore REST (owner-only)
+    const adminMintAttempt = await fetch(`${FIRESTORE_EMU}/adminUsers?documentId=rogue_${suffix}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${admin.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: `rogue_${suffix}` },
+          email: { stringValue: `rogue_${suffix}@gmail.com` },
+          role: { stringValue: 'admin' },
+          status: { stringValue: 'active' },
+          createdAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(adminMintAttempt.status).toBe(403);
+
     for (const [id, name, capacity] of [
       [duoSportId, 'Duo Test Badminton', 2],
       [soloSportId, 'Solo Test Chess', 1],

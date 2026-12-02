@@ -42,7 +42,7 @@ export default function AdminLogin() {
         const cleanEmail = accountEmail || auth.currentUser?.email || '';
         await signOut(auth);
         setAuthConfigError(
-          `Account "${cleanEmail || uid}" is not an active admin yet. Add document "adminUsers/${uid}" in Firebase Console -> Firestore with fields: uid="${uid}", email="${cleanEmail || 'admin@email'}", role="admin", status="active", createdAt=(timestamp).`
+          `Access denied${cleanEmail ? ` for "${cleanEmail}"` : ''}. Only owner-approved administrator accounts may enter Admin Mode.`
         );
         toast.error('Access denied. This account does not have active administrator privileges.');
         return;
