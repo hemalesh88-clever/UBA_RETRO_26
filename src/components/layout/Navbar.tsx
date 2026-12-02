@@ -6,6 +6,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
+import { MagneticWrap } from '../ui/MotionPrimitives';
 import toast from 'react-hot-toast';
 
 const SECTION_LINKS = [
@@ -17,6 +18,7 @@ const SECTION_LINKS = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const { user, isAdmin } = useAppStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,6 +28,46 @@ export default function Navbar() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Scroll-spy for animated active navigation underline when on '/'
+  useEffect(() => {
+    if (location.pathname !== '/') {
+      return;
+    }
+
+    const targets = SECTION_LINKS.map((s) => document.getElementById(s.id)).filter(
+      (el): el is HTMLElement => Boolean(el)
+    );
+    if (targets.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (window.scrollY < 180) {
+          setActiveSectionId(null);
+          return;
+        }
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target?.id) {
+          setActiveSectionId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-28% 0px -50% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+
+    const handleTopReset = () => {
+      if (window.scrollY < 180) setActiveSectionId(null);
+    };
+    window.addEventListener('scroll', handleTopReset, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', handleTopReset);
+    };
+  }, [location.pathname]);
 
   const handleSectionNav = (sectionId: string) => {
     setMenuOpen(false);
@@ -88,22 +130,32 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Center: Navigation Links (Centered, no vertical bar) */}
+          {/* Center: Navigation Links (Centered with smooth scroll-spy underline) */}
           <div className="hidden md:flex items-center justify-center gap-6 lg:gap-8 md:justify-self-center">
             {SECTION_LINKS.map((item) => {
-              const activeSection = location.pathname === '/' && location.hash === `#${item.id}`;
+              const activeSection =
+                location.pathname === '/' &&
+                (activeSectionId === item.id || (!activeSectionId && location.hash === `#${item.id}`));
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleSectionNav(item.id)}
-                  className={`relative py-1.5 transition-colors text-xs lg:text-sm font-medium whitespace-nowrap after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-gold after:transition-transform after:origin-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded ${
-                    activeSection
-                      ? 'text-gold after:scale-x-100'
-                      : 'text-cream/85 hover:text-white after:scale-x-0 hover:after:scale-x-100'
+                  onClick={() => {
+                    setActiveSectionId(item.id);
+                    handleSectionNav(item.id);
+                  }}
+                  className={`relative py-1.5 transition-colors text-xs lg:text-sm font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded ${
+                    activeSection ? 'text-gold' : 'text-cream/85 hover:text-white'
                   }`}
                 >
                   {item.label}
+                  {activeSection && (
+                    <motion.span
+                      layoutId="navbar-active-underline"
+                      transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-gold rounded-full"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -131,20 +183,24 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <Link
-                  to="/login"
-                  className="border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.98] text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-2xl inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  <LogIn className="w-4 h-4" />
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  className="bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-2xl inline-flex items-center gap-1.5 border border-gold shadow-md shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  Register
-                </Link>
+                <MagneticWrap strength={3}>
+                  <Link
+                    to="/login"
+                    className="border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.98] text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-2xl inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    Login
+                  </Link>
+                </MagneticWrap>
+                <MagneticWrap strength={3}>
+                  <Link
+                    to="/register"
+                    className="bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-2xl inline-flex items-center gap-1.5 border border-gold shadow-md shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    Register
+                  </Link>
+                </MagneticWrap>
               </>
             )}
           </div>

@@ -262,6 +262,26 @@
   transform-style: preserve-3d;
 }
 
+@keyframes hero-float-y {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+.hero-float-slow {
+  animation: hero-float-y 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-float-delayed {
+  animation: hero-float-y 9s ease-in-out 1.4s infinite;
+  will-change: transform;
+}
+
+.hero-float-paused .hero-float-slow,
+.hero-float-paused .hero-float-delayed {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

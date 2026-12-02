@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AnimatePresence,
@@ -38,6 +38,13 @@ import {
   SportsNameMarquee,
   SportsTrackCarousel,
 } from '../components/ui/SportCarousel';
+import {
+  CountUpNumber,
+  FloatingHeroAccents,
+  HeroSpotlightLayer,
+  MagneticWrap,
+  SportCategorySvg,
+} from '../components/ui/MotionPrimitives';
 import { useAppStore, type SportData } from '../store/appStore';
 import {
   getDisplayEventTitle,
@@ -99,6 +106,7 @@ function Countdown({ target }: { target: string }) {
 export default function LandingPage() {
   const { eventSettings, sports } = useAppStore();
   const prefersReducedMotion = useReducedMotion();
+  const heroSectionRef = useRef<HTMLElement>(null);
 
   const [activeSport, setActiveSport] = useState<SportData | null>(null);
   const [heroSport, setHeroSport] = useState<SportData | null>(null);
@@ -128,6 +136,8 @@ export default function LandingPage() {
   const countdownTarget = eventSettings?.countdownTarget || '2026-12-06T08:00:00+05:30';
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
   const [heroTopWord, heroBottomWord] = splitEventTitle(eventTitle);
+  const heroTopWords = heroTopWord.split(/\s+/).filter(Boolean);
+  const heroBottomWords = heroBottomWord ? heroBottomWord.split(/\s+/).filter(Boolean) : [];
   const whatsappLink = eventSettings?.whatsappLink?.trim();
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
@@ -260,7 +270,10 @@ export default function LandingPage() {
       <Navbar />
 
       {/* ─── RESTRUCTURED ASYMMETRIC SPLIT INTERACTIVE HERO (Deep Forest Institutional Framing) ─── */}
-      <section className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-10 sm:py-24 bg-forest-deep">
+      <section
+        ref={heroSectionRef}
+        className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-10 sm:py-24 bg-forest-deep"
+      >
         <div className="absolute inset-0 z-0">
           <AnimatePresence mode="wait">
             <motion.img
@@ -269,9 +282,9 @@ export default function LandingPage() {
               alt={activeSport ? activeSport.name : `${eventTitle} Arena`}
               decoding="async"
               fetchPriority="high"
-              initial={{ opacity: 0.35, scale: 1.03 }}
+              initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.03 }}
               animate={{ opacity: 0.55, scale: 1 }}
-              exit={{ opacity: 0.35 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0.35 }}
               transition={{ duration: 0.45 }}
               className="w-full h-full object-cover object-center"
             />
@@ -281,40 +294,63 @@ export default function LandingPage() {
         </div>
 
         <ArenaBackdrop3D variant="hero" accent={activeSport?.teamCapacity === 1 ? 'emerald' : 'orange'} />
+        <HeroSpotlightLayer sectionRef={heroSectionRef} />
+        <FloatingHeroAccents sectionRef={heroSectionRef} />
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Left Editorial & Action Column */}
             <div className="lg:col-span-7 min-w-0 text-left">
               <motion.p
-                initial={{ opacity: 0, y: 10 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
+                transition={{ duration: 0.38, ease: EASE_CURVE }}
                 className="text-xs font-bold uppercase tracking-[0.22em] text-gold mb-2.5"
               >
                 Unnat Bharat Abhiyan · {eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}
               </motion.p>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.06 }}
-                className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(14,40,31,0.7)]"
-              >
+              <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(14,40,31,0.7)]">
                 <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-cream">
-                  {heroTopWord}
+                  {heroTopWords.map((word, idx) => (
+                    <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
+                      <motion.span
+                        className="inline-block"
+                        initial={prefersReducedMotion ? false : { y: '100%', opacity: 0 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={{ duration: 0.45, delay: 0.05 + idx * 0.07, ease: EASE_CURVE }}
+                      >
+                        {word}
+                      </motion.span>
+                    </span>
+                  ))}
                 </span>
-                {heroBottomWord && (
+                {heroBottomWords.length > 0 && (
                   <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-gold">
-                    {heroBottomWord}
+                    {heroBottomWords.map((word, idx) => (
+                      <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
+                        <motion.span
+                          className="inline-block"
+                          initial={prefersReducedMotion ? false : { y: '100%', opacity: 0 }}
+                          animate={{ y: 0, opacity: 1 }}
+                          transition={{
+                            duration: 0.48,
+                            delay: 0.14 + (heroTopWords.length + idx - 1) * 0.07,
+                            ease: EASE_CURVE,
+                          }}
+                        >
+                          {word}
+                        </motion.span>
+                      </span>
+                    ))}
                   </span>
                 )}
-              </motion.h1>
+              </h1>
 
               <motion.p
-                initial={{ opacity: 0, y: 14 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.12 }}
+                transition={{ duration: 0.45, delay: 0.18, ease: EASE_CURVE }}
                 className="text-cream/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
               >
                 {eventSettings?.eventDescription ||
@@ -322,41 +358,47 @@ export default function LandingPage() {
               </motion.p>
 
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.18 }}
+                transition={{ duration: 0.45, delay: 0.26, ease: EASE_CURVE }}
                 className="flex flex-wrap items-center gap-3 mt-6"
               >
-                <Link
-                  to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
-                  className="inline-flex items-center gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
-                >
-                  {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 justify-center bg-cream hover:bg-cream-elevated active:scale-[0.98] border border-stone text-forest font-semibold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl shadow-lg shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Student Login
-                </Link>
-                {whatsappLink && (
-                  <a
-                    href={whatsappLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-sm px-4 py-3 min-h-[44px] rounded-xl border border-cream/35 bg-forest/70 text-cream hover:bg-forest transition-colors"
+                <MagneticWrap strength={4}>
+                  <Link
+                    to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
+                    className="inline-flex items-center gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
                   >
-                    <MessageCircle className="w-4 h-4 text-gold" />
-                    WhatsApp
-                  </a>
+                    {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
+                    <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </Link>
+                </MagneticWrap>
+                <MagneticWrap strength={3}>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center gap-2 justify-center bg-cream hover:bg-cream-elevated active:scale-[0.98] border border-stone text-forest font-semibold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl shadow-lg shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  >
+                    Student Login
+                  </Link>
+                </MagneticWrap>
+                {whatsappLink && (
+                  <MagneticWrap strength={3}>
+                    <a
+                      href={whatsappLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 text-sm px-4 py-3 min-h-[44px] rounded-xl border border-cream/35 bg-forest/70 text-cream hover:bg-forest transition-colors"
+                    >
+                      <MessageCircle className="w-4 h-4 text-gold" />
+                      WhatsApp
+                    </a>
+                  </MagneticWrap>
                 )}
               </motion.div>
 
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.24 }}
+                transition={{ duration: 0.45, delay: 0.34, ease: EASE_CURVE }}
                 className="mt-7 pt-6 border-t border-white/15 max-w-md"
               >
                 <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-gold mb-2.5">
@@ -397,8 +439,8 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="font-display text-3xl sm:text-4xl font-bold text-gold leading-none">
-                ₹25L
+              <span className="font-display text-3xl sm:text-4xl font-bold text-gold leading-none tabular-nums">
+                <CountUpNumber target={25} prefix="₹" suffix="L" startFrom={1} />
               </span>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-cream uppercase tracking-wide">
                 Sports Equipment Pool
@@ -410,11 +452,17 @@ export default function LandingPage() {
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-cream/85 flex-shrink-0">
               <span>
-                <strong className="text-gold font-semibold">{activeSports.length}</strong> Sports
+                <strong className="text-gold font-semibold tabular-nums">
+                  <CountUpNumber target={activeSports.length} startFrom={1} />
+                </strong>{' '}
+                Sports
               </span>
               <span className="text-gold/50">•</span>
               <span>
-                <strong className="text-cream font-semibold">1–11</strong> Players
+                <strong className="text-cream font-semibold tabular-nums">
+                  1–<CountUpNumber target={11} startFrom={1} />
+                </strong>{' '}
+                Players
               </span>
               <span className="text-gold/50">•</span>
               <span>
@@ -696,7 +744,7 @@ export default function LandingPage() {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
             <div>
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-2">
-                {activeSports.length} Official Sports
+                <CountUpNumber target={activeSports.length} startFrom={1} /> Official Sports
               </div>
               <h2 className="section-title">Sports &amp; Events</h2>
               <p className="section-subtitle">
@@ -757,7 +805,12 @@ export default function LandingPage() {
                 className="mb-7 p-5 sm:p-6 rounded-3xl bg-cream-elevated border-[3px] border-forest ring-4 ring-gold/30 shadow-2xl shadow-forest-deep/20"
               >
                 <div className="flex flex-col lg:flex-row gap-6 items-stretch">
-                  <div className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-forest-deep flex-shrink-0 shadow-md">
+                  <motion.div
+                    initial={prefersReducedMotion ? false : { clipPath: 'inset(0 0 18% 0 round 16px)', opacity: 0.75 }}
+                    animate={{ clipPath: 'inset(0 0 0% 0 round 16px)', opacity: 1 }}
+                    transition={{ duration: 0.38, ease: EASE_CURVE }}
+                    className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-forest-deep flex-shrink-0 shadow-md"
+                  >
                     <img
                       src={getSportImage(activeSport, 720)}
                       alt={activeSport.name}
@@ -776,12 +829,20 @@ export default function LandingPage() {
                         #{String(activeSport.displayOrder).padStart(2, '0')}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
 
                   <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5 flex-wrap">
+                          <span className="w-9 h-9 rounded-xl bg-forest text-gold flex items-center justify-center flex-shrink-0 shadow-sm">
+                            <SportCategorySvg
+                              sportId={activeSport.id}
+                              category={activeSport.category}
+                              teamCapacity={activeSport.teamCapacity}
+                              className="w-5 h-5"
+                            />
+                          </span>
                           <h3 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase leading-none">
                             {activeSport.name}
                           </h3>
@@ -881,6 +942,7 @@ export default function LandingPage() {
             <SportsTrackCarousel
               sports={filteredSports}
               activeSportId={activeSport?.id}
+              filterKey={arenaFilter}
               onSelectSport={selectSportForDetails}
             />
           )}
@@ -1297,9 +1359,13 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ─── COMPACT FOOTER (Institutional Forest Green) ─── */}
-      <footer className="bg-forest border-t border-gold/30 py-5 sm:py-6 text-cream">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      {/* ─── COMPACT FOOTER (Institutional Forest Green with Golden Atmospheric Particles) ─── */}
+      <footer className="relative overflow-hidden bg-forest border-t border-gold/30 py-6 sm:py-7 text-cream">
+        <ArenaBackdrop3D variant="subtle" accent="orange" className="opacity-45" />
+        <motion.div
+          {...scrollRevealProps(0)}
+          className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <BrandLogos variant="pass" showEventTitle={false} />
@@ -1343,7 +1409,7 @@ export default function LandingPage() {
             <div>© 2026 UBA Club · {eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}</div>
             <div>Unnat Bharat Abhiyan Club</div>
           </div>
-        </div>
+        </motion.div>
       </footer>
 
       <BackToTop />

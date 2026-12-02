@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
 
 interface BackToTopProps {
   threshold?: number;
@@ -13,6 +19,12 @@ export default function BackToTop({
 }: BackToTopProps) {
   const [visible, setVisible] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 30,
+    restDelta: 0.001,
+  });
 
   useEffect(() => {
     const onScroll = () => {
@@ -35,6 +47,7 @@ export default function BackToTop({
       {visible && (
         <motion.button
           type="button"
+          data-testid="back-to-top"
           onClick={scrollToTop}
           aria-label="Back to top"
           title="Back to top"
@@ -44,11 +57,36 @@ export default function BackToTop({
           whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className={`fixed right-4 md:right-6 z-40 w-11 h-11 rounded-full bg-forest border border-gold/55 text-cream hover:bg-forest-hover hover:border-gold shadow-lg shadow-charcoal/25 flex items-center justify-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+          className={`fixed right-4 md:right-6 z-40 w-12 h-12 rounded-full bg-forest text-cream hover:bg-forest-hover shadow-lg shadow-charcoal/25 flex items-center justify-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
             hasMobileBottomNav ? 'bottom-20 md:bottom-6' : 'bottom-5 md:bottom-6'
           }`}
         >
-          <ArrowUp className="w-5 h-5" />
+          {/* Circular scroll progress ring */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 48 48"
+            className="pointer-events-none absolute inset-0 w-full h-full -rotate-90"
+          >
+            <circle
+              cx="24"
+              cy="24"
+              r="21"
+              fill="none"
+              stroke="rgba(198, 154, 69, 0.28)"
+              strokeWidth="2.5"
+            />
+            <motion.circle
+              cx="24"
+              cy="24"
+              r="21"
+              fill="none"
+              stroke="#C69A45"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              style={{ pathLength: smoothProgress }}
+            />
+          </svg>
+          <ArrowUp className="relative z-10 w-5 h-5" />
         </motion.button>
       )}
     </AnimatePresence>

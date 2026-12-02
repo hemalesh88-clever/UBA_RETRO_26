@@ -116,6 +116,22 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(updateStudentAsStudent.status).toBe(403);
 
+    // Ensure 'chess' exists if an earlier test run seeded custom test sports into this emulator
+    await fetch(`${FIRESTORE_EMU}/sports/chess`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          id: { stringValue: 'chess' },
+          name: { stringValue: 'Chess' },
+          category: { stringValue: 'indoor' },
+          teamCapacity: { integerValue: '2' },
+          active: { booleanValue: true },
+          displayOrder: { integerValue: '10' },
+        },
+      }),
+    });
+
     // 7. Student 1 registers via registerStudent Cloud Function, and Student 2 cannot read Student 1's PII
     const reg1 = await callCallable('registerStudent', s1.idToken, {
       name: 'Alice Student',

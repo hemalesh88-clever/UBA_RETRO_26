@@ -15,6 +15,8 @@ import {
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import { playUiSound } from '../../lib/soundEffects';
+import Tilt3DCard from './Tilt3DCard';
+import { SportCategorySvg } from './MotionPrimitives';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -381,16 +383,18 @@ export function SportsNameMarquee({
 interface SportsTrackCarouselProps {
   sports: SportData[];
   activeSportId?: string | null;
+  filterKey?: string;
   onSelectSport: (sport: SportData) => void;
 }
 
 /**
- * Lively auto-gliding sports card carousel supporting two-finger touchpad swipe,
- * mobile touch swipe, and arrow controls for `#sports`.
+ * Lively auto-gliding sports card carousel supporting subtle desktop 3D tilt,
+ * two-finger touchpad swipe, mobile touch swipe, smooth category switching, and concentric radii.
  */
 export function SportsTrackCarousel({
   sports,
   activeSportId,
+  filterKey = 'all',
   onSelectSport,
 }: SportsTrackCarouselProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -474,7 +478,13 @@ export function SportsTrackCarousel({
       data-testid="sports-track-carousel"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      onPointerDown={() => setHovered(true)}
+      onPointerDown={() => {
+        pausedUntilRef.current = performance.now() + 4500;
+        setHovered(true);
+      }}
+      onTouchStart={() => {
+        pausedUntilRef.current = performance.now() + 4500;
+      }}
       onWheel={() => {
         pausedUntilRef.current = performance.now() + 4500;
       }}
@@ -513,62 +523,84 @@ export function SportsTrackCarousel({
         </div>
       </div>
 
-      {/* Native Two-Finger / Touch Swipeable Track Viewport */}
+      {/* Native Two-Finger / Touch Swipeable Track Viewport with smooth category transition */}
       <div
         ref={scrollContainerRef}
         onScroll={syncScrollControls}
         className="overflow-x-auto no-scrollbar -mx-1 px-1 py-3 overscroll-x-contain"
       >
-        <div className="flex gap-3.5 sm:gap-4 w-max select-none">
-          {sports.map((sport) => {
-            const isSelected = activeSportId === sport.id;
-            return (
-              <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
-                <button
-                  type="button"
-                  data-sound="slide"
-                  onClick={() => onSelectSport(sport)}
-                  className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-forest-deep ${
-                    isSelected
-                      ? 'border-forest shadow-2xl shadow-forest-deep/35 ring-[3px] ring-gold -translate-y-2 scale-[1.03]'
-                      : 'border-stone hover:border-forest hover:-translate-y-1 shadow-md'
-                  }`}
-                >
-                  <img
-                    src={getSportImage(sport, 480)}
-                    alt={sport.name}
-                    draggable={false}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = getSportFallbackImage(sport, 480);
-                    }}
-                    className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1 pointer-events-none">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream">
-                      <Users className="w-3 h-3 text-gold" />
-                      {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
-                    </span>
-                    <span className="px-2 py-0.5 rounded bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold">
-                      {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
-                    </span>
-                  </div>
-                  <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
-                    <h3 className="font-display text-xl font-bold text-cream uppercase tracking-wide leading-tight">
-                      {sport.name}
-                    </h3>
-                    <p className="text-cream/80 text-xs mt-1 line-clamp-2">
-                      {sport.description}
-                    </p>
-                  </div>
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={filterKey}
+            initial={prefersReducedMotion ? false : { opacity: 0.4, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0.3, y: -6 }}
+            transition={{ duration: 0.22, ease: SLIDE_EASE }}
+            className="flex gap-3.5 sm:gap-4 w-max select-none"
+          >
+            {sports.map((sport) => {
+              const isSelected = activeSportId === sport.id;
+              return (
+                <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
+                  <Tilt3DCard
+                    maxTilt={4.5}
+                    scale={1.015}
+                    glowColor="rgba(198, 154, 69, 0.20)"
+                    className="rounded-2xl"
+                  >
+                    <button
+                      type="button"
+                      data-sound="slide"
+                      onClick={() => onSelectSport(sport)}
+                      className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-forest-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+                        isSelected
+                          ? 'border-forest shadow-2xl shadow-forest-deep/35 ring-[3px] ring-gold -translate-y-1.5'
+                          : 'border-stone hover:border-forest shadow-md'
+                      }`}
+                    >
+                      <img
+                        src={getSportImage(sport, 480)}
+                        alt={sport.name}
+                        draggable={false}
+                        loading="eager"
+                        decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getSportFallbackImage(sport, 480);
+                        }}
+                        className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
+                      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1 pointer-events-none">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream">
+                          <Users className="w-3 h-3 text-gold" />
+                          {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
+                        </span>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold">
+                          <SportCategorySvg
+                            sportId={sport.id}
+                            category={sport.category}
+                            teamCapacity={sport.teamCapacity}
+                            className="w-3 h-3 text-gold-ink"
+                          />
+                          {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
+                        </span>
+                      </div>
+                      <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
+                        <h3 className="font-display text-xl font-bold text-cream uppercase tracking-wide leading-tight">
+                          {sport.name}
+                        </h3>
+                        <p className="text-cream/80 text-xs mt-1 line-clamp-2">
+                          {sport.description}
+                        </p>
+                      </div>
+                    </button>
+                  </Tilt3DCard>
+                </div>
+              );
+            })}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   );
