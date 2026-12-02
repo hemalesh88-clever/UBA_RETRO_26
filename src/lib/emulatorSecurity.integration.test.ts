@@ -857,6 +857,90 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(adminReportRes.status).toBe(200);
     expect((adminReportRes.json as { result: { records: unknown[] } }).result.records.length).toBeGreaterThan(0);
+
+    // 10. Orphaned studentUniqueLocks reclaim: if a student doc was removed leaving behind its roll lock,
+    //     a verified new student batch commit can reclaim that orphaned lock, while active locks stay protected.
+    const orphanRoll = `21172499${tail5}`;
+    await fetch(`${FIRESTORE_EMU}/studentUniqueLocks/roll_${orphanRoll}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: 'deleted_ghost_uid' },
+          type: { stringValue: 'roll' },
+          createdAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+
+    const reclaimUser = await signUpEmulatorUser(`reclaim_${suffix}@cse.ritchennai.edu.in`, 'Secret123!');
+    const nowIso = new Date().toISOString();
+    const reclaimMobile = `98769${tail5}`;
+    const reclaimCommit = await fetch(
+      `http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents:commit`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${reclaimUser.idToken}`,
+        },
+        body: JSON.stringify({
+          writes: [
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/studentUniqueLocks/mobile_${reclaimMobile}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  type: { stringValue: 'mobile' },
+                  createdAt: { timestampValue: nowIso },
+                },
+              },
+            },
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/studentUniqueLocks/roll_${orphanRoll}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  type: { stringValue: 'roll' },
+                  createdAt: { timestampValue: nowIso },
+                },
+              },
+            },
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/studentUniqueLocks/email_${reclaimUser.email}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  type: { stringValue: 'email' },
+                  createdAt: { timestampValue: nowIso },
+                },
+              },
+            },
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  name: { stringValue: 'Reclaim Verified Student' },
+                  mobile: { stringValue: reclaimMobile },
+                  email: { stringValue: reclaimUser.email },
+                  className: { stringValue: 'III Year' },
+                  department: { stringValue: 'CSE' },
+                  section: { stringValue: 'A' },
+                  rollNumber: { stringValue: orphanRoll },
+                  selectedSport: { stringValue: '' },
+                  teamId: { nullValue: null },
+                  teamRole: { nullValue: null },
+                  status: { stringValue: 'active' },
+                  registrationDate: { timestampValue: nowIso },
+                },
+              },
+            },
+          ],
+        }),
+      }
+    );
+    expect(reclaimCommit.status).toBe(200);
     } finally {
       await Promise.all(
         [duoSportId, soloSportId].map((sportDocId) =>

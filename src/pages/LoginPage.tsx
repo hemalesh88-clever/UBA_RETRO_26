@@ -65,7 +65,7 @@ export default function LoginPage() {
       studentProfile,
       profileFetchError,
     });
-    if (dest === '/admin' || dest === '/dashboard' || dest === '/register') {
+    if (dest === '/admin' || dest === '/dashboard') {
       navigate(dest, { replace: true });
     }
   }, [loading, isLoading, user, isAdmin, studentProfile, profileFetchError, navigate]);
@@ -333,6 +333,30 @@ export default function LoginPage() {
             Use your <span className="text-forest font-semibold">@{allowedDomains[0]}</span> or authorized admin account
           </p>
         </div>
+
+        {!isLoading && !profileFetchError && user && !isAdmin && !studentProfile && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-gold/15 border border-gold/45 space-y-2.5">
+            <div className="text-xs text-charcoal leading-relaxed">
+              Signed in as <strong className="text-forest break-all">{user.email}</strong>. No profile is saved in the database for this email yet.
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/register')}
+                className="btn-primary text-xs py-2 px-3.5 rounded-xl flex-1 whitespace-nowrap"
+              >
+                Finish One-Time Setup
+              </button>
+              <button
+                type="button"
+                onClick={() => void signOut(auth)}
+                className="btn-secondary text-xs py-2 px-3.5 rounded-xl whitespace-nowrap"
+              >
+                Switch Account
+              </button>
+            </div>
+          </div>
+        )}
 
         {savedAccounts.length > 0 && (
           <div className="mb-4 space-y-2">
