@@ -181,12 +181,21 @@ interface AppState {
   sports: SportData[];
   isAdmin: boolean;
   isLoading: boolean;
+  profileFetchError: boolean;
   setUser: (user: User | null) => void;
   setStudentProfile: (profile: StudentProfile | null) => void;
   setEventSettings: (settings: EventSettings) => void;
   setSports: (sports: SportData[]) => void;
   setIsAdmin: (isAdmin: boolean) => void;
   setIsLoading: (loading: boolean) => void;
+  setProfileFetchError: (hasError: boolean) => void;
+  setAuthSession: (payload: {
+    user: User | null;
+    isAdmin: boolean;
+    studentProfile: StudentProfile | null;
+    profileFetchError?: boolean;
+    isLoading?: boolean;
+  }) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -196,6 +205,7 @@ export const useAppStore = create<AppState>((set) => ({
   sports: loadCached<SportData[]>('uba_sports_cache_v5', INITIAL_SPORTS),
   isAdmin: false,
   isLoading: true,
+  profileFetchError: false,
   setUser: (user) => set({ user }),
   setStudentProfile: (profile) => set({ studentProfile: profile }),
   setEventSettings: (settings) => {
@@ -216,4 +226,13 @@ export const useAppStore = create<AppState>((set) => ({
   },
   setIsAdmin: (isAdmin) => set({ isAdmin }),
   setIsLoading: (loading) => set({ isLoading: loading }),
+  setProfileFetchError: (profileFetchError) => set({ profileFetchError }),
+  setAuthSession: ({ user, isAdmin, studentProfile, profileFetchError = false, isLoading = false }) =>
+    set({
+      user,
+      isAdmin,
+      studentProfile,
+      profileFetchError,
+      isLoading,
+    }),
 }));

@@ -309,6 +309,23 @@ export async function checkStudentLockExists(
   return snap.exists();
 }
 
+export async function getStudentEmailLockUid(email: string): Promise<string | null> {
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanEmail) return null;
+  const ref = doc(db, 'studentUniqueLocks', lockId('email', cleanEmail));
+  try {
+    const serverSnap = await getDocFromServer(ref);
+    return serverSnap.exists() ? String(serverSnap.data()?.uid || '') || null : null;
+  } catch (err: unknown) {
+    const code = extractFirebaseErrorCode(err);
+    if (code === 'unavailable' || code === 'failed-precondition') {
+      const cachedSnap = await getDoc(ref);
+      return cachedSnap.exists() ? String(cachedSnap.data()?.uid || '') || null : null;
+    }
+    throw err;
+  }
+}
+
 export async function createStudentProfileAtomically(
   uid: string,
   data: Omit<StudentProfile, 'uid' | 'registrationDate' | 'status'>
@@ -400,9 +417,21 @@ function mapStudentDoc(id: string, data: Record<string, unknown>): StudentProfil
 }
 
 export async function getStudentProfile(uid: string): Promise<StudentProfile | null> {
-  const snap = await getDoc(doc(db, 'students', uid));
-  if (!snap.exists()) return null;
-  return mapStudentDoc(snap.id, snap.data());
+  const ref = doc(db, 'students', uid);
+  try {
+    const serverSnap = await getDocFromServer(ref);
+    if (!serverSnap.exists()) return null;
+    return mapStudentDoc(serverSnap.id, serverSnap.data());
+  } catch (err: unknown) {
+    const code = extractFirebaseErrorCode(err);
+    if (code === 'unavailable' || code === 'failed-precondition') {
+      const cachedSnap = await getDoc(ref);
+      if (cachedSnap.exists()) {
+        return mapStudentDoc(cachedSnap.id, cachedSnap.data());
+      }
+    }
+    throw err;
+  }
 }
 
 export function subscribeStudentProfile(
@@ -413,14 +442,15 @@ export function subscribeStudentProfile(
     doc(db, 'students', uid),
     (snap) => {
       if (!snap.exists()) {
-        cb(null);
+        if (!snap.metadata.fromCache) {
+          cb(null);
+        }
         return;
       }
       cb(mapStudentDoc(snap.id, snap.data()));
     },
     (error) => {
       console.warn('Student profile listener failed:', error);
-      cb(null);
     }
   );
 }

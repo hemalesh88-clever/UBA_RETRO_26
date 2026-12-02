@@ -8,7 +8,13 @@ import {
   type UserCredential,
 } from 'firebase/auth';
 import { auth } from './firebase';
-import { claimSingleSession, getEventSettings, getStudentProfile, isAdminUser } from './firestore';
+import {
+  claimSingleSession,
+  getEventSettings,
+  getStudentEmailLockUid,
+  getStudentProfile,
+  isAdminUser,
+} from './firestore';
 import {
   DEFAULT_AUTHORIZED_DOMAINS,
   type EventSettings,
@@ -48,6 +54,7 @@ export type GoogleSignInOutcome =
 export interface StudentGoogleAuthResult {
   adminStatus: boolean;
   profile: StudentProfile | null;
+  profileVerified: boolean;
   email: string;
   displayName: string;
   firestoreWarning: string | null;
@@ -315,17 +322,35 @@ export async function completeStudentGoogleAuth(
   await claimSingleSession(user.uid).catch(() => {});
 
   let profile: StudentProfile | null = null;
+  let profileVerified = false;
   let firestoreWarning: string | null = null;
   try {
     profile = await getStudentProfile(user.uid);
-  } catch {
+    if (!profile && !adminStatus && email) {
+      const emailLockUid = await getStudentEmailLockUid(email).catch(() => null);
+      if (emailLockUid && emailLockUid === user.uid) {
+        profile = await getStudentProfile(user.uid);
+      } else if (emailLockUid && emailLockUid !== user.uid) {
+        throw new GoogleAuthError(
+          'This college email is already registered under another sign-in credential. Please sign in with your password or original account.',
+          'auth/email-already-registered',
+          false
+        );
+      }
+    }
+    profileVerified = true;
+  } catch (err: unknown) {
+    if (err instanceof GoogleAuthError) {
+      throw err;
+    }
     firestoreWarning =
-      'Google account verified, but Firestore database could not be reached. Please complete your registration or retry.';
+      'Google account verified, but your profile could not be reached right now. Please check your connection and try again.';
   }
 
   return {
     adminStatus,
     profile,
+    profileVerified,
     email,
     displayName: user.displayName || '',
     firestoreWarning,

@@ -2,7 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { claimSingleSession, getStudentProfile, isAdminUser } from '../lib/firestore';
+import {
+  claimSingleSession,
+  getStudentEmailLockUid,
+  getStudentProfile,
+  isAdminUser,
+} from '../lib/firestore';
+import { resolvePostAuthDestination } from '../lib/authRouting';
 import {
   completeStudentGoogleAuth,
   GoogleAuthError,
@@ -26,8 +32,7 @@ import {
   normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
-import toast from 'react-hot-toast';
-import { LogIn, Eye, EyeOff, Loader2, X, Shield, UserCheck } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, X, Shield, UserCheck, RefreshCw } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 
@@ -38,8 +43,8 @@ export default function LoginPage() {
     studentProfile,
     isAdmin,
     isLoading,
-    setStudentProfile,
-    setIsAdmin,
+    profileFetchError,
+    setAuthSession,
     eventSettings,
   } = useAppStore();
   const [email, setEmail] = useState('');
@@ -47,16 +52,53 @@ export default function LoginPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
+  const [retryingProfile, setRetryingProfile] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState<SavedAccountEntry[]>(() => getSavedAccounts());
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (!loading && !isLoading && user) {
-      if (isAdmin) navigate('/admin', { replace: true });
-      else if (studentProfile) navigate('/dashboard', { replace: true });
-      else navigate('/register', { replace: true });
+    const dest = resolvePostAuthDestination({
+      isLoading,
+      isBusy: loading,
+      hasUser: Boolean(user),
+      isAdmin,
+      studentProfile,
+      profileFetchError,
+    });
+    if (dest === '/admin' || dest === '/dashboard' || dest === '/register') {
+      navigate(dest, { replace: true });
     }
-  }, [loading, isLoading, user, isAdmin, studentProfile, navigate]);
+  }, [loading, isLoading, user, isAdmin, studentProfile, profileFetchError, navigate]);
+
+  const handleRetryProfileVerification = async () => {
+    if (!user) return;
+    setRetryingProfile(true);
+    setAuthConfigError(null);
+    try {
+      const [adminStatus, profile] = await Promise.all([
+        isAdminUser(user.uid).catch(() => false),
+        getStudentProfile(user.uid),
+      ]);
+      setAuthSession({
+        user,
+        isAdmin: adminStatus,
+        studentProfile: profile,
+        profileFetchError: false,
+        isLoading: false,
+      });
+      if (adminStatus) {
+        navigate('/admin', { replace: true });
+      } else if (profile) {
+        navigate('/dashboard', { replace: true });
+      } else {
+        navigate('/register', { replace: true });
+      }
+    } catch {
+      setAuthConfigError('Still unable to reach the database. Please check your connection and try again.');
+    } finally {
+      setRetryingProfile(false);
+    }
+  };
 
   const allowedDomains = eventSettings?.authorizedDomains?.length
     ? eventSettings.authorizedDomains
@@ -66,6 +108,7 @@ export default function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAuthConfigError(null);
     if (!emailPasswordEnabled) {
       setAuthConfigError('Email/password login is currently disabled. Please use College Google Sign-In.');
       return;
@@ -82,7 +125,6 @@ export default function LoginPage() {
         await signOut(auth).catch(() => {});
         const domainMsg = `Only official RIT college emails (${formatAuthorizedDomainsLabel(allowedDomains)}) are permitted.`;
         setAuthConfigError(domainMsg);
-        toast.error(domainMsg, { duration: 6000 });
         return;
       }
 
@@ -90,7 +132,30 @@ export default function LoginPage() {
         void sendEmailVerification(cred.user).catch(() => {});
       }
 
-      const profile = await getStudentProfile(cred.user.uid);
+      let profile = null;
+      try {
+        profile = await getStudentProfile(cred.user.uid);
+        if (!profile && !adminStatus) {
+          const accountEmailCheck = normalizeEmail(cred.user.email || email.trim());
+          const lockUid = await getStudentEmailLockUid(accountEmailCheck).catch(() => null);
+          if (lockUid && lockUid === cred.user.uid) {
+            profile = await getStudentProfile(cred.user.uid);
+          }
+        }
+      } catch {
+        setAuthSession({
+          user: cred.user,
+          isAdmin: adminStatus,
+          studentProfile: null,
+          profileFetchError: true,
+          isLoading: false,
+        });
+        setAuthConfigError(
+          'Your login succeeded, but we could not load your database profile right now. Please retry.'
+        );
+        return;
+      }
+
       await claimSingleSession(cred.user.uid).catch(() => {});
       const accountEmail = normalizeEmail(cred.user.email || email.trim());
       setSavedAccounts(
@@ -104,16 +169,20 @@ export default function LoginPage() {
           accountType: adminStatus ? 'admin' : profile ? 'student' : 'pending',
         })
       );
-      setStudentProfile(profile);
-      setIsAdmin(adminStatus);
+      setAuthSession({
+        user: cred.user,
+        isAdmin: adminStatus,
+        studentProfile: profile,
+        profileFetchError: false,
+        isLoading: false,
+      });
       if (adminStatus) {
-        navigate('/admin');
+        navigate('/admin', { replace: true });
       } else if (profile) {
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
       } else {
-        navigate('/register');
+        navigate('/register', { replace: true });
       }
-      toast.success('Welcome back!');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '';
       if (
@@ -140,9 +209,6 @@ export default function LoginPage() {
         loginHint,
       });
       if (outcome.status !== 'success') {
-        if (outcome.status === 'redirecting') {
-          toast('Opening Google Sign-In...');
-        }
         return;
       }
 
@@ -150,13 +216,6 @@ export default function LoginPage() {
         mode: 'login',
         fallbackSettings: eventSettings,
       });
-
-      setStudentProfile(res.profile);
-      setIsAdmin(res.adminStatus);
-
-      if (res.firestoreWarning) {
-        toast.error(res.firestoreWarning, { duration: 6000 });
-      }
 
       const photoURL = outcome.credential.user.photoURL || undefined;
       if (res.adminStatus) {
@@ -169,8 +228,14 @@ export default function LoginPage() {
             accountType: 'admin',
           })
         );
-        navigate('/admin');
-        toast.success('Signed in as Administrator');
+        setAuthSession({
+          user: outcome.credential.user,
+          isAdmin: true,
+          studentProfile: null,
+          profileFetchError: false,
+          isLoading: false,
+        });
+        navigate('/admin', { replace: true });
       } else if (res.profile) {
         setSavedAccounts(
           upsertSavedAccount({
@@ -181,8 +246,26 @@ export default function LoginPage() {
             accountType: 'student',
           })
         );
-        navigate('/dashboard');
-        toast.success('Signed in with Google');
+        setAuthSession({
+          user: outcome.credential.user,
+          isAdmin: false,
+          studentProfile: res.profile,
+          profileFetchError: false,
+          isLoading: false,
+        });
+        navigate('/dashboard', { replace: true });
+      } else if (!res.profileVerified) {
+        setAuthSession({
+          user: outcome.credential.user,
+          isAdmin: false,
+          studentProfile: null,
+          profileFetchError: true,
+          isLoading: false,
+        });
+        setAuthConfigError(
+          res.firestoreWarning ||
+            'Could not verify your student profile in the database. Please try again.'
+        );
       } else {
         const discoveredName = discoverNameFromGoogleUser(res.displayName, res.email);
         const discoveredDept = discoverDepartmentFromEmail(res.email);
@@ -207,19 +290,23 @@ export default function LoginPage() {
         } catch {
           // Ignore storage errors
         }
-        toast.success(
-          'New Google account discovered & saved! Complete your details once to enter as an existing user.',
-          { duration: 6000 }
-        );
-        navigate('/register');
+        setAuthSession({
+          user: outcome.credential.user,
+          isAdmin: false,
+          studentProfile: null,
+          profileFetchError: false,
+          isLoading: false,
+        });
+        navigate('/register', { replace: true });
       }
     } catch (err: unknown) {
-      if (err instanceof GoogleAuthError && err.isConfigIssue) {
+      if (err instanceof GoogleAuthError) {
         setAuthConfigError(err.message);
-      }
-      const msg = err instanceof Error ? err.message : 'Google sign-in failed';
-      if (msg) {
-        toast.error(msg, { duration: 6000 });
+      } else {
+        const msg = err instanceof Error ? err.message : 'Google sign-in failed';
+        if (msg) {
+          setAuthConfigError(msg);
+        }
       }
     } finally {
       setLoading(false);
@@ -376,6 +463,23 @@ export default function LoginPage() {
         </button>
 
         <AuthConfigAlert message={authConfigError} />
+
+        {profileFetchError && user && (
+          <div className="mt-3 p-3.5 rounded-2xl bg-cream border border-stone-dark flex items-center justify-between gap-3">
+            <div className="text-xs text-charcoal">
+              Signed in as <strong className="text-forest">{user.email}</strong>. Tap retry to load your profile.
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRetryProfileVerification()}
+              disabled={retryingProfile}
+              className="btn-primary text-xs px-3 py-1.5 rounded-xl flex-shrink-0"
+            >
+              {retryingProfile ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+              Retry
+            </button>
+          </div>
+        )}
 
         <div className="mt-4 pt-3.5 text-center border-t border-stone">
           <div className="text-charcoal-muted text-xs sm:text-sm">

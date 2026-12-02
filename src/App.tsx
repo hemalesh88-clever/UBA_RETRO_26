@@ -9,6 +9,7 @@ import {
   getEventSettings,
   getAllSports,
   getLocalSessionId,
+  getStudentProfile,
   isAdminUser,
   subscribeSingleSession,
   subscribeStudentProfile,
@@ -21,9 +22,15 @@ import {
 import {
   discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
+  syncExistingStudentSavedAccount,
   upsertSavedAccount,
 } from './lib/savedAccounts';
-import { useAppStore, INITIAL_EVENT_SETTINGS, INITIAL_SPORTS } from './store/appStore';
+import {
+  useAppStore,
+  INITIAL_EVENT_SETTINGS,
+  INITIAL_SPORTS,
+  type StudentProfile,
+} from './store/appStore';
 import { scrollPortalToTop, validateAuthorizedEmail } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
@@ -49,10 +56,11 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const AccessDenied = lazy(() => import('./pages/AccessDenied'));
 
 function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
-  const { user, studentProfile, isAdmin, isLoading } = useAppStore();
+  const { user, studentProfile, isAdmin, isLoading, profileFetchError } = useAppStore();
   if (isLoading) return <LoadingScreen />;
   if (!user) return <Navigate to="/login" replace />;
   if (isAdmin && !studentProfile) return <Navigate to="/admin" replace />;
+  if (!studentProfile && profileFetchError) return <Navigate to="/login" replace />;
   if (!studentProfile) return <Navigate to="/register" replace />;
   return <>{children}</>;
 }
@@ -66,7 +74,8 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
 }
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { user, studentProfile, isAdmin } = useAppStore();
+  const { user, studentProfile, isAdmin, isLoading } = useAppStore();
+  if (isLoading) return <LoadingScreen />;
   if (user && isAdmin) return <Navigate to="/admin" replace />;
   if (user && studentProfile) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
@@ -83,12 +92,13 @@ function ScrollToTopOnRouteChange() {
 
 export default function App() {
   const {
-    setUser,
     setStudentProfile,
     setEventSettings,
     setSports,
     setIsAdmin,
     setIsLoading,
+    setProfileFetchError,
+    setAuthSession,
   } = useAppStore();
   const [isOffline, setIsOffline] = useState(
     () => typeof navigator !== 'undefined' && navigator.onLine === false
@@ -144,6 +154,9 @@ export default function App() {
         setIsAdmin(outcome.adminStatus);
         if (outcome.profile) {
           setStudentProfile(outcome.profile);
+          setProfileFetchError(false);
+        } else if (!outcome.profileVerified) {
+          setProfileFetchError(true);
         }
         const photoURL = res.credential.user.photoURL || undefined;
         if (outcome.adminStatus) {
@@ -163,7 +176,7 @@ export default function App() {
             provider: 'google',
             accountType: 'student',
           });
-        } else {
+        } else if (outcome.profileVerified) {
           const discoveredName = discoverNameFromGoogleUser(outcome.displayName, outcome.email);
           const discoveredDept = discoverDepartmentFromEmail(outcome.email);
           upsertSavedAccount({
@@ -229,10 +242,13 @@ export default function App() {
             clearLocalSessionId(currentUser.uid);
             await signOut(auth).catch(() => {});
             if (!active) return;
-            setUser(null);
-            setStudentProfile(null);
-            setIsAdmin(false);
-            setIsLoading(false);
+            setAuthSession({
+              user: null,
+              isAdmin: false,
+              studentProfile: null,
+              profileFetchError: false,
+              isLoading: false,
+            });
             return;
           }
 
@@ -247,9 +263,13 @@ export default function App() {
             conflictHandled = true;
             clearLocalSessionId(currentUser.uid);
             void signOut(auth).catch(() => {});
-            setUser(null);
-            setStudentProfile(null);
-            setIsAdmin(false);
+            setAuthSession({
+              user: null,
+              isAdmin: false,
+              studentProfile: null,
+              profileFetchError: false,
+              isLoading: false,
+            });
           };
 
           unsubSession = subscribeSingleSession(currentUser.uid, handleSessionConflict);
@@ -275,20 +295,57 @@ export default function App() {
             document.removeEventListener('visibilitychange', checkSessionOnWake);
           };
 
-          setUser(currentUser);
-          setIsAdmin(adminStatus);
+          let initialProfile: StudentProfile | null = null;
+          let profileFetchFailed = false;
+          const currentStore = useAppStore.getState();
+          try {
+            initialProfile = await getStudentProfile(currentUser.uid);
+          } catch {
+            profileFetchFailed = true;
+            if (currentStore.user?.uid === currentUser.uid && currentStore.studentProfile) {
+              initialProfile = currentStore.studentProfile;
+            }
+          }
+          if (!active) return;
+
+          if (initialProfile) {
+            syncExistingStudentSavedAccount(
+              initialProfile.email || currentUser.email,
+              initialProfile.name || currentUser.displayName,
+              currentUser.photoURL
+            );
+          }
+
+          setAuthSession({
+            user: currentUser,
+            isAdmin: adminStatus,
+            studentProfile: initialProfile,
+            profileFetchError: profileFetchFailed && !initialProfile,
+            isLoading: false,
+          });
+
           unsubProfile = subscribeStudentProfile(currentUser.uid, (profile) => {
+            if (profile) {
+              syncExistingStudentSavedAccount(
+                profile.email || currentUser.email,
+                profile.name || currentUser.displayName,
+                currentUser.photoURL
+              );
+            }
             setStudentProfile(profile);
-            setIsLoading(false);
+            setProfileFetchError(false);
           });
         } catch {
           setIsLoading(false);
         }
       } else {
-        setUser(null);
-        setStudentProfile(null);
-        setIsAdmin(false);
-        setIsLoading(false);
+        setAuthSession({
+          user: null,
+          isAdmin: false,
+          studentProfile: null,
+          profileFetchError: false,
+          isLoading: false,
+        });
       }
     });
 
@@ -299,7 +356,7 @@ export default function App() {
       if (unsubSession) unsubSession();
       if (unsubWakeCheck) unsubWakeCheck();
     };
-  }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
+  }, [setAuthSession, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading, setProfileFetchError]);
 
   return (
     <BrowserRouter>

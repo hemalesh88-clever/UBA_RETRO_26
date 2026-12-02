@@ -124,3 +124,31 @@ export function removeSavedAccount(email: string): SavedAccountEntry[] {
   }
   return next;
 }
+
+/**
+ * Promotes an already-saved account (e.g. previously marked `pending`) to `student`
+ * once its Firestore student profile is confirmed.
+ */
+export function syncExistingStudentSavedAccount(
+  email?: string | null,
+  displayName?: string | null,
+  photoURL?: string | null
+): void {
+  const cleanEmail = normalizeEmail(email || '');
+  if (!cleanEmail) return;
+  const existing = getSavedAccounts().find((a) => normalizeEmail(a.email) === cleanEmail);
+  if (!existing) return;
+  if (
+    existing.accountType === 'student' &&
+    (!displayName || existing.displayName === displayName.trim())
+  ) {
+    return;
+  }
+  upsertSavedAccount({
+    email: cleanEmail,
+    displayName: displayName?.trim() || existing.displayName,
+    photoURL: photoURL || existing.photoURL,
+    provider: existing.provider,
+    accountType: existing.accountType === 'admin' ? 'admin' : 'student',
+  });
+}
