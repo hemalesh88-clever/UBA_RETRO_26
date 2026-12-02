@@ -157,7 +157,7 @@ export default function AdminSettings() {
     return (
       <AdminLayout>
         <div className="flex items-center justify-center py-24">
-          <Loader2 className="w-8 h-8 animate-spin text-orange" />
+          <Loader2 className="w-8 h-8 animate-spin text-forest" />
         </div>
       </AdminLayout>
     );
@@ -168,10 +168,10 @@ export default function AdminSettings() {
       <div className="max-w-5xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white uppercase">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
               Event Settings & Governance
             </h1>
-            <p className="text-gray-cool text-sm">
+            <p className="text-charcoal-muted text-sm">
               Manage official event title, countdown target, WhatsApp link, domains, and admin access
             </p>
           </div>
@@ -182,17 +182,17 @@ export default function AdminSettings() {
         </div>
 
         {/* Dedicated Event Title Section */}
-        <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(255, 176, 0, 0.14)" className="rounded-xl">
-          <div className="card border-orange/35">
+        <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-2xl">
+          <div className="card border-gold/45">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-5 h-5 text-amber" />
-              <h2 className="text-white font-display text-xl uppercase">Event Title Configuration</h2>
+              <Sparkles className="w-5 h-5 text-gold-ink" />
+              <h2 className="text-forest font-display text-xl uppercase">Event Title Configuration</h2>
             </div>
-            <div className="flex items-center gap-2 text-xs bg-navy/80 border border-white/15 px-3 py-1.5 rounded-full">
-              <span className="text-gray-cool">Live Header Preview:</span>
-              <span className="text-orange font-bold uppercase">{previewTitle}</span>
-              <span className={`badge ${isOfficial ? 'badge-green' : 'badge-amber'} text-[10px]`}>
+            <div className="flex items-center gap-2 text-xs bg-cream border border-stone px-3 py-1.5 rounded-full">
+              <span className="text-charcoal-muted">Live Header Preview:</span>
+              <span className="text-forest font-bold uppercase">{previewTitle}</span>
+              <span className={`badge ${isOfficial ? 'badge-green' : 'badge-gold'} text-[10px]`}>
                 {isOfficial ? 'Official' : 'Temporary'}
               </span>
             </div>
@@ -205,9 +205,9 @@ export default function AdminSettings() {
                 value={form.tempEventName}
                 onChange={(e) => setForm((f) => ({ ...f, tempEventName: e.target.value }))}
                 className="input-field"
-                placeholder="UBA EVENT"
+                placeholder="RETRO 26"
               />
-              <p className="text-xs text-gray-cool mt-1">
+              <p className="text-xs text-charcoal-muted mt-1">
                 Displayed across the site until an official title is published.
               </p>
             </div>
@@ -220,7 +220,7 @@ export default function AdminSettings() {
                 className="input-field"
                 placeholder="Enter finalized official event title..."
               />
-              <label className="flex items-center gap-2.5 mt-2.5 text-xs text-white cursor-pointer">
+              <label className="flex items-center gap-2.5 mt-2.5 text-xs text-charcoal cursor-pointer">
                 <input
                   type="checkbox"
                   checked={Boolean(form.officialTitlePublished)}
@@ -267,7 +267,7 @@ export default function AdminSettings() {
 
         {/* Club, College, Contact & WhatsApp */}
         <div className="card">
-          <h2 className="text-white font-display text-xl uppercase mb-4">
+          <h2 className="text-forest font-display text-xl uppercase mb-4">
             UBA Club, Contact & Official WhatsApp
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -320,20 +320,25 @@ export default function AdminSettings() {
         {/* Registration Availability & Domains */}
         <div className="grid md:grid-cols-2 gap-6">
           <div className="card">
-            <h2 className="text-white font-display text-xl uppercase mb-4 flex items-center gap-2">
-              <Globe className="w-5 h-5 text-orange" /> Authorized Email Domains
+            <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
+              <Globe className="w-5 h-5 text-forest" /> Authorized Email Domains
             </h2>
-            <p className="text-gray-cool text-xs mb-4">
+            <p className="text-charcoal-muted text-xs mb-4">
               Only student emails matching these domains (and their department subdomains, e.g. @cse.ritchennai.edu.in, @ece.ritchennai.edu.in under ritchennai.edu.in) are accepted for Google Sign-In and registration.
             </p>
             <div className="flex flex-wrap gap-2 mb-4">
               {form.authorizedDomains.map((d) => (
                 <span
                   key={d}
-                  className="inline-flex items-center gap-1.5 bg-orange/15 border border-orange/35 text-orange px-3 py-1 rounded-full text-xs font-medium"
+                  className="inline-flex items-center gap-1.5 bg-forest/10 border border-forest/25 text-forest px-3 py-1 rounded-full text-xs font-medium"
                 >
                   @{d}
-                  <button type="button" onClick={() => removeDomain(d)} className="hover:text-white">
+                  <button
+                    type="button"
+                    onClick={() => removeDomain(d)}
+                    aria-label={`Remove domain ${d}`}
+                    className="hover:text-terracotta transition-colors"
+                  >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </span>
@@ -353,8 +358,8 @@ export default function AdminSettings() {
           </div>
 
           <div className="card space-y-4">
-            <h2 className="text-white font-display text-xl uppercase mb-2 flex items-center gap-2">
-              <CheckCircle className="w-5 h-5 text-emerald" /> Registration & Auth Switches
+            <h2 className="text-forest font-display text-xl uppercase mb-2 flex items-center gap-2">
+              <CheckCircle className="w-5 h-5 text-success" /> Registration & Auth Switches
             </h2>
             {[
               {
@@ -375,17 +380,20 @@ export default function AdminSettings() {
             ].map((toggle) => (
               <div
                 key={toggle.key}
-                className="flex items-center justify-between gap-4 p-3 rounded-xl bg-navy/70 border border-white/10"
+                className="flex items-center justify-between gap-4 p-3 rounded-xl bg-cream border border-stone"
               >
                 <div>
-                  <div className="text-white text-sm font-medium">{toggle.title}</div>
-                  <div className="text-gray-cool text-xs">{toggle.desc}</div>
+                  <div className="text-charcoal text-sm font-semibold">{toggle.title}</div>
+                  <div className="text-charcoal-muted text-xs">{toggle.desc}</div>
                 </div>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={Boolean(form[toggle.key])}
+                  aria-label={toggle.title}
                   onClick={() => setForm((f) => ({ ...f, [toggle.key]: !f[toggle.key] }))}
                   className={`w-12 h-6 rounded-full transition-all flex-shrink-0 ${
-                    form[toggle.key] ? 'bg-emerald' : 'bg-white/20'
+                    form[toggle.key] ? 'bg-success' : 'bg-stone-dark'
                   }`}
                 >
                   <div
@@ -401,11 +409,11 @@ export default function AdminSettings() {
 
         {/* Admin Account Management */}
         <div className="card">
-          <h2 className="text-white font-display text-xl uppercase mb-4 flex items-center gap-2">
-            <Shield className="w-5 h-5 text-orange" /> Admin Account Management
+          <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
+            <Shield className="w-5 h-5 text-forest" /> Admin Account Management
           </h2>
 
-          <div className="grid sm:grid-cols-12 gap-2.5 mb-5 p-3.5 rounded-xl bg-navy/70 border border-white/10">
+          <div className="grid sm:grid-cols-12 gap-2.5 mb-5 p-3.5 rounded-xl bg-cream border border-stone">
             <input
               value={newAdminUid}
               onChange={(e) => setNewAdminUid(e.target.value)}
@@ -432,21 +440,21 @@ export default function AdminSettings() {
             {admins.map((a) => (
               <div
                 key={a.uid}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-navy/60 border border-white/10 text-xs"
+                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cream border border-stone text-xs"
               >
                 <div className="min-w-0">
-                  <div className="text-white font-semibold truncate">{a.email}</div>
-                  <div className="text-gray-cool font-mono text-[11px] truncate">UID: {a.uid}</div>
+                  <div className="text-charcoal font-semibold truncate">{a.email}</div>
+                  <div className="text-charcoal-muted font-mono text-[11px] truncate">UID: {a.uid}</div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className={`badge ${a.status === 'active' ? 'badge-green' : 'badge-red'}`}>
+                  <span className={`badge ${a.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
                     {a.status}
                   </span>
                   {a.uid !== user?.uid && (
                     <button
                       type="button"
                       onClick={() => toggleAdminStatus(a)}
-                      className="btn-ghost py-1 px-2.5 text-xs border border-white/15"
+                      className="btn-secondary py-1 px-2.5 text-xs"
                     >
                       {a.status === 'active' ? 'Revoke' : 'Restore'}
                     </button>
@@ -459,23 +467,23 @@ export default function AdminSettings() {
 
         {/* Audit Logs */}
         <div className="card">
-          <h2 className="text-white font-display text-xl uppercase mb-4 flex items-center gap-2">
-            <History className="w-5 h-5 text-amber" /> Recent Administrative Audit Logs
+          <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
+            <History className="w-5 h-5 text-gold-ink" /> Recent Administrative Audit Logs
           </h2>
           {logs.length === 0 ? (
-            <div className="text-gray-cool text-sm py-6 text-center">No audit events recorded yet</div>
+            <div className="text-charcoal-muted text-sm py-6 text-center">No audit events recorded yet</div>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-navy/70 border border-white/10 text-xs"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-cream border border-stone text-xs"
                 >
                   <div>
-                    <span className="badge badge-orange mr-2">{log.action}</span>
-                    <span className="text-white font-medium">{log.summary}</span>
+                    <span className="badge badge-forest mr-2">{log.action}</span>
+                    <span className="text-charcoal font-medium">{log.summary}</span>
                   </div>
-                  <div className="text-gray-cool whitespace-nowrap">
+                  <div className="text-charcoal-muted whitespace-nowrap">
                     {formatDateTime(log.timestamp)}
                   </div>
                 </div>

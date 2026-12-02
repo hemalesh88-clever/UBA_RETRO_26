@@ -21,6 +21,8 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
+import UbaLogoEmblem from '../ui/UbaLogoEmblem';
+import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
 import toast from 'react-hot-toast';
 
@@ -76,14 +78,19 @@ function SidebarContent({
 
   return (
     <>
-      <div className="p-4 border-b border-white/10">
+      <Link
+        to="/admin"
+        onClick={onNavigate}
+        aria-label="Admin Console Home"
+        className="block p-4 border-b border-white/15 hover:bg-white/[0.04] transition-colors"
+      >
         <BrandLogos variant="sidebar" />
-      </div>
+      </Link>
 
       <nav className="flex-1 p-4 space-y-5 overflow-y-auto">
         {navGroups.map((group) => (
           <div key={group.section}>
-            <div className="text-[10px] font-bold text-gray-cool/55 uppercase tracking-[0.2em] px-4 mb-2">
+            <div className="text-[10px] font-bold text-gold/80 uppercase tracking-[0.2em] px-4 mb-2">
               {group.section}
             </div>
             <div className="space-y-1">
@@ -100,10 +107,10 @@ function SidebarContent({
                       <motion.span
                         layoutId={`${navIdPrefix}-active-pill`}
                         transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-                        className="absolute inset-0 rounded-lg bg-gradient-to-r from-orange/25 to-orange/5 border-l-2 border-orange"
+                        className="absolute inset-0 rounded-xl bg-white/15 border-l-2 border-gold"
                       />
                     )}
-                    <item.icon className={`w-4 h-4 flex-shrink-0 relative z-10 ${active ? 'text-orange' : ''}`} />
+                    <item.icon className={`w-4 h-4 flex-shrink-0 relative z-10 ${active ? 'text-gold' : ''}`} />
                     <span className="relative z-10">{item.label}</span>
                   </Link>
                 );
@@ -113,20 +120,20 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="p-4 border-t border-white/10 bg-navy/40">
+      <div className="p-4 border-t border-white/15 bg-forest-pressed/75">
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 bg-orange/20 border border-orange/30 rounded-full flex items-center justify-center flex-shrink-0">
-            <Shield className="w-4 h-4 text-orange" />
+          <div className="w-8 h-8 bg-gold/20 border border-gold/45 rounded-full flex items-center justify-center flex-shrink-0">
+            <Shield className="w-4 h-4 text-gold" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-xs font-medium text-white truncate">{userEmail}</div>
-            <div className="text-[11px] text-emerald font-medium">Authorized Admin</div>
+            <div className="text-xs font-medium text-cream truncate">{userEmail}</div>
+            <div className="text-[11px] text-gold font-medium">Authorized Admin</div>
           </div>
         </div>
         <button
           type="button"
           onClick={onLogout}
-          className="admin-sidebar-item w-full text-red-400 hover:text-red-300 hover:bg-red-500/10"
+          className="admin-sidebar-item w-full text-cream/90 hover:text-white hover:bg-terracotta/30"
         >
           <LogOut className="w-4 h-4" /> Sign Out
         </button>
@@ -156,10 +163,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     allNavItems.find((n) => isActive(n.path, n.end))?.label || 'Admin Portal';
 
   return (
-    <div className="min-h-screen bg-navy flex relative overflow-x-hidden">
-      <PortalStage3D accent="orange" showCanvas={false} />
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 bg-midnight/95 backdrop-blur-md border-r border-white/10 fixed inset-y-0 left-0 z-30">
+    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-hidden">
+      <PortalStage3D accent="amber" showCanvas={false} />
+      {/* Desktop Sidebar — Deep Forest Green */}
+      <aside className="hidden md:flex flex-col w-64 bg-forest text-cream border-r border-forest-pressed fixed inset-y-0 left-0 z-30 shadow-xl shadow-charcoal/15">
         <SidebarContent
           userEmail={user?.email}
           currentPath={location.pathname}
@@ -176,7 +183,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/70 z-40 md:hidden backdrop-blur-sm"
+              className="fixed inset-0 bg-charcoal/60 z-40 md:hidden backdrop-blur-sm"
               onClick={() => setSidebarOpen(false)}
             />
             <motion.aside
@@ -184,12 +191,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', damping: 26, stiffness: 260 }}
-              className="fixed inset-y-0 left-0 w-72 bg-midnight border-r border-white/10 z-50 md:hidden flex flex-col"
+              className="fixed inset-y-0 left-0 w-72 bg-forest text-cream border-r border-forest-pressed z-50 md:hidden flex flex-col shadow-2xl"
             >
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="absolute top-4 right-4 p-1.5 rounded-lg text-gray-cool hover:text-white hover:bg-white/10"
+                className="absolute top-4 right-4 p-1.5 rounded-lg text-cream/80 hover:text-white hover:bg-white/10"
                 aria-label="Close sidebar"
               >
                 <X className="w-5 h-5" />
@@ -208,39 +215,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-64 flex flex-col min-h-screen min-w-0">
-        <header className="sticky top-0 z-20 bg-midnight/95 backdrop-blur-md border-b border-white/10 px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-20 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-4 md:px-6 h-14 flex items-center justify-between gap-2 sm:gap-4 shadow-sm shadow-charcoal/5">
           <button
             type="button"
-            className="md:hidden p-2 -ml-1 rounded-lg text-gray-cool hover:text-white hover:bg-white/10 flex-shrink-0"
+            className="md:hidden p-2 -ml-1 rounded-lg text-charcoal-muted hover:text-forest hover:bg-stone/40 flex-shrink-0"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <nav className="flex items-center gap-2 text-sm text-gray-cool flex-1 min-w-0">
-            <img
-              src="/logos/uba-logo.png"
-              alt="UBA"
-              className="md:hidden w-7 h-7 rounded-full object-cover border border-amber/40 flex-shrink-0"
-            />
-            <span className="text-orange font-semibold hidden sm:inline flex-shrink-0">Admin</span>
-            <ChevronRight className="w-4 h-4 flex-shrink-0 hidden sm:inline" />
-            <span className="text-white font-semibold truncate">{currentNavLabel}</span>
+          <nav className="flex items-center gap-2 text-sm text-charcoal-muted flex-1 min-w-0" aria-label="Breadcrumb">
+            <Link to="/" aria-label="UBA Home" className="md:hidden flex-shrink-0">
+              <UbaLogoEmblem size={28} className="w-7 h-7 rounded-full border border-gold/50" />
+            </Link>
+            <span className="text-forest font-semibold hidden sm:inline flex-shrink-0">Admin</span>
+            <ChevronRight className="w-4 h-4 flex-shrink-0 hidden sm:inline text-charcoal-muted" />
+            <span className="text-charcoal font-semibold truncate">{currentNavLabel}</span>
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-            <Link
-              to="/admin/scanner"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange/15 border border-orange/30 text-orange hover:bg-orange/25 text-xs font-semibold transition-colors whitespace-nowrap"
-            >
-              <QrCode className="w-3.5 h-3.5" /> Quick Scan
-            </Link>
+            {location.pathname !== '/admin/scanner' && (
+              <Link
+                to="/admin/scanner"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-forest text-white hover:bg-forest-hover text-xs font-semibold transition-colors whitespace-nowrap shadow-sm"
+              >
+                <QrCode className="w-3.5 h-3.5 text-gold" /> Quick Scan
+              </Link>
+            )}
             <Link
               to="/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-cool hover:text-white transition-colors whitespace-nowrap"
+              aria-label="Open public site in new tab"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cream-elevated border border-stone-dark text-xs text-charcoal-muted hover:text-forest hover:border-forest/40 transition-colors whitespace-nowrap"
             >
               <span className="hidden sm:inline">Public Site</span>
               <span className="sm:hidden">Site</span>
@@ -251,6 +259,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <main className="flex-1 p-4 md:p-6 max-w-full overflow-x-hidden">{children}</main>
       </div>
+      <BackToTop />
     </div>
   );
 }

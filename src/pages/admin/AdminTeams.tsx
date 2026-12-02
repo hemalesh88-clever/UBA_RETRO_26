@@ -228,11 +228,11 @@ export default function AdminTeams() {
     <AdminLayout>
       <div className="space-y-6">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-white uppercase">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
             Team Management
           </h1>
-          <p className="text-gray-cool text-sm">
-            Inspect squads, reassign members, change leaders, close/reopen/disband teams
+          <p className="text-charcoal-muted text-sm">
+            View squads, reassign members, change leaders, or manage team status
           </p>
         </div>
 
@@ -257,14 +257,14 @@ export default function AdminTeams() {
                 className={`relative px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${
                   tab === item.id
                     ? 'text-white'
-                    : 'bg-midnight border border-white/10 text-gray-cool hover:text-white'
+                    : 'bg-cream-surface border border-stone text-charcoal-muted hover:text-forest'
                 }`}
               >
                 {tab === item.id && (
                   <motion.span
                     layoutId="admin-team-tab-pill"
                     transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-                    className="absolute inset-0 bg-orange rounded-xl shadow-lg shadow-orange/20"
+                    className="absolute inset-0 bg-forest rounded-xl shadow-sm shadow-forest/20"
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>
@@ -275,7 +275,7 @@ export default function AdminTeams() {
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-cool" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -290,12 +290,33 @@ export default function AdminTeams() {
           <select
             value={filterSport}
             onChange={(e) => setFilterSport(e.target.value)}
+            aria-label="Filter teams by sport"
             className="input-field sm:w-56 py-2.5 text-sm"
           >
             <option value="all">All Sports</option>
-            {sports.map((sp) => (
-              <option key={sp.id} value={sp.id}>{sp.name}</option>
-            ))}
+            <optgroup label="Outdoor Sports">
+              {sports
+                .filter((sp) => sp.active !== false && sp.category !== 'indoor')
+                .map((sp) => (
+                  <option key={sp.id} value={sp.id}>{sp.name}</option>
+                ))}
+            </optgroup>
+            <optgroup label="Indoor Sports">
+              {sports
+                .filter((sp) => sp.active !== false && sp.category === 'indoor')
+                .map((sp) => (
+                  <option key={sp.id} value={sp.id}>{sp.name}</option>
+                ))}
+            </optgroup>
+            {sports.some((sp) => sp.active === false) && (
+              <optgroup label="Inactive / Historical">
+                {sports
+                  .filter((sp) => sp.active === false)
+                  .map((sp) => (
+                    <option key={sp.id} value={sp.id}>{sp.name} (Inactive)</option>
+                  ))}
+              </optgroup>
+            )}
           </select>
         </div>
 
@@ -304,7 +325,7 @@ export default function AdminTeams() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="border-b border-white/10 bg-white/5">
+                <thead className="border-b border-stone">
                   <tr>
                     <th className="table-header">Student</th>
                     <th className="table-header">Roll Number</th>
@@ -316,7 +337,7 @@ export default function AdminTeams() {
                 <tbody>
                   {unassignedStudents.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="table-cell text-center py-12 text-gray-cool">
+                      <td colSpan={5} className="table-cell text-center py-12 text-charcoal-muted">
                         No unassigned students found
                       </td>
                     </tr>
@@ -324,10 +345,10 @@ export default function AdminTeams() {
                     unassignedStudents.map((s) => (
                       <tr key={s.uid} className="table-row">
                         <td className="table-cell">
-                          <div className="font-medium text-white">{s.name}</div>
-                          <div className="text-xs text-gray-cool">{s.email}</div>
+                          <div className="font-medium text-charcoal">{s.name}</div>
+                          <div className="text-xs text-charcoal-muted">{s.email}</div>
                         </td>
-                        <td className="table-cell font-mono text-amber text-xs">{s.rollNumber}</td>
+                        <td className="table-cell font-mono text-gold-ink font-semibold text-xs">{s.rollNumber}</td>
                         <td className="table-cell text-xs">{formatStudentAcademic(s)}</td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
                         <td className="table-cell font-mono text-xs">{s.mobile}</td>
@@ -343,26 +364,26 @@ export default function AdminTeams() {
             {/* Mobile Team Cards */}
             <div className="md:hidden space-y-3">
               {loading ? (
-                <div className="card text-center py-8 text-gray-cool text-sm">Loading teams...</div>
+                <div className="card text-center py-8 text-charcoal-muted text-sm">Loading teams...</div>
               ) : filteredTeams.length === 0 ? (
-                <div className="card text-center py-8 text-gray-cool text-sm">No teams found</div>
+                <div className="card text-center py-8 text-charcoal-muted text-sm">No teams found</div>
               ) : (
                 filteredTeams.map((team) => {
                   const leader = studentById.get(team.leaderId);
                   return (
-                    <Tilt3DCard key={team.id} maxTilt={4.5} className="rounded-xl">
+                    <Tilt3DCard key={team.id} maxTilt={4} className="rounded-2xl">
                       <div className="card p-4 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-display text-lg font-bold text-white uppercase truncate">
+                            <div className="font-display text-lg font-bold text-forest uppercase truncate">
                               {team.name}
                             </div>
-                            <div className="text-xs font-mono text-orange">{team.code}</div>
+                            <div className="text-xs font-mono text-forest font-semibold">{team.code}</div>
                           </div>
                           <span className={getStatusColor(team.status)}>{team.status}</span>
                         </div>
-                        <div className="flex flex-wrap gap-2 text-xs text-gray-cool">
-                          <span className="text-white font-medium">{getSportName(team.sportId, sports)}</span>
+                        <div className="flex flex-wrap gap-2 text-xs text-charcoal-muted">
+                          <span className="text-charcoal font-medium">{getSportName(team.sportId, sports)}</span>
                           <span>•</span>
                           <span>Leader: {leader?.name || team.leaderName || '—'}</span>
                           <span>•</span>
@@ -385,7 +406,7 @@ export default function AdminTeams() {
             <div className="hidden md:block card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="border-b border-white/10 bg-white/5">
+                <thead className="border-b border-stone">
                   <tr>
                     <th className="table-header">Team</th>
                     <th className="table-header">Code</th>
@@ -400,13 +421,13 @@ export default function AdminTeams() {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={8} className="table-cell text-center py-12 text-gray-cool">
+                      <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
                         Loading teams...
                       </td>
                     </tr>
                   ) : filteredTeams.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="table-cell text-center py-12 text-gray-cool">
+                      <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
                         No teams found
                       </td>
                     </tr>
@@ -415,8 +436,8 @@ export default function AdminTeams() {
                       const leader = studentById.get(team.leaderId);
                       return (
                         <tr key={team.id} className="table-row">
-                          <td className="table-cell font-semibold text-white">{team.name}</td>
-                          <td className="table-cell font-mono text-orange text-xs font-bold">
+                          <td className="table-cell font-semibold text-charcoal">{team.name}</td>
+                          <td className="table-cell font-mono text-forest text-xs font-bold">
                             {team.code}
                           </td>
                           <td className="table-cell">{getSportName(team.sportId, sports)}</td>
@@ -429,14 +450,14 @@ export default function AdminTeams() {
                           <td className="table-cell">
                             <span className={getStatusColor(team.status)}>{team.status}</span>
                           </td>
-                          <td className="table-cell text-xs text-gray-cool">
+                          <td className="table-cell text-xs text-charcoal-muted">
                             {formatDate(team.createdAt)}
                           </td>
                           <td className="table-cell text-right">
                             <button
                               type="button"
                               onClick={() => openManageModal(team)}
-                              className="btn-secondary py-1.5 px-3 text-xs"
+                              className="btn-secondary py-1.5 px-3 text-xs min-h-[34px]"
                             >
                               <Trophy className="w-3.5 h-3.5" /> Manage
                             </button>
@@ -460,25 +481,28 @@ export default function AdminTeams() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Manage ${selectedTeam.name}`}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card max-w-2xl w-full border-orange/40 max-h-[90vh] overflow-y-auto"
+              className="card max-w-2xl w-full border-stone max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4 mb-5">
                 <div>
-                  <div className="text-xs text-orange font-bold uppercase tracking-wider">
+                  <div className="text-xs text-gold-ink font-bold uppercase tracking-wider">
                     {getSportName(selectedTeam.sportId, sports)} · {selectedTeam.code}
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-white uppercase">
+                  <h2 className="font-display text-2xl font-bold text-forest uppercase">
                     {selectedTeam.name}
                   </h2>
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className={getStatusColor(selectedTeam.status)}>{selectedTeam.status}</span>
-                    <span className="text-xs text-gray-cool">
+                    <span className="text-xs text-charcoal-muted">
                       {selectedTeam.memberCount}/{selectedTeam.capacity} Members
                     </span>
                   </div>
@@ -486,7 +510,8 @@ export default function AdminTeams() {
                 <button
                   type="button"
                   onClick={() => setSelectedTeam(null)}
-                  className="p-1.5 text-gray-cool hover:text-white"
+                  aria-label="Close modal"
+                  className="p-1.5 text-charcoal-muted hover:text-forest rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -511,13 +536,13 @@ export default function AdminTeams() {
               </div>
 
               {/* Status Actions */}
-              <div className="flex flex-wrap gap-2 mb-6 pb-5 border-b border-white/10">
+              <div className="flex flex-wrap gap-2 mb-6 pb-5 border-b border-stone">
                 {selectedTeam.status !== 'closed' && selectedTeam.status !== 'disbanded' && (
                   <button
                     type="button"
                     onClick={() => handleStatusChange('closed')}
                     disabled={busy}
-                    className="btn-ghost text-xs py-2 px-3 border border-amber/30 text-amber"
+                    className="btn-secondary text-xs py-2 px-3 min-h-[36px] border-gold text-gold-ink hover:bg-gold/15"
                   >
                     <Lock className="w-3.5 h-3.5" /> Close Team
                   </button>
@@ -527,7 +552,7 @@ export default function AdminTeams() {
                     type="button"
                     onClick={() => handleStatusChange('incomplete')}
                     disabled={busy}
-                    className="btn-ghost text-xs py-2 px-3 border border-emerald/30 text-emerald"
+                    className="btn-secondary text-xs py-2 px-3 min-h-[36px] border-success/60 text-success hover:bg-success/10"
                   >
                     <Unlock className="w-3.5 h-3.5" /> Reopen Team
                   </button>
@@ -537,7 +562,7 @@ export default function AdminTeams() {
                     type="button"
                     onClick={() => handleStatusChange('disbanded')}
                     disabled={busy}
-                    className="btn-ghost text-xs py-2 px-3 border border-red-500/30 text-red-400"
+                    className="btn-destructive text-xs py-2 px-3 min-h-[36px]"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Disband Team
                   </button>
@@ -547,9 +572,9 @@ export default function AdminTeams() {
               {/* Add Unassigned Member */}
               {selectedTeam.status !== 'disbanded' &&
                 selectedTeam.memberCount < selectedTeam.capacity && (
-                  <div className="mb-6 p-4 rounded-xl bg-navy/70 border border-white/10">
-                    <div className="text-xs font-semibold text-white uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                      <UserPlus className="w-4 h-4 text-orange" /> Assign Unassigned Student
+                  <div className="mb-6 p-4 rounded-xl bg-cream border border-stone">
+                    <div className="text-xs font-semibold text-forest uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                      <UserPlus className="w-4 h-4 text-forest" /> Assign Unassigned Student
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <select
@@ -580,28 +605,28 @@ export default function AdminTeams() {
 
               {/* Members List */}
               <div>
-                <div className="text-xs font-semibold text-gray-cool uppercase tracking-wider mb-3 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-orange" /> Current Roster ({selectedTeamMembers.length})
+                <div className="text-xs font-semibold text-charcoal-muted uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-forest" /> Current Roster ({selectedTeamMembers.length})
                 </div>
                 <div className="space-y-2">
                   {selectedTeamMembers.length === 0 ? (
-                    <div className="text-xs text-gray-cool py-4 text-center">No members in team</div>
+                    <div className="text-xs text-charcoal-muted py-4 text-center">No members in team</div>
                   ) : (
                     selectedTeamMembers.map((m) => (
                       <div
                         key={m.uid}
-                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-navy/80 border border-white/10"
+                        className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cream border border-stone"
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-white flex items-center gap-2">
+                          <div className="text-sm font-semibold text-charcoal flex items-center gap-2">
                             <span className="truncate">{m.name}</span>
                             {m.uid === selectedTeam.leaderId && (
-                              <span className="badge badge-amber text-[10px]">
+                              <span className="badge badge-gold text-[10px]">
                                 <Crown className="w-3 h-3" /> Leader
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-gray-cool truncate">
+                          <div className="text-xs text-charcoal-muted truncate">
                             {m.rollNumber} · {formatStudentAcademic(m)} · {m.mobile}
                           </div>
                         </div>
@@ -612,7 +637,8 @@ export default function AdminTeams() {
                               type="button"
                               onClick={() => handleChangeLeader(m.uid)}
                               disabled={busy}
-                              className="p-2 rounded-lg text-amber hover:bg-amber/15 transition-colors"
+                              aria-label={`Make ${m.name} team leader`}
+                              className="p-2 rounded-lg text-gold-ink hover:bg-gold/18 transition-colors"
                               title="Make Team Leader"
                             >
                               <Crown className="w-4 h-4" />
@@ -621,7 +647,8 @@ export default function AdminTeams() {
                               type="button"
                               onClick={() => handleRemoveMember(m.uid)}
                               disabled={busy}
-                              className="p-2 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors"
+                              aria-label={`Remove ${m.name} from team`}
+                              className="p-2 rounded-lg text-terracotta hover:bg-terracotta/12 transition-colors"
                               title="Remove from Team"
                             >
                               <UserX className="w-4 h-4" />

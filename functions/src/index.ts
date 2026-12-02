@@ -1,9 +1,22 @@
-import * as admin from 'firebase-admin';
+import { initializeApp } from 'firebase-admin/app';
+import { FieldValue, Timestamp, getFirestore, type DocumentData } from 'firebase-admin/firestore';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as crypto from 'crypto';
 
-admin.initializeApp();
-const db = admin.firestore();
+if (process.env.FIRESTORE_EMULATOR_HOST) {
+  const noProxy = [process.env.NO_PROXY, '127.0.0.1', 'localhost'].filter(Boolean).join(',');
+  process.env.NO_PROXY = noProxy;
+  process.env.no_proxy = noProxy;
+  delete process.env.HTTP_PROXY;
+  delete process.env.HTTPS_PROXY;
+  delete process.env.http_proxy;
+  delete process.env.https_proxy;
+  delete process.env.grpc_proxy;
+  delete process.env.GRPC_PROXY;
+}
+
+initializeApp();
+const db = getFirestore();
 
 function normalizeMobile(mobile: string): string {
   return String(mobile || '').replace(/\D/g, '').slice(-10);
@@ -14,10 +27,14 @@ function normalizeEmail(email: string): string {
 }
 
 function normalizeRoll(roll: string): string {
-  return String(roll || '').trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+  return String(roll || '').replace(/\D/g, '').slice(0, 13);
 }
 
-async function assertAdmin(uid: string): Promise<void> {
+async function assertAdmin(
+  uid: string,
+  token?: Record<string, unknown>
+): Promise<void> {
+  if (token?.admin === true) return;
   const snap = await db.collection('adminUsers').doc(uid).get();
   if (!snap.exists || snap.data()?.status !== 'active') {
     throw new HttpsError('permission-denied', 'Administrator privileges required.');
@@ -34,18 +51,87 @@ function generateTeamCode(): string {
   return code;
 }
 
+function serializeTeam(id: string, data: DocumentData): Record<string, unknown> {
+  const toMs = (val: unknown): number | null => {
+    if (!val) return null;
+    if (val instanceof Timestamp) return val.toMillis();
+    if (typeof (val as { toMillis?: () => number }).toMillis === 'function') {
+      return (val as { toMillis: () => number }).toMillis();
+    }
+    return null;
+  };
+  return {
+    id,
+    name: data.name || '',
+    code: data.code || '',
+    sportId: data.sportId || '',
+    leaderId: data.leaderId || '',
+    leaderName: data.leaderName || '',
+    memberIds: Array.isArray(data.memberIds) ? data.memberIds : [],
+    memberCount: Number(data.memberCount || 0),
+    capacity: Number(data.capacity || 0),
+    status: data.status || 'incomplete',
+    qrCredentialId: data.qrCredentialId || null,
+    checkedIn: data.checkedIn === true,
+    checkedInAtMs: toMs(data.checkedInAt),
+    checkedInBy: data.checkedInBy || null,
+    createdAtMs: toMs(data.createdAt),
+    updatedAtMs: toMs(data.updatedAt),
+  };
+}
+
+function serializeStudent(id: string, data: DocumentData): Record<string, unknown> {
+  const regDate = data.registrationDate;
+  const registrationDateMs =
+    regDate instanceof Timestamp ? regDate.toMillis() : null;
+  return {
+    uid: id,
+    name: data.name || '',
+    mobile: data.mobile || '',
+    email: data.email || '',
+    className: data.className || '',
+    department: data.department || '',
+    section: data.section || '',
+    rollNumber: data.rollNumber || '',
+    selectedSport: data.selectedSport || '',
+    teamId: data.teamId || null,
+    teamRole: data.teamRole || null,
+    status: data.status || 'active',
+    extraFields: data.extraFields || {},
+    registrationDateMs,
+  };
+}
+
+const OFFICIAL_SPORT_IDS = new Set([
+  'cricket',
+  'football',
+  'hockey',
+  'volleyball',
+  'basketball',
+  'handball',
+  'throwball',
+  'tennis',
+  'swimming',
+  'chess',
+  'carrom',
+  'badminton',
+  'table-tennis',
+  'yoga',
+]);
+
 export const registerStudent = onCall(async (request) => {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Authentication required.');
   }
 
   const uid = request.auth.uid;
-  const { name, mobile, email, className, section, rollNumber, selectedSport, extraFields } =
+  const { name, mobile, email, className, department, section, rollNumber, selectedSport, extraFields } =
     request.data as Record<string, unknown>;
 
   const cleanName = String(name || '').trim();
   const cleanMobile = normalizeMobile(String(mobile || ''));
   const cleanEmail = normalizeEmail(String(request.auth.token.email || email || ''));
+  const cleanDept = String(department || '').trim();
   const cleanRoll = normalizeRoll(String(rollNumber || ''));
   const cleanSport = String(selectedSport || '').trim();
 
@@ -56,7 +142,10 @@ export const registerStudent = onCall(async (request) => {
   if (!cleanEmail || !cleanEmail.includes('@')) {
     throw new HttpsError('invalid-argument', 'Valid email is required.');
   }
-  if (!cleanRoll) throw new HttpsError('invalid-argument', 'Valid roll number is required.');
+  if (!cleanDept) throw new HttpsError('invalid-argument', 'Department is required.');
+  if (!/^\d{13}$/.test(cleanRoll)) {
+    throw new HttpsError('invalid-argument', 'Exact 13-digit numeric roll number is required.');
+  }
   if (!cleanSport) throw new HttpsError('invalid-argument', 'Priority sport selection is required.');
 
   const settingsSnap = await db.collection('eventSettings').doc('main').get();
@@ -81,13 +170,17 @@ export const registerStudent = onCall(async (request) => {
   const rollLockRef = db.collection('studentUniqueLocks').doc(`roll_${cleanRoll}`);
   const emailLockRef = db.collection('studentUniqueLocks').doc(`email_${cleanEmail}`);
   const studentRef = db.collection('students').doc(uid);
+  const sportRef = db.collection('sports').doc(cleanSport);
+  const anySportSnap = await db.collection('sports').limit(1).get();
+  const hasSeededSports = !anySportSnap.empty;
 
   await db.runTransaction(async (tx) => {
-    const [sSnap, mSnap, rSnap, eSnap] = await Promise.all([
+    const [sSnap, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
       tx.get(studentRef),
       tx.get(mobileLockRef),
       tx.get(rollLockRef),
       tx.get(emailLockRef),
+      tx.get(sportRef),
     ]);
 
     if (sSnap.exists) throw new HttpsError('already-exists', 'Student profile already exists.');
@@ -95,7 +188,15 @@ export const registerStudent = onCall(async (request) => {
     if (rSnap.exists) throw new HttpsError('already-exists', 'Roll number already registered.');
     if (eSnap.exists) throw new HttpsError('already-exists', 'Email address already registered.');
 
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    if (sportSnap.exists) {
+      if (sportSnap.data()?.active !== true) {
+        throw new HttpsError('failed-precondition', 'Selected sport is currently inactive or unavailable.');
+      }
+    } else if (hasSeededSports || !OFFICIAL_SPORT_IDS.has(cleanSport)) {
+      throw new HttpsError('failed-precondition', 'Selected sport does not exist or is unavailable.');
+    }
+
+    const now = FieldValue.serverTimestamp();
     tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: now });
     tx.set(rollLockRef, { uid, type: 'roll', createdAt: now });
     tx.set(emailLockRef, { uid, type: 'email', createdAt: now });
@@ -105,6 +206,7 @@ export const registerStudent = onCall(async (request) => {
       mobile: cleanMobile,
       email: cleanEmail,
       className: String(className || '').trim(),
+      department: cleanDept,
       section: String(section || '').trim(),
       rollNumber: cleanRoll,
       selectedSport: cleanSport,
@@ -148,7 +250,7 @@ export const createTeamServer = onCall(async (request) => {
 
     const capacity = Number(sportSnap.data()!.teamCapacity || 2);
     const teamRef = db.collection('teams').doc();
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     let qrCredentialId: string | null = null;
 
     if (capacity === 1) {
@@ -186,42 +288,645 @@ export const createTeamServer = onCall(async (request) => {
 
 export const verifyTeamQRServer = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
-  await assertAdmin(request.auth.uid);
+  await assertAdmin(request.auth.uid, request.auth.token);
 
-  const credId = String((request.data as Record<string, unknown>)?.credId || '').trim();
-  if (!credId) throw new HttpsError('invalid-argument', 'Credential ID required.');
+  const rawInput = String((request.data as Record<string, unknown>)?.rawInput || '').trim();
+  if (!rawInput) throw new HttpsError('invalid-argument', 'QR payload, credential ID, or team code required.');
+
+  let credId = rawInput;
+  let payloadTeamId: string | null = null;
+  try {
+    const parsed = JSON.parse(rawInput) as { credId?: unknown; teamId?: unknown };
+    if (parsed && typeof parsed.credId === 'string') {
+      credId = parsed.credId.trim();
+    }
+    if (parsed && typeof parsed.teamId === 'string') {
+      payloadTeamId = parsed.teamId.trim();
+    }
+  } catch {
+    // Allow direct credential ID or team code fallback
+  }
+
+  if (credId.toUpperCase().startsWith('UBA-')) {
+    const teamCode = credId.toUpperCase();
+    const tSnap = await db.collection('teams').where('code', '==', teamCode).limit(1).get();
+    if (tSnap.empty) {
+      return { valid: false, statusType: 'invalid', message: `No team found with code ${teamCode}.` };
+    }
+    const tDoc = tSnap.docs[0];
+    const tData = tDoc.data();
+    if (!tData.qrCredentialId) {
+      return {
+        valid: false,
+        statusType: 'invalid',
+        team: serializeTeam(tDoc.id, tData),
+        message: `Team "${tData.name}" is ${tData.status} (${tData.memberCount}/${tData.capacity}) and has no active QR credential.`,
+      };
+    }
+    credId = String(tData.qrCredentialId);
+  }
+
+  if (!credId || credId.includes('/')) {
+    return { valid: false, statusType: 'invalid', message: 'Malformed QR credential identifier.' };
+  }
 
   const credSnap = await db.collection('qrCredentials').doc(credId).get();
   if (!credSnap.exists) {
     return { valid: false, statusType: 'invalid', message: 'QR credential does not exist.' };
   }
   const cred = credSnap.data()!;
-  const teamSnap = await db.collection('teams').doc(cred.teamId).get();
+  if (payloadTeamId && payloadTeamId !== cred.teamId) {
+    return { valid: false, statusType: 'invalid', message: 'QR payload team mismatch.' };
+  }
+
+  const teamRef = db.collection('teams').doc(String(cred.teamId));
+  const teamSnap = await teamRef.get();
   if (!teamSnap.exists) {
     return { valid: false, statusType: 'invalid', message: 'Associated team not found.' };
   }
-  const team = { id: teamSnap.id, ...teamSnap.data()! } as Record<string, unknown>;
+  const teamData = teamSnap.data()!;
 
-  if (cred.status !== 'active' || team.status !== 'full' || team.qrCredentialId !== credId) {
+  if (cred.status !== 'active' || teamData.status !== 'full' || teamData.qrCredentialId !== credId) {
     return {
       valid: false,
       statusType: 'revoked',
-      team,
-      message: 'QR credential is revoked or team is no longer complete.',
+      credentialId: credId,
+      team: serializeTeam(teamSnap.id, teamData),
+      message:
+        cred.status !== 'active'
+          ? 'QR credential has been revoked because team membership changed.'
+          : teamData.qrCredentialId !== credId
+          ? 'Outdated QR credential — a newer credential was issued for this team.'
+          : `Team is currently "${teamData.status}" (${teamData.memberCount}/${teamData.capacity}) and not eligible.`,
     };
   }
 
-  const memberIds = (team.memberIds as string[]) || [];
+  // Atomically mark attendance if not already checked in (replay protection)
+  const checkInResult = await db.runTransaction(async (tx) => {
+    const freshSnap = await tx.get(teamRef);
+    if (!freshSnap.exists) {
+      throw new HttpsError('not-found', 'Team record vanished during check-in.');
+    }
+    const freshData = freshSnap.data()!;
+    if (freshData.checkedIn === true) {
+      const existingAt =
+        freshData.checkedInAt instanceof Timestamp
+          ? freshData.checkedInAt.toMillis()
+          : Date.now();
+      return { alreadyCheckedIn: true, checkedInAtMs: existingAt, teamData: freshData };
+    }
+    const now = FieldValue.serverTimestamp();
+    tx.update(teamRef, {
+      checkedIn: true,
+      checkedInAt: now,
+      checkedInBy: request.auth!.uid,
+      updatedAt: now,
+    });
+    return {
+      alreadyCheckedIn: false,
+      checkedInAtMs: Date.now(),
+      teamData: { ...freshData, checkedIn: true, checkedInBy: request.auth!.uid },
+    };
+  });
+
+  const memberIds = (teamData.memberIds as string[]) || [];
   const memberSnaps = await Promise.all(memberIds.map((id) => db.collection('students').doc(id).get()));
-  const members = memberSnaps.filter((s) => s.exists).map((s) => s.data());
+  const members = memberSnaps.filter((s) => s.exists).map((s) => serializeStudent(s.id, s.data()!));
 
   await db.collection('auditLogs').add({
     actorId: request.auth.uid,
     action: 'VERIFY_TEAM_QR',
     target: `teams/${teamSnap.id}`,
-    summary: `Server-verified QR ${credId} for team ${team.name}`,
-    timestamp: admin.firestore.FieldValue.serverTimestamp(),
+    summary: `Server-verified QR ${credId} for team "${teamData.name}" (${teamData.code}) — ${
+      checkInResult.alreadyCheckedIn ? 'repeat scan (already checked in)' : 'check-in recorded'
+    }`,
+    timestamp: FieldValue.serverTimestamp(),
   });
 
-  return { valid: true, statusType: 'valid', team, members, message: 'Verified complete team.' };
+  const issuedAtMs =
+    cred.createdAt instanceof Timestamp ? cred.createdAt.toMillis() : Date.now();
+
+  const serializedTeam = serializeTeam(teamSnap.id, checkInResult.teamData);
+  serializedTeam.checkedInAtMs = checkInResult.checkedInAtMs;
+
+  return {
+    valid: true,
+    statusType: 'valid',
+    credentialId: credId,
+    issuedAtMs,
+    alreadyCheckedIn: checkInResult.alreadyCheckedIn,
+    checkedInAtMs: checkInResult.checkedInAtMs,
+    team: serializedTeam,
+    members,
+    message: checkInResult.alreadyCheckedIn
+      ? 'Verified complete team — already checked in earlier (not double-counted).'
+      : 'Verified complete team — gate check-in recorded.',
+  };
+});
+
+export const setTeamCheckInStatusServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const { teamId, checkedIn } = (request.data || {}) as { teamId?: unknown; checkedIn?: unknown };
+  const cleanTeamId = String(teamId || '').trim();
+  if (!cleanTeamId || cleanTeamId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid team ID is required.');
+  }
+  const nextCheckedIn = Boolean(checkedIn);
+
+  const res = await db.runTransaction(async (tx) => {
+    const teamRef = db.collection('teams').doc(cleanTeamId);
+    const snap = await tx.get(teamRef);
+    if (!snap.exists) throw new HttpsError('not-found', 'Team not found.');
+    const team = snap.data()!;
+
+    if (team.status === 'disbanded') {
+      throw new HttpsError('failed-precondition', 'Disbanded teams cannot be checked in.');
+    }
+    if (nextCheckedIn && team.status !== 'full') {
+      throw new HttpsError('failed-precondition', 'Only full QR-ready teams can be marked as checked in.');
+    }
+
+    const now = FieldValue.serverTimestamp();
+    if (nextCheckedIn) {
+      tx.update(teamRef, {
+        checkedIn: true,
+        checkedInAt: now,
+        checkedInBy: request.auth!.uid,
+        updatedAt: now,
+      });
+    } else {
+      tx.update(teamRef, {
+        checkedIn: false,
+        checkedInAt: null,
+        checkedInBy: null,
+        updatedAt: now,
+      });
+    }
+
+    return { name: String(team.name || ''), code: String(team.code || '') };
+  });
+
+  await db.collection('auditLogs').add({
+    actorId: request.auth.uid,
+    action: nextCheckedIn ? 'CHECK_IN_TEAM' : 'CLEAR_TEAM_CHECK_IN',
+    target: `teams/${cleanTeamId}`,
+    summary: `${nextCheckedIn ? 'Marked arrived' : 'Cleared check-in'} for team "${res.name}" (${res.code})`,
+    timestamp: FieldValue.serverTimestamp(),
+  });
+
+  return {
+    checkedIn: nextCheckedIn,
+    checkedInAtMs: nextCheckedIn ? Date.now() : null,
+  };
+});
+
+export const adminUpdateStudentServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const { uid, updates } = (request.data || {}) as {
+    uid?: unknown;
+    updates?: Record<string, unknown>;
+  };
+  const targetUid = String(uid || '').trim();
+  if (!targetUid || targetUid.includes('/') || !updates || typeof updates !== 'object') {
+    throw new HttpsError('invalid-argument', 'Valid student UID and updates payload required.');
+  }
+
+  const changedKeys: string[] = [];
+
+  await db.runTransaction(async (tx) => {
+    const studentRef = db.collection('students').doc(targetUid);
+    const studentSnap = await tx.get(studentRef);
+    if (!studentSnap.exists) throw new HttpsError('not-found', 'Student record not found.');
+    const existing = studentSnap.data()!;
+
+    const patch: Record<string, unknown> = {};
+
+    if (updates.name !== undefined) {
+      const clean = String(updates.name).trim();
+      if (clean.length < 2 || clean.length > 100) {
+        throw new HttpsError('invalid-argument', 'Name must be between 2 and 100 characters.');
+      }
+      patch.name = clean;
+      changedKeys.push('name');
+    }
+
+    if (updates.className !== undefined) {
+      patch.className = String(updates.className).trim().slice(0, 50);
+      changedKeys.push('className');
+    }
+
+    if (updates.department !== undefined) {
+      const dept = String(updates.department).trim().slice(0, 60);
+      if (dept) {
+        patch.department = dept;
+        changedKeys.push('department');
+      }
+    }
+
+    if (updates.section !== undefined) {
+      patch.section = String(updates.section).trim().slice(0, 20);
+      changedKeys.push('section');
+    }
+
+    if (updates.selectedSport !== undefined) {
+      const sportId = String(updates.selectedSport).trim();
+      if (!sportId || sportId.includes('/')) {
+        throw new HttpsError('invalid-argument', 'Invalid sport selection.');
+      }
+      patch.selectedSport = sportId;
+      changedKeys.push('selectedSport');
+    }
+
+    if (updates.status !== undefined) {
+      const st = String(updates.status);
+      if (st !== 'active' && st !== 'inactive') {
+        throw new HttpsError('invalid-argument', 'Status must be active or inactive.');
+      }
+      patch.status = st;
+      changedKeys.push('status');
+    }
+
+    if (updates.mobile !== undefined) {
+      const nextMobile = normalizeMobile(String(updates.mobile));
+      if (!/^[6-9]\d{9}$/.test(nextMobile)) {
+        throw new HttpsError('invalid-argument', 'Valid 10-digit Indian mobile number is required.');
+      }
+      if (nextMobile !== existing.mobile) {
+        const newLockRef = db.collection('studentUniqueLocks').doc(`mobile_${nextMobile}`);
+        const newLockSnap = await tx.get(newLockRef);
+        if (newLockSnap.exists && newLockSnap.data()?.uid !== targetUid) {
+          throw new HttpsError('already-exists', 'Mobile number is already registered to another student.');
+        }
+        if (existing.mobile) {
+          tx.delete(db.collection('studentUniqueLocks').doc(`mobile_${existing.mobile}`));
+        }
+        tx.set(newLockRef, {
+          uid: targetUid,
+          type: 'mobile',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        patch.mobile = nextMobile;
+        changedKeys.push('mobile');
+      }
+    }
+
+    if (updates.rollNumber !== undefined) {
+      const nextRoll = normalizeRoll(String(updates.rollNumber));
+      if (!/^\d{13}$/.test(nextRoll)) {
+        throw new HttpsError('invalid-argument', 'Roll number must be an exact 13-digit numeric value.');
+      }
+      if (nextRoll !== existing.rollNumber) {
+        const newLockRef = db.collection('studentUniqueLocks').doc(`roll_${nextRoll}`);
+        const newLockSnap = await tx.get(newLockRef);
+        if (newLockSnap.exists && newLockSnap.data()?.uid !== targetUid) {
+          throw new HttpsError('already-exists', 'Roll number is already registered to another student.');
+        }
+        if (existing.rollNumber) {
+          tx.delete(db.collection('studentUniqueLocks').doc(`roll_${existing.rollNumber}`));
+        }
+        tx.set(newLockRef, {
+          uid: targetUid,
+          type: 'roll',
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        patch.rollNumber = nextRoll;
+        changedKeys.push('rollNumber');
+      }
+    }
+
+    if (Object.keys(patch).length > 0) {
+      tx.update(studentRef, patch);
+    }
+  });
+
+  await db.collection('auditLogs').add({
+    actorId: request.auth.uid,
+    action: 'UPDATE_STUDENT',
+    target: `students/${targetUid}`,
+    summary: `Server-updated student (${changedKeys.join(', ') || 'no-op'})`,
+    timestamp: FieldValue.serverTimestamp(),
+  });
+
+  return { success: true };
+});
+
+export const adminManageTeamServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const data = (request.data || {}) as Record<string, unknown>;
+  const action = String(data.action || '');
+  const teamId = String(data.teamId || '').trim();
+  if (!teamId || teamId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid team ID is required.');
+  }
+
+  let auditAction = 'UPDATE_TEAM';
+  let auditSummary = `Updated team ${teamId}`;
+
+  await db.runTransaction(async (tx) => {
+    const teamRef = db.collection('teams').doc(teamId);
+    const teamSnap = await tx.get(teamRef);
+    if (!teamSnap.exists) throw new HttpsError('not-found', 'Team not found.');
+    const team = teamSnap.data()!;
+    const now = FieldValue.serverTimestamp();
+
+    if (action === 'rename') {
+      const name = String(data.name || '').trim();
+      if (name.length < 2 || name.length > 60) {
+        throw new HttpsError('invalid-argument', 'Team name must be between 2 and 60 characters.');
+      }
+      tx.update(teamRef, { name, updatedAt: now });
+      auditSummary = `Renamed team to "${name}"`;
+      return;
+    }
+
+    if (action === 'set_status') {
+      const status = String(data.status || '');
+      if (!['closed', 'incomplete', 'disbanded'].includes(status)) {
+        throw new HttpsError('invalid-argument', 'Unsupported team status transition.');
+      }
+      if (status === 'disbanded') {
+        if (team.qrCredentialId) {
+          tx.update(db.collection('qrCredentials').doc(String(team.qrCredentialId)), {
+            status: 'revoked',
+            revokedAt: now,
+          });
+        }
+        for (const memberId of (team.memberIds as string[]) || []) {
+          tx.update(db.collection('students').doc(memberId), { teamId: null, teamRole: null });
+        }
+        tx.update(teamRef, {
+          memberIds: [],
+          memberCount: 0,
+          qrCredentialId: null,
+          status: 'disbanded',
+          updatedAt: now,
+        });
+      } else if (status === 'closed') {
+        tx.update(teamRef, { status: 'closed', updatedAt: now });
+      } else {
+        const reopenedStatus = Number(team.memberCount) >= Number(team.capacity) ? 'full' : 'incomplete';
+        tx.update(teamRef, { status: reopenedStatus, updatedAt: now });
+      }
+      auditSummary = `Changed team status to ${status}`;
+      return;
+    }
+
+    if (action === 'assign_member') {
+      const studentId = String(data.studentId || '').trim();
+      if (!studentId || studentId.includes('/')) {
+        throw new HttpsError('invalid-argument', 'Valid student ID is required.');
+      }
+      const studentRef = db.collection('students').doc(studentId);
+      const studentSnap = await tx.get(studentRef);
+      if (!studentSnap.exists) throw new HttpsError('not-found', 'Student not found.');
+      const student = studentSnap.data()!;
+      if (student.teamId) throw new HttpsError('failed-precondition', 'Student is already in a team.');
+      const members = (team.memberIds as string[]) || [];
+      if (members.length >= Number(team.capacity)) {
+        throw new HttpsError('failed-precondition', 'Team is already at capacity.');
+      }
+      const newMembers = [...members, studentId];
+      const newCount = newMembers.length;
+      const newStatus = newCount >= Number(team.capacity) ? 'full' : 'incomplete';
+      let qrCredId: string | null = team.qrCredentialId ? String(team.qrCredentialId) : null;
+      if (newStatus === 'full' && !qrCredId) {
+        const qrRef = db.collection('qrCredentials').doc();
+        qrCredId = qrRef.id;
+        tx.set(qrRef, {
+          teamId,
+          token: crypto.randomBytes(24).toString('hex'),
+          status: 'active',
+          createdAt: now,
+          revokedAt: null,
+        });
+      }
+      tx.update(teamRef, {
+        memberIds: newMembers,
+        memberCount: newCount,
+        status: newStatus,
+        qrCredentialId: qrCredId,
+        updatedAt: now,
+      });
+      tx.update(studentRef, { teamId, teamRole: 'member' });
+      auditAction = 'ADMIN_ADD_MEMBER';
+      auditSummary = `Assigned student ${studentId} to team ${teamId}`;
+      return;
+    }
+
+    if (action === 'remove_member') {
+      const memberId = String(data.memberId || '').trim();
+      if (!memberId || memberId.includes('/')) {
+        throw new HttpsError('invalid-argument', 'Valid member ID is required.');
+      }
+      if (team.leaderId === memberId) {
+        throw new HttpsError('failed-precondition', 'Cannot remove team leader. Change leader first.');
+      }
+      const members = ((team.memberIds as string[]) || []).filter((id) => id !== memberId);
+      if (team.qrCredentialId) {
+        tx.update(db.collection('qrCredentials').doc(String(team.qrCredentialId)), {
+          status: 'revoked',
+          revokedAt: now,
+        });
+      }
+      tx.update(teamRef, {
+        memberIds: members,
+        memberCount: members.length,
+        status: 'incomplete',
+        qrCredentialId: null,
+        updatedAt: now,
+      });
+      tx.update(db.collection('students').doc(memberId), { teamId: null, teamRole: null });
+      auditAction = 'ADMIN_REMOVE_MEMBER';
+      auditSummary = `Removed member ${memberId} from team ${teamId}`;
+      return;
+    }
+
+    if (action === 'change_leader') {
+      const newLeaderId = String(data.newLeaderId || '').trim();
+      if (!newLeaderId || newLeaderId.includes('/')) {
+        throw new HttpsError('invalid-argument', 'Valid new leader ID is required.');
+      }
+      const members = (team.memberIds as string[]) || [];
+      if (!members.includes(newLeaderId)) {
+        throw new HttpsError('failed-precondition', 'New leader must belong to the team.');
+      }
+      const newLeaderRef = db.collection('students').doc(newLeaderId);
+      const newLeaderSnap = await tx.get(newLeaderRef);
+      if (!newLeaderSnap.exists) throw new HttpsError('not-found', 'New leader profile not found.');
+
+      const oldLeaderId = String(team.leaderId || '');
+      if (oldLeaderId && oldLeaderId !== newLeaderId) {
+        tx.update(db.collection('students').doc(oldLeaderId), { teamRole: 'member' });
+      }
+      tx.update(newLeaderRef, { teamRole: 'leader' });
+      tx.update(teamRef, {
+        leaderId: newLeaderId,
+        leaderName: newLeaderSnap.data()!.name || 'Team Leader',
+        updatedAt: now,
+      });
+      auditAction = 'CHANGE_TEAM_LEADER';
+      auditSummary = `Changed team leader to ${newLeaderId}`;
+      return;
+    }
+
+    throw new HttpsError('invalid-argument', 'Unknown team management action.');
+  });
+
+  await db.collection('auditLogs').add({
+    actorId: request.auth.uid,
+    action: auditAction,
+    target: `teams/${teamId}`,
+    summary: auditSummary,
+    timestamp: FieldValue.serverTimestamp(),
+  });
+
+  return { success: true };
+});
+
+export const respondToTeamRequestServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  const actorUid = request.auth.uid;
+
+  const { reqId, decision } = (request.data || {}) as { reqId?: unknown; decision?: unknown };
+  const cleanReqId = String(reqId || '').trim();
+  if (!cleanReqId || cleanReqId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid request ID is required.');
+  }
+  if (decision !== 'approved' && decision !== 'rejected') {
+    throw new HttpsError('invalid-argument', 'Decision must be approved or rejected.');
+  }
+
+  let isAdminActor = request.auth.token?.admin === true;
+  if (!isAdminActor) {
+    const adminSnap = await db.collection('adminUsers').doc(actorUid).get();
+    isAdminActor = adminSnap.exists && adminSnap.data()?.status === 'active';
+  }
+
+  const resultMessage = await db.runTransaction(async (tx) => {
+    const reqRef = db.collection('teamRequests').doc(cleanReqId);
+    const reqSnap = await tx.get(reqRef);
+    if (!reqSnap.exists) throw new HttpsError('not-found', 'Team request not found.');
+    const reqData = reqSnap.data()!;
+    if (reqData.status !== 'pending') {
+      throw new HttpsError('failed-precondition', `This request has already been ${reqData.status}.`);
+    }
+
+    const teamRef = db.collection('teams').doc(String(reqData.teamId));
+    const studentRef = db.collection('students').doc(String(reqData.studentId));
+    const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
+    if (!teamSnap.exists) throw new HttpsError('not-found', 'Team no longer exists.');
+    const team = teamSnap.data()!;
+
+    if (team.leaderId !== actorUid && !isAdminActor) {
+      throw new HttpsError('permission-denied', 'Only the team leader can respond to team requests.');
+    }
+
+    const now = FieldValue.serverTimestamp();
+
+    if (decision === 'rejected') {
+      tx.update(reqRef, {
+        status: 'rejected',
+        resolvedAt: now,
+        resolvedBy: actorUid,
+        updatedAt: now,
+      });
+      return `${reqData.type === 'join' ? 'Join' : 'Leave'} request from ${reqData.studentName} rejected.`;
+    }
+
+    if (!studentSnap.exists) throw new HttpsError('not-found', 'Student record not found.');
+    const student = studentSnap.data()!;
+    const members = (team.memberIds as string[]) || [];
+
+    if (reqData.type === 'join') {
+      if (student.teamId) {
+        throw new HttpsError('failed-precondition', `${reqData.studentName} already joined another team.`);
+      }
+      if (student.selectedSport !== team.sportId) {
+        throw new HttpsError('failed-precondition', `${reqData.studentName} switched sports and is no longer eligible.`);
+      }
+      if (team.status !== 'incomplete' || members.length >= Number(team.capacity)) {
+        throw new HttpsError('failed-precondition', 'Team is already full or closed.');
+      }
+      if (members.includes(reqData.studentId)) {
+        throw new HttpsError('already-exists', 'Student is already a member of this team.');
+      }
+
+      const newMembers = [...members, reqData.studentId];
+      const newCount = newMembers.length;
+      const isNowFull = newCount >= Number(team.capacity);
+      let qrCredentialId: string | null = team.qrCredentialId ? String(team.qrCredentialId) : null;
+
+      if (isNowFull && !qrCredentialId) {
+        const qrRef = db.collection('qrCredentials').doc();
+        qrCredentialId = qrRef.id;
+        tx.set(qrRef, {
+          teamId: teamSnap.id,
+          token: crypto.randomBytes(24).toString('hex'),
+          status: 'active',
+          createdAt: now,
+          revokedAt: null,
+        });
+      }
+
+      tx.update(teamRef, {
+        memberIds: newMembers,
+        memberCount: newCount,
+        status: isNowFull ? 'full' : 'incomplete',
+        qrCredentialId,
+        updatedAt: now,
+      });
+      tx.update(studentRef, { teamId: teamSnap.id, teamRole: 'member' });
+      tx.update(reqRef, {
+        status: 'approved',
+        resolvedAt: now,
+        resolvedBy: actorUid,
+        updatedAt: now,
+      });
+
+      return isNowFull
+        ? `${reqData.studentName} approved — team is now full and QR unlocked.`
+        : `${reqData.studentName} approved and added to the team.`;
+    }
+
+    // Leave approval
+    if (!members.includes(reqData.studentId)) {
+      throw new HttpsError('failed-precondition', 'Student is no longer in this team.');
+    }
+    if (reqData.studentId === team.leaderId) {
+      throw new HttpsError('failed-precondition', 'Team leader cannot leave while other members remain.');
+    }
+
+    const updatedMembers = members.filter((id) => id !== reqData.studentId);
+    if (team.qrCredentialId) {
+      tx.update(db.collection('qrCredentials').doc(String(team.qrCredentialId)), {
+        status: 'revoked',
+        revokedAt: now,
+      });
+    }
+
+    tx.update(teamRef, {
+      memberIds: updatedMembers,
+      memberCount: updatedMembers.length,
+      status: 'incomplete',
+      qrCredentialId: null,
+      updatedAt: now,
+    });
+    tx.update(studentRef, { teamId: null, teamRole: null });
+    tx.update(reqRef, {
+      status: 'approved',
+      resolvedAt: now,
+      resolvedBy: actorUid,
+      updatedAt: now,
+    });
+
+    return `Approved leave request for ${reqData.studentName}.`;
+  });
+
+  return { success: true, message: resultMessage };
 });

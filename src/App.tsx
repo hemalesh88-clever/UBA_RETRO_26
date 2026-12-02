@@ -23,6 +23,7 @@ import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
 
 // Lazy-loaded portal routes for fast mobile initial paint
+const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
@@ -194,12 +195,13 @@ export default function App() {
         position="top-right"
         toastOptions={{
           style: {
-            background: '#0D1B2A',
-            color: '#fff',
-            border: '1px solid rgba(255,107,26,0.35)',
+            background: '#FAF4E6',
+            color: '#26352D',
+            border: '1px solid #C69A45',
+            boxShadow: '0 10px 25px -5px rgba(23, 63, 50, 0.14)',
           },
-          success: { iconTheme: { primary: '#22C55E', secondary: '#fff' } },
-          error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
+          success: { iconTheme: { primary: '#1F6B43', secondary: '#FAF4E6' } },
+          error: { iconTheme: { primary: '#A64B35', secondary: '#FAF4E6' } },
         }}
       />
       <Suspense fallback={<LoadingScreen />}>
@@ -207,21 +209,15 @@ export default function App() {
           {/* Public — instant render without auth blocking */}
           <Route path="/" element={<LandingPage />} />
           <Route
-            path="/register"
             element={
               <PublicOnlyRoute>
-                <RegisterPage />
+                <AuthSplitLayout />
               </PublicOnlyRoute>
             }
-          />
-          <Route
-            path="/login"
-            element={
-              <PublicOnlyRoute>
-                <LoginPage />
-              </PublicOnlyRoute>
-            }
-          />
+          >
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/login" element={<LoginPage />} />
+          </Route>
 
           {/* Student Portal */}
           <Route

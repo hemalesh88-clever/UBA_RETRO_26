@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, LogIn, UserPlus, LayoutDashboard, LogOut, Shield } from 'lucide-react';
 import { signOut } from 'firebase/auth';
@@ -8,17 +8,42 @@ import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
 import toast from 'react-hot-toast';
 
+const SECTION_LINKS = [
+  { id: 'about', label: 'Overview' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'rewards', label: 'Benefits & Pass' },
+] as const;
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, isAdmin } = useAppStore();
   const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  const handleSectionNav = (sectionId: string) => {
+    setMenuOpen(false);
+    const scrollToTarget = () => {
+      const el = document.getElementById(sectionId);
+      if (el) {
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+    };
+
+    if (location.pathname !== '/') {
+      navigate(`/#${sectionId}`);
+      setTimeout(scrollToTarget, 140);
+      return;
+    }
+    scrollToTarget();
+  };
 
   const handleLogout = async () => {
     try {
@@ -30,75 +55,107 @@ export default function Navbar() {
     }
   };
 
+  const solidBar = location.pathname !== '/' || scrolled || menuOpen;
+
   return (
     <motion.nav
+      aria-label="Primary navigation"
       className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
-        scrolled || menuOpen
-          ? 'bg-[#050C17]/95 backdrop-blur-xl border-b border-white/10 shadow-xl shadow-black/50'
-          : 'bg-gradient-to-b from-navy/90 to-transparent'
+        solidBar
+          ? 'bg-forest/95 backdrop-blur-xl border-b border-gold/30 shadow-lg shadow-charcoal/20'
+          : 'bg-gradient-to-b from-forest-deep/95 via-forest-deep/70 to-transparent'
       }`}
       initial={{ y: -80 }}
       animate={{ y: 0 }}
-      transition={{ duration: 0.45 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-[72px] gap-2">
-          <Link to="/" className="flex items-center min-w-0">
-            <BrandLogos variant="navbar" showEventTitle />
-          </Link>
+        <div className="flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between h-16 md:h-[72px] gap-3">
+          {/* Left: Brand Lockup */}
+          <div className="flex items-center min-w-0 md:justify-self-start">
+            <Link
+              to="/"
+              onClick={() => {
+                setMenuOpen(false);
+                if (location.pathname === '/') {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+              }}
+              aria-label="RETRO 26 Home"
+              className="flex items-center min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <BrandLogos variant="navbar" showEventTitle={false} />
+            </Link>
+          </div>
 
-          <div className="hidden md:flex items-center gap-3 lg:gap-5 flex-shrink-0">
-            <a
-              href="/#about"
-              className="relative py-1 text-gray-cool hover:text-white transition-colors text-xs lg:text-sm font-medium whitespace-nowrap after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-orange after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:origin-left"
-            >
-              Overview
-            </a>
-            <a
-              href="/#sports"
-              className="relative py-1 text-gray-cool hover:text-white transition-colors text-xs lg:text-sm font-medium whitespace-nowrap after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-orange after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:origin-left"
-            >
-              Sports
-            </a>
-            <a
-              href="/#rewards"
-              className="relative py-1 text-gray-cool hover:text-white transition-colors text-xs lg:text-sm font-medium whitespace-nowrap after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-orange after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:origin-left"
-            >
-              Equipments & Meals
-            </a>
+          {/* Center: Navigation Links (Centered, no vertical bar) */}
+          <div className="hidden md:flex items-center justify-center gap-6 lg:gap-8 md:justify-self-center">
+            {SECTION_LINKS.map((item) => {
+              const activeSection = location.pathname === '/' && location.hash === `#${item.id}`;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSectionNav(item.id)}
+                  className={`relative py-1.5 transition-colors text-xs lg:text-sm font-medium whitespace-nowrap after:content-[''] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-gold after:transition-transform after:origin-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold rounded ${
+                    activeSection
+                      ? 'text-gold after:scale-x-100'
+                      : 'text-cream/85 hover:text-white after:scale-x-0 hover:after:scale-x-100'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
 
+          {/* Right: Auth / Portal Actions (No vertical divider bar) */}
+          <div className="hidden md:flex items-center justify-end gap-2.5 lg:gap-3 md:justify-self-end flex-shrink-0">
             {user ? (
-              <div className="flex items-center gap-2 lg:gap-3 pl-2 border-l border-white/10">
+              <>
                 <Link
                   to={isAdmin ? '/admin' : '/dashboard'}
-                  className="btn-secondary text-xs lg:text-sm py-2 px-3 lg:px-4 whitespace-nowrap"
+                  className="inline-flex items-center gap-2 border border-gold/60 bg-white/10 hover:bg-white/20 text-cream font-semibold text-xs lg:text-sm py-2 px-3.5 lg:px-4 rounded-xl transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
-                  {isAdmin ? <Shield className="w-4 h-4" /> : <LayoutDashboard className="w-4 h-4" />}
+                  {isAdmin ? <Shield className="w-4 h-4 text-gold" /> : <LayoutDashboard className="w-4 h-4 text-gold" />}
                   {isAdmin ? 'Admin Console' : 'Dashboard'}
                 </Link>
-                <button onClick={handleLogout} className="btn-ghost text-xs lg:text-sm py-2 px-2.5 lg:px-3 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-cream/80 hover:text-white hover:bg-white/10 font-medium text-xs lg:text-sm py-2 px-3 rounded-xl inline-flex items-center gap-1.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
                   <LogOut className="w-4 h-4" />
                   Sign Out
                 </button>
-              </div>
+              </>
             ) : (
-              <div className="flex items-center gap-2 lg:gap-3 pl-2 border-l border-white/10">
-                <Link to="/login" className="btn-ghost text-xs lg:text-sm py-2 px-3 lg:px-4 whitespace-nowrap">
+              <>
+                <Link
+                  to="/login"
+                  className="border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.98] text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-2xl inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
                   <LogIn className="w-4 h-4" />
                   Login
                 </Link>
-                <Link to="/register" className="btn-primary text-xs lg:text-sm py-2 px-4 lg:px-5 whitespace-nowrap">
+                <Link
+                  to="/register"
+                  className="bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-2xl inline-flex items-center gap-1.5 border border-gold shadow-md shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                >
                   <UserPlus className="w-4 h-4" />
                   Register
                 </Link>
-              </div>
+              </>
             )}
           </div>
 
+          {/* Mobile Hamburger */}
           <button
-            className="md:hidden p-2.5 rounded-lg text-gray-cool hover:text-white hover:bg-white/10 flex-shrink-0"
+            type="button"
+            className="md:hidden p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-cream/90 hover:text-white hover:bg-white/10 flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle navigation menu"
+            aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={menuOpen}
           >
             {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -113,53 +170,63 @@ export default function Navbar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMenuOpen(false)}
-              className="md:hidden fixed inset-x-0 top-16 bottom-0 bg-[#030710]/85 backdrop-blur-md z-40"
+              className="md:hidden fixed inset-x-0 top-16 bottom-0 bg-forest-deep/80 backdrop-blur-md z-40"
               aria-hidden="true"
             />
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              className="md:hidden relative z-50 bg-[#050C17] border-b border-white/15 shadow-2xl shadow-black/80"
+              className="md:hidden relative z-50 bg-forest border-b border-gold/30 shadow-2xl shadow-charcoal/40 overflow-hidden"
             >
               <div className="px-4 py-4 flex flex-col gap-1.5">
-                <a href="/#about" className="text-white/85 hover:text-white hover:bg-white/5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors" onClick={() => setMenuOpen(false)}>
-                  Overview
-                </a>
-                <a href="/#sports" className="text-white/85 hover:text-white hover:bg-white/5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors" onClick={() => setMenuOpen(false)}>
-                  Sports
-                </a>
-                <a href="/#rewards" className="text-white/85 hover:text-white hover:bg-white/5 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors" onClick={() => setMenuOpen(false)}>
-                  Equipments & Meals
-                </a>
-                <div className="border-t border-white/10 pt-3 mt-1 flex flex-col gap-2.5">
+                {SECTION_LINKS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSectionNav(item.id)}
+                    className="text-left text-cream/90 hover:text-white hover:bg-white/10 px-3 py-2.5 min-h-[44px] rounded-xl text-sm font-medium transition-colors"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+                <div className="border-t border-white/15 pt-3 mt-1 flex flex-col gap-2.5">
                   {user ? (
                     <>
                       <Link
                         to={isAdmin ? '/admin' : '/dashboard'}
-                        className="btn-secondary text-sm w-full"
+                        className="inline-flex items-center justify-center gap-2 border border-gold/60 bg-white/10 text-cream font-semibold text-sm w-full py-2.5 rounded-xl"
                         onClick={() => setMenuOpen(false)}
                       >
-                        <LayoutDashboard className="w-4 h-4" />
+                        {isAdmin ? <Shield className="w-4 h-4 text-gold" /> : <LayoutDashboard className="w-4 h-4 text-gold" />}
                         {isAdmin ? 'Admin Console' : 'Student Dashboard'}
                       </Link>
                       <button
+                        type="button"
                         onClick={() => {
                           handleLogout();
                           setMenuOpen(false);
                         }}
-                        className="btn-ghost text-sm w-full"
+                        className="text-cream/85 hover:bg-white/10 text-sm w-full py-2.5 rounded-xl inline-flex items-center justify-center gap-2 font-medium"
                       >
                         <LogOut className="w-4 h-4" /> Sign Out
                       </button>
                     </>
                   ) : (
                     <>
-                      <Link to="/login" className="btn-secondary text-sm w-full" onClick={() => setMenuOpen(false)}>
+                      <Link
+                        to="/login"
+                        className="inline-flex items-center justify-center gap-2 border-2 border-cream/75 bg-forest-deep/55 text-cream hover:bg-white/10 font-semibold text-sm w-full py-2.5 rounded-2xl"
+                        onClick={() => setMenuOpen(false)}
+                      >
                         <LogIn className="w-4 h-4" /> Student Login
                       </Link>
-                      <Link to="/register" className="btn-primary text-sm w-full" onClick={() => setMenuOpen(false)}>
-                        <UserPlus className="w-4 h-4" /> Register Now
+                      <Link
+                        to="/register"
+                        className="inline-flex items-center justify-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-sm w-full py-2.5 rounded-2xl border border-gold shadow-sm"
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <UserPlus className="w-4 h-4" /> Register
                       </Link>
                     </>
                   )}

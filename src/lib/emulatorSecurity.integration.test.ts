@@ -1,0 +1,453 @@
+import { describe, expect, it } from 'vitest';
+
+const AUTH_EMU = 'http://127.0.0.1:9099';
+const FIRESTORE_EMU = 'http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents';
+const FUNCTIONS_EMU = 'http://127.0.0.1:5001/uba-event/us-central1';
+
+async function emulatorsAvailable(): Promise<boolean> {
+  try {
+    const res = await fetch(`${AUTH_EMU}/`);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function signUpEmulatorUser(email: string, password: string) {
+  const res = await fetch(
+    `${AUTH_EMU}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-api-key`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, returnSecureToken: true }),
+    }
+  );
+  if (!res.ok) throw new Error(`Auth signup failed: ${await res.text()}`);
+  return (await res.json()) as { idToken: string; localId: string; email: string };
+}
+
+async function callCallable(fnName: string, idToken: string, data: unknown) {
+  const res = await fetch(`${FUNCTIONS_EMU}/${fnName}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify({ data }),
+  });
+  return { status: res.status, json: await res.json() };
+}
+
+describe('Firestore rules & Cloud Functions security (live emulator)', () => {
+  it('enforces unauthenticated deny, least-privilege rules, and server-authoritative QR & admin boundaries', async () => {
+    const ready = await emulatorsAvailable();
+    if (!ready) {
+      throw new Error('Firebase Emulators must be running on 127.0.0.1:9099/8080/5001 for security integration tests');
+    }
+
+    // 1. Unauthenticated read on students, teams, qrCredentials, auditLogs, adminUsers MUST be 403
+    for (const col of ['students', 'teams', 'qrCredentials', 'auditLogs', 'adminUsers']) {
+      const r = await fetch(`${FIRESTORE_EMU}/${col}`);
+      expect(r.status).toBe(403);
+    }
+
+    // 2. Public read on eventSettings & sports MUST succeed (200)
+    const settingsRes = await fetch(`${FIRESTORE_EMU}/eventSettings/main`);
+    expect([200, 404]).toContain(settingsRes.status);
+
+    // 3. Create two student accounts via Auth Emulator
+    const suffix = Date.now();
+    const s1 = await signUpEmulatorUser(`s1_${suffix}@ritchennai.edu.in`, 'Secret123!');
+    const s2 = await signUpEmulatorUser(`s2_${suffix}@ritchennai.edu.in`, 'Secret123!');
+
+    // 4. Student 1 cannot escalate themselves to adminUsers via Firestore REST
+    const escalateRes = await fetch(`${FIRESTORE_EMU}/adminUsers?documentId=${s1.localId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${s1.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: s1.localId },
+          email: { stringValue: s1.email },
+          role: { stringValue: 'admin' },
+          status: { stringValue: 'active' },
+          createdAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(escalateRes.status).toBe(403);
+
+    // 5. Student 1 cannot write immutable auditLogs
+    const auditRes = await fetch(`${FIRESTORE_EMU}/auditLogs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${s1.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          actorId: { stringValue: s1.localId },
+          action: { stringValue: 'FAKE_AUDIT' },
+          target: { stringValue: 'teams/x' },
+          summary: { stringValue: 'spoofed' },
+          timestamp: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(auditRes.status).toBe(403);
+
+    // 6. Student 1 cannot invoke admin Cloud Functions
+    const verifyAsStudent = await callCallable('verifyTeamQRServer', s1.idToken, {
+      rawInput: 'fake-cred',
+    });
+    expect(verifyAsStudent.status).toBe(403);
+
+    const checkInAsStudent = await callCallable('setTeamCheckInStatusServer', s1.idToken, {
+      teamId: 'team1',
+      checkedIn: true,
+    });
+    expect(checkInAsStudent.status).toBe(403);
+
+    const updateStudentAsStudent = await callCallable('adminUpdateStudentServer', s1.idToken, {
+      uid: s2.localId,
+      updates: { name: 'Hacked' },
+    });
+    expect(updateStudentAsStudent.status).toBe(403);
+
+    // 7. Student 1 registers via registerStudent Cloud Function, and Student 2 cannot read Student 1's PII
+    const reg1 = await callCallable('registerStudent', s1.idToken, {
+      name: 'Alice Student',
+      mobile: `98765${String(suffix).slice(-5)}`,
+      email: s1.email,
+      className: 'III Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172400${String(suffix).slice(-5)}`,
+      selectedSport: 'chess',
+    });
+    expect(reg1.status).toBe(200);
+
+    const readOtherStudent = await fetch(`${FIRESTORE_EMU}/students/${s1.localId}`, {
+      headers: { Authorization: `Bearer ${s2.idToken}` },
+    });
+    expect(readOtherStudent.status).toBe(403);
+  }, 45000);
+
+  it('enforces registration uniqueness, domain allowlist, QR replay/concurrency, and admin workflows', async () => {
+    const ready = await emulatorsAvailable();
+    if (!ready) {
+      throw new Error('Firebase Emulators must be running on 127.0.0.1:9099/8080/5001 for security integration tests');
+    }
+
+    const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const tail5 = suffix.slice(-5);
+
+    // 1. Unauthorized email domain rejected by registerStudent
+    const outsider = await signUpEmulatorUser(`outsider_${suffix}@gmail.com`, 'Secret123!');
+    const domainReject = await callCallable('registerStudent', outsider.idToken, {
+      name: 'Outsider User',
+      mobile: `91234${tail5}`,
+      email: outsider.email,
+      className: 'II Year',
+      department: 'CSE',
+      section: 'B',
+      rollNumber: `21172490${tail5}`,
+      selectedSport: 'chess',
+    });
+    expect(domainReject.status).toBe(403);
+
+    // 2. Seed admin user, sports, and eventSettings via owner token in Emulator
+    const admin = await signUpEmulatorUser(`admin_${suffix}@ritchennai.edu.in`, 'AdminSecret123!');
+    const seedAdmin = await fetch(`${FIRESTORE_EMU}/adminUsers?documentId=${admin.localId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: admin.localId },
+          email: { stringValue: admin.email },
+          role: { stringValue: 'admin' },
+          status: { stringValue: 'active' },
+          createdAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect([200, 409]).toContain(seedAdmin.status);
+
+    const duoSportId = `duo_${suffix}`;
+    const soloSportId = `solo_${suffix}`;
+    for (const [id, name, capacity] of [
+      [duoSportId, 'Duo Test Badminton', 2],
+      [soloSportId, 'Solo Test Chess', 1],
+    ] as const) {
+      const seedSport = await fetch(`${FIRESTORE_EMU}/sports/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+        body: JSON.stringify({
+          fields: {
+            id: { stringValue: id },
+            name: { stringValue: name },
+            category: { stringValue: 'Indoor' },
+            teamCapacity: { integerValue: String(capacity) },
+            active: { booleanValue: true },
+            displayOrder: { integerValue: '99' },
+          },
+        }),
+      });
+      expect(seedSport.status).toBe(200);
+    }
+
+    // 3. Register two students in duo sport and test duplicate mobile/roll rejection
+    const stA = await signUpEmulatorUser(`stA_${suffix}@ritchennai.edu.in`, 'Secret123!');
+    const stB = await signUpEmulatorUser(`stB_${suffix}@ritchennai.edu.in`, 'Secret123!');
+    const stC = await signUpEmulatorUser(`stC_${suffix}@ritchennai.edu.in`, 'Secret123!');
+
+    const regA = await callCallable('registerStudent', stA.idToken, {
+      name: 'Leader Alpha',
+      mobile: `98760${tail5}`,
+      email: stA.email,
+      className: 'III Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172410${tail5}`,
+      selectedSport: duoSportId,
+    });
+    expect(regA.status).toBe(200);
+
+    // Duplicate mobile rejected (409 already-exists)
+    const dupMobile = await callCallable('registerStudent', stB.idToken, {
+      name: 'Member Beta',
+      mobile: `98760${tail5}`,
+      email: stB.email,
+      className: 'III Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172420${tail5}`,
+      selectedSport: duoSportId,
+    });
+    expect(dupMobile.status).toBe(409);
+
+    // Unique stB registers cleanly
+    const regB = await callCallable('registerStudent', stB.idToken, {
+      name: 'Member Beta',
+      mobile: `98761${tail5}`,
+      email: stB.email,
+      className: 'III Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172420${tail5}`,
+      selectedSport: duoSportId,
+    });
+    expect(regB.status).toBe(200);
+
+    // Solo student stC registers cleanly
+    const regC = await callCallable('registerStudent', stC.idToken, {
+      name: 'Solo Gamma',
+      mobile: `98762${tail5}`,
+      email: stC.email,
+      className: 'II Year',
+      department: 'IT',
+      section: 'A',
+      rollNumber: `21172430${tail5}`,
+      selectedSport: soloSportId,
+    });
+    expect(regC.status).toBe(200);
+
+    // 4. Create duo team (incomplete) & test join request authorization + approval -> full + QR pass
+    const teamDuoRes = await callCallable('createTeamServer', stA.idToken, {
+      teamName: `Alpha Duo ${tail5}`,
+    });
+    expect(teamDuoRes.status).toBe(200);
+    const duoTeamId = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.teamId;
+    const duoCode = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.code;
+
+    // Verifying incomplete team by code returns valid: false
+    const incompleteScan = await callCallable('verifyTeamQRServer', admin.idToken, {
+      rawInput: duoCode,
+    });
+    expect(incompleteScan.status).toBe(200);
+    expect((incompleteScan.json as { result: { valid: boolean } }).result.valid).toBe(false);
+
+    // Seed join request from stB via owner
+    const joinReqId = `req_${suffix}`;
+    const seedJoinReq = await fetch(`${FIRESTORE_EMU}/teamRequests?documentId=${joinReqId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          type: { stringValue: 'join' },
+          teamId: { stringValue: duoTeamId },
+          teamName: { stringValue: `Alpha Duo ${tail5}` },
+          studentId: { stringValue: stB.localId },
+          studentName: { stringValue: 'Member Beta' },
+          studentRollNumber: { stringValue: `21172420${tail5}` },
+          studentDepartment: { stringValue: 'CSE' },
+          status: { stringValue: 'pending' },
+          createdAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(seedJoinReq.status).toBe(200);
+
+    // Non-leader stB cannot approve their own join request
+    const selfApprove = await callCallable('respondToTeamRequestServer', stB.idToken, {
+      reqId: joinReqId,
+      decision: 'approved',
+    });
+    expect(selfApprove.status).toBe(403);
+
+    // Leader stA approves join request -> team becomes full & unlocks QR
+    const leaderApprove = await callCallable('respondToTeamRequestServer', stA.idToken, {
+      reqId: joinReqId,
+      decision: 'approved',
+    });
+    expect(leaderApprove.status).toBe(200);
+
+    // Fetch updated duo team via owner to grab qrCredentialId
+    const duoDocRes = await fetch(`${FIRESTORE_EMU}/teams/${duoTeamId}`, {
+      headers: { Authorization: 'Bearer owner' },
+    });
+    const duoDoc = (await duoDocRes.json()) as {
+      fields: { qrCredentialId: { stringValue: string } };
+    };
+    const duoCredId = duoDoc.fields.qrCredentialId.stringValue;
+    expect(duoCredId).toBeTruthy();
+
+    // 5. Invalid/malformed/wrong-team QR checks
+    const badPathScan = await callCallable('verifyTeamQRServer', admin.idToken, {
+      rawInput: 'bad/cred/path',
+    });
+    expect((badPathScan.json as { result: { valid: boolean; statusType: string } }).result.valid).toBe(false);
+
+    const mismatchScan = await callCallable('verifyTeamQRServer', admin.idToken, {
+      rawInput: JSON.stringify({ credId: duoCredId, teamId: 'wrong-team-id' }),
+    });
+    expect((mismatchScan.json as { result: { valid: boolean } }).result.valid).toBe(false);
+
+    // 6. Valid QR scan + replay detection
+    const firstCheckIn = await callCallable('verifyTeamQRServer', admin.idToken, {
+      rawInput: JSON.stringify({ credId: duoCredId, teamId: duoTeamId }),
+    });
+    expect(firstCheckIn.status).toBe(200);
+    expect((firstCheckIn.json as { result: { valid: boolean; alreadyCheckedIn: boolean } }).result).toMatchObject({
+      valid: true,
+      alreadyCheckedIn: false,
+    });
+
+    const replayCheckIn = await callCallable('verifyTeamQRServer', admin.idToken, {
+      rawInput: JSON.stringify({ credId: duoCredId, teamId: duoTeamId }),
+    });
+    expect(replayCheckIn.status).toBe(200);
+    expect((replayCheckIn.json as { result: { valid: boolean; alreadyCheckedIn: boolean } }).result).toMatchObject({
+      valid: true,
+      alreadyCheckedIn: true,
+    });
+
+    // 7. Concurrent scans on solo team -> atomic transaction ensures exactly 1 first check-in and 1 repeat
+    const soloTeamRes = await callCallable('createTeamServer', stC.idToken, {
+      teamName: `Solo Gamma ${tail5}`,
+    });
+    expect(soloTeamRes.status).toBe(200);
+    const soloCode = (soloTeamRes.json as { result: { code: string } }).result.code;
+
+    const [c1, c2] = await Promise.all([
+      callCallable('verifyTeamQRServer', admin.idToken, { rawInput: soloCode }),
+      callCallable('verifyTeamQRServer', admin.idToken, { rawInput: soloCode }),
+    ]);
+    expect(c1.status).toBe(200);
+    expect(c2.status).toBe(200);
+    const flags = [
+      (c1.json as { result: { alreadyCheckedIn: boolean } }).result.alreadyCheckedIn,
+      (c2.json as { result: { alreadyCheckedIn: boolean } }).result.alreadyCheckedIn,
+    ].sort();
+    expect(flags).toEqual([false, true]);
+
+    // 8. Admin check-in reset, student edit, and team rename
+    const resetRes = await callCallable('setTeamCheckInStatusServer', admin.idToken, {
+      teamId: duoTeamId,
+      checkedIn: false,
+    });
+    expect(resetRes.status).toBe(200);
+
+    const renameRes = await callCallable('adminManageTeamServer', admin.idToken, {
+      action: 'rename',
+      teamId: duoTeamId,
+      name: `Alpha Renamed ${tail5}`,
+    });
+    expect(renameRes.status).toBe(200);
+
+    const updateStudentRes = await callCallable('adminUpdateStudentServer', admin.idToken, {
+      uid: stC.localId,
+      updates: { section: 'C' },
+    });
+    expect(updateStudentRes.status).toBe(200);
+
+    // 9. Student cannot write directly to sports collection or register for inactive/excluded Athletics or invalid sport IDs
+    const writeSportAsStudent = await fetch(`${FIRESTORE_EMU}/sports?documentId=hacked_sport`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${stC.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          name: { stringValue: 'Hacked Sport' },
+          description: { stringValue: 'Unauthorized' },
+          imageUrl: { stringValue: '' },
+          teamCapacity: { integerValue: '2' },
+          participationModel: { stringValue: 'team' },
+          customFields: { arrayValue: { values: [] } },
+          active: { booleanValue: true },
+          displayOrder: { integerValue: '99' },
+        },
+      }),
+    });
+    expect(writeSportAsStudent.status).toBe(403);
+
+    const seedAthleticsInactive = await fetch(`${FIRESTORE_EMU}/sports?documentId=athletics`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+      body: JSON.stringify({
+        fields: {
+          id: { stringValue: 'athletics' },
+          name: { stringValue: 'Athletics' },
+          description: { stringValue: 'Excluded by default' },
+          imageUrl: { stringValue: '' },
+          teamCapacity: { integerValue: '1' },
+          participationModel: { stringValue: 'individual' },
+          category: { stringValue: 'outdoor' },
+          customFields: { arrayValue: { values: [] } },
+          active: { booleanValue: false },
+          displayOrder: { integerValue: '98' },
+        },
+      }),
+    });
+    expect([200, 409]).toContain(seedAthleticsInactive.status);
+
+    const stInvalidSport = await signUpEmulatorUser(`invalidsp_${tail5}@ritchennai.edu.in`, 'Secret123!');
+    const regAthletics = await callCallable('registerStudent', stInvalidSport.idToken, {
+      name: 'Invalid Athletics User',
+      mobile: `94567${tail5}`,
+      email: stInvalidSport.email,
+      className: 'II Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172477${tail5}`,
+      selectedSport: 'athletics',
+    });
+    expect([400, 412]).toContain(regAthletics.status);
+
+    const regFabricated = await callCallable('registerStudent', stInvalidSport.idToken, {
+      name: 'Invalid Fake Sport User',
+      mobile: `94568${tail5}`,
+      email: stInvalidSport.email,
+      className: 'II Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172478${tail5}`,
+      selectedSport: 'nonexistent-fabricated-sport',
+    });
+    expect([400, 412]).toContain(regFabricated.status);
+  }, 60000);
+});

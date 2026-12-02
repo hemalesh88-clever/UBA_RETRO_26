@@ -23,7 +23,7 @@ export default function StudentMobileNav() {
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-midnight/95 border-t border-white/15 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-cream-surface/95 border-t border-stone backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-lg shadow-charcoal/10"
       aria-label="Student mobile navigation"
     >
       <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
@@ -34,10 +34,10 @@ export default function StudentMobileNav() {
               key={item.path}
               to={item.path}
               className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
-                active ? 'text-orange' : 'text-gray-cool hover:text-white'
+                active ? 'text-forest' : 'text-charcoal-muted hover:text-forest'
               }`}
             >
-              <item.icon className={`w-5 h-5 ${active ? 'text-orange' : ''}`} />
+              <item.icon className={`w-5 h-5 ${active ? 'text-forest' : ''}`} />
               <span>{item.label}</span>
             </Link>
           );

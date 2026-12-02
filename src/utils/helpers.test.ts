@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatAuthorizedDomainsLabel,
+  formatStudentAcademic,
+  getDisplayEventTitle,
+  getSportFallbackImage,
+  getSportImage,
+  getStatusColor,
+  getTimeUntil,
+  normalizeEmail,
+  normalizeMobile,
+  normalizeRollNumber,
+  optimizeImageUrl,
+  validateAuthorizedEmail,
+  validateIndianMobile,
+  validateRollNumber,
+} from './helpers';
+import { sanitizeCsvCell } from '../lib/reportExports';
+import type { EventSettings } from '../store/appStore';
+
+describe('validation & normalization helpers', () => {
+  it('normalizes 10-digit Indian mobile numbers and validates prefix 6-9', () => {
+    expect(normalizeMobile('+91 98765-43210')).toBe('9876543210');
+    expect(validateIndianMobile('9876543210')).toBe(true);
+    expect(validateIndianMobile('5876543210')).toBe(false);
+    expect(validateIndianMobile('12345')).toBe(false);
+  });
+
+  it('normalizes emails and enforces authorized college domains & subdomains', () => {
+    expect(normalizeEmail('  Student.One@CSE.RitChennai.edu.in  ')).toBe(
+      'student.one@cse.ritchennai.edu.in'
+    );
+    expect(validateAuthorizedEmail('alex@ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(true);
+    expect(validateAuthorizedEmail('alex@cse.ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(true);
+    expect(validateAuthorizedEmail('alex@gmail.com', ['ritchennai.edu.in'])).toBe(false);
+    expect(validateAuthorizedEmail('alex@fake-ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(false);
+  });
+
+  it('normalizes and validates exact 13-digit numeric roll numbers', () => {
+    expect(normalizeRollNumber('2117-2400-12345')).toBe('2117240012345');
+    expect(validateRollNumber('2117240012345')).toBe(true);
+    expect(validateRollNumber('211724001234')).toBe(false);
+    expect(validateRollNumber('211724001234A')).toBe(false);
+  });
+
+  it('formats academic strings and authorized domain labels', () => {
+    expect(formatStudentAcademic({ className: 'III Year', department: 'CSE', section: 'A' })).toBe(
+      'III Year · CSE - A'
+    );
+    expect(formatStudentAcademic(null)).toBe('—');
+    expect(formatAuthorizedDomainsLabel(['ritchennai.edu.in'])).toContain('@ritchennai.edu.in');
+  });
+});
+
+describe('event title, countdown, status badges & image helpers', () => {
+  it('resolves temporary vs published official event titles', () => {
+    const base = {
+      tempEventName: 'RETRO 26',
+      officialEventTitle: 'RETRO 26 OFFICIAL',
+      officialTitlePublished: false,
+    } as EventSettings;
+    expect(getDisplayEventTitle(base)).toEqual({ title: 'RETRO 26', isOfficial: false });
+    expect(getDisplayEventTitle({ ...base, officialTitlePublished: true })).toEqual({
+      title: 'RETRO 26 OFFICIAL',
+      isOfficial: true,
+    });
+  });
+
+  it('handles expired and invalid countdown targets safely', () => {
+    expect(getTimeUntil('2020-01-01T00:00:00Z').expired).toBe(true);
+    expect(getTimeUntil('not-a-date').expired).toBe(true);
+    const future = new Date(Date.now() + 3600_000 * 5).toISOString();
+    const res = getTimeUntil(future);
+    expect(res.expired).toBe(false);
+    expect(res.hours).toBeGreaterThanOrEqual(4);
+  });
+
+  it('maps team statuses to badge classes, optimizes URLs, and resolves per-sport images', () => {
+    expect(getStatusColor('full')).toBe('badge-green');
+    expect(getStatusColor('incomplete')).toBe('badge-forest');
+    expect(getStatusColor('closed')).toBe('badge-gold');
+    expect(getStatusColor('disbanded')).toBe('badge-terracotta');
+    expect(optimizeImageUrl('https://images.unsplash.com/photo-1?w=1200', 480)).toBe(
+      'https://images.unsplash.com/photo-1?w=480&auto=format&fit=crop&q=75'
+    );
+    expect(getSportImage({ id: 'chess', name: 'Chess' }, 480)).toBe('/sports/chess.jpg');
+    expect(
+      getSportImage(
+        { id: 'cricket', name: 'Cricket', imageUrl: 'https://images.unsplash.com/photo-1?w=1200' },
+        480
+      )
+    ).toBe('/sports/cricket.jpg');
+    expect(
+      getSportImage(
+        { id: 'cricket', name: 'Cricket', imageUrl: '/sports/custom-cricket.jpg' },
+        480
+      )
+    ).toBe('/sports/custom-cricket.jpg');
+    expect(getSportFallbackImage({ id: 'boxing', name: 'Boxing' })).toBe('/sports/boxing.jpg');
+  });
+});
+
+describe('CSV formula injection neutralization', () => {
+  it('neutralizes formula prefixes and escapes embedded quotes', () => {
+    expect(sanitizeCsvCell('=CMD("calc")')).toBe('"\'=CMD(""calc"")"');
+    expect(sanitizeCsvCell('+SUM(A1:A2)')).toBe('"\'+SUM(A1:A2)"');
+    expect(sanitizeCsvCell('-1+1')).toBe('"\'-1+1"');
+    expect(sanitizeCsvCell('@HYPERLINK("http://evil")')).toBe('"\'@HYPERLINK(""http://evil"")"');
+    expect(sanitizeCsvCell('Normal Name')).toBe('"Normal Name"');
+  });
+});

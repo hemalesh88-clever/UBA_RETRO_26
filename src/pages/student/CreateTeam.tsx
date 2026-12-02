@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createTeam, getTeam } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { getSportById } from '../../utils/helpers';
+import { getSportById, getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 import { Trophy, Loader2, ArrowLeft, Copy, Check, QrCode, Users, ShieldCheck, Edit2, Sparkles } from 'lucide-react';
 import Navbar from '../../components/layout/Navbar';
@@ -33,6 +33,10 @@ export default function CreateTeamPage() {
     if (!studentProfile) return;
     if (studentProfile.teamId) {
       toast.error('You are already assigned to a team');
+      return;
+    }
+    if (!sport || sport.active === false) {
+      toast.error('Your selected sport is currently inactive or unavailable. Please switch to an active sport.');
       return;
     }
 
@@ -81,58 +85,59 @@ export default function CreateTeamPage() {
 
   if (created) {
     return (
-      <div className="min-h-screen bg-navy relative overflow-hidden">
+      <div className="min-h-screen bg-cream relative overflow-hidden">
         <PortalStage3D accent={created.status === 'full' ? 'emerald' : 'orange'} />
         <Navbar />
         <div className="relative z-10 max-w-lg mx-auto px-4 py-28 text-center">
           <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
-            <div className="w-20 h-20 bg-emerald/20 border border-emerald/40 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-emerald/15">
-              <Trophy className="w-10 h-10 text-emerald" />
+            <div className="w-20 h-20 bg-success/12 border border-success/35 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-md">
+              <Trophy className="w-10 h-10 text-success" />
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white uppercase mb-2">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase mb-2">
               Squad Created!
             </h1>
-            <p className="text-gray-cool text-sm mb-8">
+            <p className="text-charcoal-muted text-sm mb-8">
               {created.status === 'full'
                 ? 'Your roster is full and your official Team QR credential is ready!'
                 : 'Share this unique auto-generated team code with your teammates to fill remaining slots.'}
             </p>
 
-            <Tilt3DCard maxTilt={6} glowColor="rgba(255, 107, 26, 0.24)" className="rounded-xl mb-6">
-              <div className="card border-orange/35">
-                <div className="text-gray-cool text-xs uppercase tracking-wider mb-1">Team Name</div>
-                <div style={{ transform: 'translateZ(18px)' }} className="font-display text-2xl font-bold text-white uppercase mb-5">
+            <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.2)" className="rounded-2xl mb-6">
+              <div className="card border-stone">
+                <div className="text-charcoal-muted text-xs uppercase tracking-wider mb-1">Team Name</div>
+                <div className="font-display text-2xl font-bold text-forest uppercase mb-5">
                   {teamName}
                 </div>
 
-                <div className="text-gray-cool text-xs uppercase tracking-wider mb-2">
+                <div className="text-charcoal-muted text-xs uppercase tracking-wider mb-2">
                   Unique Team Code
                 </div>
-                <div style={{ transform: 'translateZ(22px)' }} className="bg-navy border border-orange/40 rounded-xl p-4 flex items-center justify-between gap-4">
-                  <span className="font-mono font-bold text-orange text-2xl tracking-[0.2em]">
+                <div className="bg-cream-elevated border border-stone-dark rounded-xl p-4 flex items-center justify-between gap-4">
+                  <span className="font-mono font-bold text-forest text-2xl tracking-[0.2em]">
                     {created.code}
                   </span>
                   <button
                     type="button"
                     onClick={copyCode}
-                    className="p-2.5 bg-orange/15 hover:bg-orange/25 rounded-lg transition-all"
+                    aria-label="Copy team code"
+                    className="p-2.5 bg-forest/10 hover:bg-forest/20 rounded-lg transition-all"
                     title="Copy Team Code"
                   >
                     {copied ? (
-                      <Check className="w-5 h-5 text-emerald" />
+                      <Check className="w-5 h-5 text-success" />
                     ) : (
-                      <Copy className="w-5 h-5 text-orange" />
+                      <Copy className="w-5 h-5 text-forest" />
                     )}
                   </button>
                 </div>
 
-                <div className="text-gray-cool text-xs mt-4 flex items-center justify-center gap-3">
+                <div className="text-charcoal-muted text-xs mt-4 flex items-center justify-center gap-3">
                   <span>
-                    Sport: <strong className="text-white">{sport?.name}</strong>
+                    Sport: <strong className="text-charcoal">{sport?.name}</strong>
                   </span>
                   <span>•</span>
                   <span>
-                    Capacity: <strong className="text-amber">{sport?.teamCapacity}</strong>
+                    Capacity: <strong className="text-gold-ink">{sport?.teamCapacity}</strong>
                   </span>
                 </div>
               </div>
@@ -143,7 +148,7 @@ export default function CreateTeamPage() {
                 <Users className="w-4 h-4" /> Open My Team
               </Link>
               {created.status === 'full' && (
-                <Link to="/team-qr" className="btn-secondary px-6 border-emerald/60 text-emerald">
+                <Link to="/team-qr" className="btn-secondary px-6 border-success/60 text-success hover:bg-success/10">
                   <QrCode className="w-4 h-4" /> View Team QR
                 </Link>
               )}
@@ -155,14 +160,8 @@ export default function CreateTeamPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy relative overflow-hidden">
+    <div className="min-h-screen bg-cream relative overflow-hidden">
       <PortalStage3D accent={sport?.teamCapacity === 1 ? 'emerald' : 'orange'} />
-      {sport?.imageUrl && (
-        <div className="fixed inset-0 z-0 pointer-events-none">
-          <img src={sport.imageUrl} alt="" className="w-full h-full object-cover opacity-20" />
-          <div className="absolute inset-0 bg-gradient-to-b from-navy/85 via-navy/70 to-navy/90" />
-        </div>
-      )}
       <Navbar />
       <div className="relative z-10 max-w-lg mx-auto px-4 pt-24 pb-24 md:pb-16">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
@@ -171,43 +170,43 @@ export default function CreateTeamPage() {
           </Link>
 
           <div className="mb-6">
-            <div className="text-orange text-xs font-bold uppercase tracking-[0.2em] mb-2">
+            <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.2em] mb-2">
               Team Creation
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-white uppercase">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase">
               Create Your Team
             </h1>
-            <p className="text-gray-cool text-sm mt-1">
+            <p className="text-charcoal-muted text-sm mt-1">
               Start an official team for your registered sport and receive an automatic team code.
             </p>
           </div>
 
           {!studentProfile?.teamId && sport && (
-            <Tilt3DCard maxTilt={6} glowColor="rgba(255, 107, 26, 0.22)" className="rounded-xl mb-5">
-              <div className="p-4 rounded-xl bg-gradient-to-br from-midnight/95 via-navy/95 to-midnight border border-orange/35 shadow-xl">
+            <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.18)" className="rounded-2xl mb-5">
+              <div className="p-4 rounded-2xl bg-forest text-cream border border-gold/45 shadow-md">
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-amber">
-                    <Sparkles className="w-3 h-3" /> Live 3D Squad Preview
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gold">
+                    <Sparkles className="w-3 h-3" /> Live Squad Preview
                   </span>
-                  <span className={`badge ${sport.teamCapacity === 1 ? 'badge-green' : 'badge-orange'} text-[10px]`}>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-cream/15 text-cream border border-cream/25">
                     {sport.teamCapacity === 1 ? 'Solo Instant QR' : `Leader · 1/${sport.teamCapacity}`}
                   </span>
                 </div>
-                <div style={{ transform: 'translateZ(18px)' }} className="font-display text-2xl font-bold text-white uppercase truncate">
+                <div className="font-display text-2xl font-bold text-cream uppercase truncate">
                   {teamName.trim() || 'Your Squad Name'}
                 </div>
-                <div className="text-xs text-gray-cool mt-1 flex items-center justify-between">
+                <div className="text-xs text-cream/80 mt-1 flex items-center justify-between">
                   <span>{sport.name}</span>
-                  <span className="font-mono text-orange">Code: AUTO-GEN</span>
+                  <span className="font-mono text-gold">Code: AUTO-GEN</span>
                 </div>
               </div>
             </Tilt3DCard>
           )}
 
           {studentProfile?.teamId ? (
-            <div className="card text-center py-10 border-amber/30">
-              <div className="text-amber text-lg font-semibold mb-2">Already Assigned to a Team</div>
-              <p className="text-gray-cool text-sm mb-5">
+            <div className="card text-center py-10 border-gold/45">
+              <div className="text-gold-ink text-lg font-semibold mb-2">Already Assigned to a Team</div>
+              <p className="text-charcoal-muted text-sm mb-5">
                 Students can belong to only one team at a time. Visit My Team or switch teams from Join Team.
               </p>
               <Link to="/my-team" className="btn-primary inline-flex">
@@ -215,19 +214,23 @@ export default function CreateTeamPage() {
               </Link>
             </div>
           ) : (
-            <Tilt3DCard maxTilt={2.5} scale={1.004} glowColor="rgba(255, 107, 26, 0.14)" className="rounded-xl">
+            <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-2xl">
               <div className="card">
               {sport && (
-                <div className="flex items-center justify-between gap-3.5 p-3.5 bg-navy/80 border border-orange/25 rounded-xl mb-6">
+                <div className="flex items-center justify-between gap-3.5 p-3.5 bg-cream border border-stone rounded-xl mb-6">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
-                      src={sport.imageUrl}
+                      src={getSportImage(sport, 240)}
                       alt={sport.name}
-                      className="w-14 h-14 rounded-lg object-cover border border-white/10 flex-shrink-0"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getSportFallbackImage(sport, 240);
+                      }}
+                      className="w-14 h-14 rounded-lg object-cover object-center border border-stone flex-shrink-0"
                     />
                     <div className="min-w-0">
-                      <div className="text-white font-display text-lg uppercase truncate">{sport.name}</div>
-                      <div className="text-amber text-xs font-semibold">
+                      <div className="text-forest font-display text-lg uppercase truncate">{sport.name}</div>
+                      <div className="text-gold-ink text-xs font-semibold">
                         Required Team Capacity: {sport.teamCapacity}{' '}
                         {sport.teamCapacity === 1 ? 'Player (Solo Valid)' : 'Members'}
                       </div>
@@ -236,7 +239,7 @@ export default function CreateTeamPage() {
                   <button
                     type="button"
                     onClick={() => setChangeSportOpen(true)}
-                    className="btn-ghost text-xs py-1.5 px-2.5 border border-orange/35 text-orange hover:bg-orange/10 flex-shrink-0"
+                    className="btn-secondary text-xs py-1.5 px-2.5 min-h-[34px] flex-shrink-0"
                   >
                     <Edit2 className="w-3.5 h-3.5" /> Change
                   </button>
@@ -254,19 +257,19 @@ export default function CreateTeamPage() {
                     maxLength={40}
                     required
                   />
-                  <div className="text-gray-cool text-xs mt-1 text-right">
+                  <div className="text-charcoal-muted text-xs mt-1 text-right">
                     {teamName.length}/40
                   </div>
                 </div>
 
-                <div className="p-4 bg-navy/70 border border-white/10 rounded-xl text-xs text-gray-cool space-y-2">
-                  <div className="flex items-center gap-2 text-white font-semibold mb-1">
-                    <ShieldCheck className="w-4 h-4 text-orange" /> Automatic Team Rules
+                <div className="p-4 bg-cream border border-stone rounded-xl text-xs text-charcoal-muted space-y-2">
+                  <div className="flex items-center gap-2 text-forest font-semibold mb-1">
+                    <ShieldCheck className="w-4 h-4 text-forest" /> Automatic Team Rules
                   </div>
                   <div>• A unique, unpredictable team code is generated automatically.</div>
                   <div>• You are automatically assigned as the Team Leader.</div>
                   {sport?.teamCapacity === 1 ? (
-                    <div className="text-emerald">
+                    <div className="text-success font-medium">
                       • {sport.name} is a 1-person solo event — your team becomes valid &amp; unlocks its QR pass right away!
                     </div>
                   ) : (

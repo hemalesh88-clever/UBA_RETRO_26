@@ -548,6 +548,11 @@ service cloud.firestore {
                reqId[reqId.size() - uid.size() - 1 : reqId.size()] == ('_' + uid)));
     }
 
+    function isSportActiveIfSeeded(sportId) {
+      let sportPath = /databases/$(database)/documents/sports/$(sportId);
+      return !exists(sportPath) || get(sportPath).data.active == true;
+    }
+
     function isValidNewStudentCreate(data, uid) {
       return data.teamId == null &&
              data.teamRole == null &&
@@ -561,12 +566,8 @@ service cloud.firestore {
              request.auth.token.email is string &&
              data.email.lower() == request.auth.token.email.lower() &&
              isAuthorizedEmailDomain(data.email) &&
+             isSportActiveIfSeeded(data.selectedSport) &&
              hasValidUniqueLocksAfter(data, uid);
-    }
-
-    function isSportActiveIfSeeded(sportId) {
-      let sportPath = /databases/$(database)/documents/sports/$(sportId);
-      return !exists(sportPath) || get(sportPath).data.active == true;
     }
 
     function canReadStudentProfile(targetUid) {

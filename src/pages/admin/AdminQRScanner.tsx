@@ -499,14 +499,14 @@ export default function AdminQRScanner() {
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-orange/15 border border-orange/35 rounded-xl flex items-center justify-center flex-shrink-0">
-              <QrCode className="w-6 h-6 text-orange" />
+            <div className="w-11 h-11 bg-forest/10 border border-forest/25 rounded-xl flex items-center justify-center flex-shrink-0">
+              <QrCode className="w-6 h-6 text-forest" />
             </div>
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-white uppercase">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
                 Team QR Verification Scanner
               </h1>
-              <p className="text-gray-cool text-sm">
+              <p className="text-charcoal-muted text-sm">
                 Scan team QR passes, track gate check-in turnout live, or verify by credential ID / team code
               </p>
             </div>
@@ -532,29 +532,29 @@ export default function AdminQRScanner() {
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="card border border-white/15 bg-gradient-to-br from-navy/95 via-midnight to-navy space-y-4"
+          className="card border border-stone bg-cream-elevated space-y-4"
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald mb-1">
-                <span className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success mb-1">
+                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
                 Live Gate Turnout Counter
               </div>
               <div className="flex flex-wrap items-baseline gap-2.5">
-                <span className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                <span className="font-display text-3xl sm:text-4xl font-bold text-forest tracking-tight">
                   {attendance.cameCount}{' '}
-                  <span className="text-gray-cool text-xl sm:text-2xl font-semibold">
+                  <span className="text-charcoal-muted text-xl sm:text-2xl font-semibold">
                     / {attendance.totalTeams}
                   </span>
                 </span>
-                <span className="text-sm sm:text-base font-semibold text-white/90">
+                <span className="text-sm sm:text-base font-semibold text-charcoal">
                   Teams Came
                 </span>
                 <span className="badge badge-green text-xs">
                   {attendance.arrivalPct}% Arrived
                 </span>
               </div>
-              <p className="text-xs text-gray-cool mt-1">
+              <p className="text-xs text-charcoal-muted mt-1">
                 {loadingTeams
                   ? 'Syncing live team registry...'
                   : `${attendance.cameCount} arrived out of ${attendance.totalTeams} active teams · ${attendance.waitingCount} yet to arrive`}
@@ -562,7 +562,7 @@ export default function AdminQRScanner() {
             </div>
 
             <div className="w-full md:w-72">
-              <label className="block text-[11px] uppercase tracking-wider text-gray-cool mb-1">
+              <label className="block text-[11px] uppercase tracking-wider text-charcoal-muted font-semibold mb-1">
                 Filter by Sport Category
               </label>
               <select
@@ -584,64 +584,64 @@ export default function AdminQRScanner() {
           </div>
 
           {/* Progress Bar */}
-          <div className="w-full h-2.5 rounded-full bg-navy border border-white/10 overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-stone/60 border border-stone-dark/40 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-emerald via-emerald to-amber transition-all duration-500"
+              className="h-full bg-gradient-to-r from-success via-forest to-gold transition-all duration-500"
               style={{ width: `${attendance.arrivalPct}%` }}
             />
           </div>
 
           {/* 4 KPI Mini-Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="p-3 rounded-xl bg-emerald/10 border border-emerald/25">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-emerald font-semibold">
+            <div className="p-3 rounded-xl bg-success/10 border border-success/25">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-success font-semibold">
                 <span>Teams Came</span>
                 <UserCheck className="w-3.5 h-3.5" />
               </div>
-              <div className="font-display text-2xl font-bold text-white mt-1">
+              <div className="font-display text-2xl font-bold text-charcoal mt-1">
                 {attendance.cameCount}
               </div>
-              <div className="text-[11px] text-gray-cool mt-0.5">
+              <div className="text-[11px] text-charcoal-muted mt-0.5">
                 Out of {attendance.totalTeams} total teams
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-gray-cool font-semibold">
+            <div className="p-3 rounded-xl bg-cream border border-stone">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-forest font-semibold">
                 <span>Total Teams</span>
-                <Trophy className="w-3.5 h-3.5 text-orange" />
+                <Trophy className="w-3.5 h-3.5 text-forest" />
               </div>
-              <div className="font-display text-2xl font-bold text-white mt-1">
+              <div className="font-display text-2xl font-bold text-charcoal mt-1">
                 {attendance.totalTeams}
               </div>
-              <div className="text-[11px] text-gray-cool mt-0.5">
+              <div className="text-[11px] text-charcoal-muted mt-0.5">
                 {attendance.readyQrTotal} QR-ready · {attendance.incompleteTotal} forming
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-amber/10 border border-amber/25">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-amber font-semibold">
+            <div className="p-3 rounded-xl bg-gold/10 border border-gold/30">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-gold-ink font-semibold">
                 <span>Yet to Arrive</span>
                 <Clock className="w-3.5 h-3.5" />
               </div>
-              <div className="font-display text-2xl font-bold text-white mt-1">
+              <div className="font-display text-2xl font-bold text-charcoal mt-1">
                 {attendance.waitingCount}
               </div>
-              <div className="text-[11px] text-gray-cool mt-0.5">
+              <div className="text-[11px] text-charcoal-muted mt-0.5">
                 {attendance.readyWaiting} QR-ready pending
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-orange/10 border border-orange/25">
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-orange font-semibold">
+            <div className="p-3 rounded-xl bg-forest/10 border border-forest/25">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-forest font-semibold">
                 <span>Players Arrived</span>
                 <Users className="w-3.5 h-3.5" />
               </div>
-              <div className="font-display text-2xl font-bold text-white mt-1">
+              <div className="font-display text-2xl font-bold text-charcoal mt-1">
                 {attendance.camePlayers}
-                <span className="text-sm font-normal text-gray-cool"> / {attendance.totalPlayers}</span>
+                <span className="text-sm font-normal text-charcoal-muted"> / {attendance.totalPlayers}</span>
               </div>
-              <div className="text-[11px] text-gray-cool mt-0.5">
+              <div className="text-[11px] text-charcoal-muted mt-0.5">
                 Verified squad headcount
               </div>
             </div>
@@ -652,7 +652,7 @@ export default function AdminQRScanner() {
           {/* Left Column: Live Camera Scanner + Manual Input */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card p-4 sm:p-5">
-              <div className="relative bg-navy rounded-2xl overflow-hidden border border-white/10 aspect-square sm:aspect-[4/3] max-h-[420px] w-full">
+              <div className="relative bg-forest-deep rounded-2xl overflow-hidden border border-forest/30 aspect-square sm:aspect-[4/3] max-h-[420px] w-full">
                 {/* Keep video element continuously rendered in layout so mobile browsers never freeze black frames */}
                 <video
                   ref={videoRef}
@@ -663,28 +663,28 @@ export default function AdminQRScanner() {
                 />
 
                 {!cameraActive && status !== 'processing' && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-midnight/95 p-6 text-center overflow-hidden">
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-forest-deep/95 p-6 text-center overflow-hidden">
                     <ArenaBackdrop3D variant="subtle" accent="emerald" />
                     <div className="relative z-10 flex flex-col items-center">
                       {status === 'starting' ? (
                         <>
-                          <Loader2 className="w-11 h-11 text-orange animate-spin mb-3" />
-                          <div className="text-white font-semibold">Starting Camera...</div>
-                          <p className="text-gray-cool text-xs mt-1">Allow camera permission if prompted</p>
+                          <Loader2 className="w-11 h-11 text-gold animate-spin mb-3" />
+                          <div className="text-cream font-semibold">Starting Camera...</div>
+                          <p className="text-cream/75 text-xs mt-1">Allow camera permission if prompted</p>
                         </>
                       ) : status === 'error' && cameraError ? (
                         <>
-                          <AlertCircle className="w-12 h-12 text-amber mb-3" />
-                          <div className="text-amber font-semibold mb-1.5">Camera Unavailable</div>
-                          <p className="text-gray-cool text-sm max-w-sm">{cameraError}</p>
+                          <AlertCircle className="w-12 h-12 text-gold mb-3" />
+                          <div className="text-gold font-semibold mb-1.5">Camera Unavailable</div>
+                          <p className="text-cream/80 text-sm max-w-sm">{cameraError}</p>
                         </>
                       ) : (
                         <>
-                          <div className="w-20 h-20 rounded-2xl bg-orange/15 border border-orange/35 flex items-center justify-center mb-4 shadow-lg shadow-orange/15">
-                            <QrCode className="w-10 h-10 text-orange" />
+                          <div className="w-20 h-20 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center mb-4 shadow-lg shadow-forest-deep/40">
+                            <QrCode className="w-10 h-10 text-gold" />
                           </div>
-                          <div className="text-white font-semibold">Ready to Scan Team QR Pass</div>
-                          <p className="text-gray-cool text-xs mt-1 max-w-xs">
+                          <div className="text-cream font-semibold">Ready to Scan Team QR Pass</div>
+                          <p className="text-cream/75 text-xs mt-1 max-w-xs">
                             Tap &ldquo;Start Camera&rdquo; below to scan a student team&apos;s QR code live
                           </p>
                         </>
@@ -697,23 +697,23 @@ export default function AdminQRScanner() {
                 {cameraActive && status === 'scanning' && (
                   <div className="absolute inset-0 z-10 pointer-events-none flex items-center justify-center bg-black/15">
                     <div className="relative w-48 h-48 sm:w-56 sm:h-56">
-                      <div className="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-emerald rounded-tl-xl" />
-                      <div className="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-emerald rounded-tr-xl" />
-                      <div className="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-emerald rounded-bl-xl" />
-                      <div className="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-emerald rounded-br-xl" />
+                      <div className="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-gold rounded-tl-xl" />
+                      <div className="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-gold rounded-tr-xl" />
+                      <div className="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-gold rounded-bl-xl" />
+                      <div className="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-gold rounded-br-xl" />
                       <div className="scanner-line" />
                     </div>
-                    <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-navy/85 border border-emerald/40 rounded-full px-3.5 py-1 flex items-center gap-2 backdrop-blur-md">
-                      <span className="w-2 h-2 bg-emerald rounded-full animate-pulse" />
-                      <span className="text-xs font-semibold text-white">Scanning QR...</span>
+                    <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-forest-deep/90 border border-gold/50 rounded-full px-3.5 py-1 flex items-center gap-2 backdrop-blur-md">
+                      <span className="w-2 h-2 bg-gold rounded-full animate-pulse" />
+                      <span className="text-xs font-semibold text-cream">Scanning QR...</span>
                     </div>
                   </div>
                 )}
 
                 {status === 'processing' && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-navy/90 backdrop-blur-sm">
-                    <Loader2 className="w-12 h-12 text-orange animate-spin mb-3" />
-                    <div className="text-white font-semibold">Verifying with Backend...</div>
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-forest-deep/90 backdrop-blur-sm">
+                    <Loader2 className="w-12 h-12 text-gold animate-spin mb-3" />
+                    <div className="text-cream font-semibold">Verifying with Backend...</div>
                   </div>
                 )}
               </div>
@@ -753,14 +753,15 @@ export default function AdminQRScanner() {
                     <button
                       type="button"
                       onClick={stopCamera}
-                      className="btn-ghost flex-1 py-2.5 text-sm border border-white/15"
+                      className="btn-secondary flex-1 py-2.5 text-sm"
                     >
                       <XCircle className="w-4 h-4" /> Stop Camera
                     </button>
                     <button
                       type="button"
                       onClick={switchCamera}
-                      className="btn-ghost py-2.5 px-3.5 border border-white/15"
+                      aria-label="Switch camera lens"
+                      className="btn-secondary py-2.5 px-3.5"
                       title="Switch camera lens"
                     >
                       <RotateCcw className="w-4 h-4" />
@@ -769,8 +770,9 @@ export default function AdminQRScanner() {
                       <button
                         type="button"
                         onClick={toggleTorch}
-                        className={`btn-ghost py-2.5 px-3.5 border ${
-                          torchOn ? 'border-amber text-amber bg-amber/10' : 'border-white/15'
+                        aria-label={torchOn ? 'Turn off flashlight' : 'Turn on flashlight'}
+                        className={`btn-secondary py-2.5 px-3.5 ${
+                          torchOn ? 'border-gold text-gold-ink bg-gold/15' : ''
                         }`}
                         title="Toggle flash"
                       >
@@ -789,11 +791,11 @@ export default function AdminQRScanner() {
 
             {/* Manual Fallback */}
             <div className="card">
-              <h2 className="text-white font-semibold text-base mb-1.5 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-orange" />
+              <h2 className="text-forest font-semibold text-base mb-1.5 flex items-center gap-2">
+                <Shield className="w-4 h-4 text-forest" />
                 Manual Credential / Team Code Check
               </h2>
-              <p className="text-gray-cool text-xs mb-4">
+              <p className="text-charcoal-muted text-xs mb-4">
                 Enter a QR credential ID, raw QR JSON payload, or Team Code (e.g. UBA-XXXXXX).
               </p>
               <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row gap-3">
@@ -822,8 +824,8 @@ export default function AdminQRScanner() {
                 <Tilt3DCard
                   key={result.credentialId || result.message}
                   maxTilt={4}
-                  glowColor={result.valid ? 'rgba(34, 197, 94, 0.25)' : 'rgba(239, 68, 68, 0.2)'}
-                  className="rounded-xl"
+                  glowColor={result.valid ? 'rgba(31, 107, 67, 0.2)' : 'rgba(166, 75, 53, 0.2)'}
+                  className="rounded-2xl"
                 >
                   <motion.div
                     initial={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -831,37 +833,37 @@ export default function AdminQRScanner() {
                     exit={{ opacity: 0, scale: 0.96 }}
                     className={`card border-2 ${
                       result.valid
-                        ? 'border-emerald/60 bg-emerald/5'
+                        ? 'border-success/60 bg-cream-surface'
                         : result.statusType === 'revoked'
-                        ? 'border-amber/60 bg-amber/5'
-                        : 'border-red-500/60 bg-red-500/5'
+                        ? 'border-gold/70 bg-cream-surface'
+                        : 'border-terracotta/70 bg-cream-surface'
                     }`}
                   >
                   <div
                     className={`flex items-center gap-3 p-4 rounded-xl mb-5 ${
                       result.valid
-                        ? 'bg-emerald/20'
+                        ? 'bg-success/10 border border-success/25'
                         : result.statusType === 'revoked'
-                        ? 'bg-amber/20'
-                        : 'bg-red-500/20'
+                        ? 'bg-gold/15 border border-gold/35'
+                        : 'bg-terracotta/10 border border-terracotta/30'
                     }`}
                   >
                     {result.valid ? (
-                      <CheckCircle className="w-7 h-7 text-emerald flex-shrink-0" />
+                      <CheckCircle className="w-7 h-7 text-success flex-shrink-0" />
                     ) : result.statusType === 'revoked' ? (
-                      <AlertCircle className="w-7 h-7 text-amber flex-shrink-0" />
+                      <AlertCircle className="w-7 h-7 text-gold-ink flex-shrink-0" />
                     ) : (
-                      <XCircle className="w-7 h-7 text-red-400 flex-shrink-0" />
+                      <XCircle className="w-7 h-7 text-terracotta flex-shrink-0" />
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <div
                           className={`font-display font-bold text-xl tracking-wide uppercase ${
                             result.valid
-                              ? 'text-emerald'
+                              ? 'text-success'
                               : result.statusType === 'revoked'
-                              ? 'text-amber'
-                              : 'text-red-400'
+                              ? 'text-gold-ink'
+                              : 'text-terracotta-dark'
                           }`}
                         >
                           {result.valid
@@ -874,17 +876,17 @@ export default function AdminQRScanner() {
                           <span
                             className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
                               result.alreadyCheckedIn
-                                ? 'bg-amber/15 text-amber border-amber/35'
-                                : 'bg-emerald/20 text-emerald border-emerald/40'
+                                ? 'bg-gold/15 text-gold-ink border-gold/40'
+                                : 'bg-success/15 text-success border-success/35'
                             }`}
                           >
                             {result.alreadyCheckedIn ? 'Already Checked In' : 'Check-In Recorded'}
                           </span>
                         )}
                       </div>
-                      <div className="text-white/85 text-xs mt-0.5">{result.message}</div>
+                      <div className="text-charcoal text-xs mt-0.5">{result.message}</div>
                       {result.valid && result.checkedInAt && (
-                        <div className="text-[11px] text-white/65 mt-1">
+                        <div className="text-[11px] text-charcoal-muted mt-1">
                           Arrived: {formatDateTime(result.checkedInAt)}
                         </div>
                       )}
@@ -894,31 +896,31 @@ export default function AdminQRScanner() {
                   {result.team && (
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-2.5 text-sm">
-                        <div className="p-3 bg-navy/80 border border-white/10 rounded-xl">
-                          <div className="text-[10px] text-gray-cool uppercase">Team Name</div>
-                          <div className="text-white font-semibold truncate">{result.team.name}</div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Team Name</div>
+                          <div className="text-charcoal font-semibold truncate">{result.team.name}</div>
                         </div>
-                        <div className="p-3 bg-navy/80 border border-white/10 rounded-xl">
-                          <div className="text-[10px] text-gray-cool uppercase">Sport</div>
-                          <div className="text-orange font-semibold truncate">
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Sport</div>
+                          <div className="text-forest font-semibold truncate">
                             {getSportName(result.team.sportId, sports)}
                           </div>
                         </div>
-                        <div className="p-3 bg-navy/80 border border-white/10 rounded-xl">
-                          <div className="text-[10px] text-gray-cool uppercase">Team Code</div>
-                          <div className="text-amber font-mono font-bold">{result.team.code}</div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Team Code</div>
+                          <div className="text-gold-ink font-mono font-bold">{result.team.code}</div>
                         </div>
-                        <div className="p-3 bg-navy/80 border border-white/10 rounded-xl">
-                          <div className="text-[10px] text-gray-cool uppercase">Completion</div>
-                          <div className="text-white font-semibold capitalize">
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Completion</div>
+                          <div className="text-charcoal font-semibold capitalize">
                             {result.team.status} ({result.team.memberCount}/{result.team.capacity})
                           </div>
                         </div>
                       </div>
 
                       {result.valid && (
-                        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-navy/70 border border-white/10 text-xs">
-                          <span className="text-gray-cool">
+                        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream border border-stone text-xs">
+                          <span className="text-charcoal-muted">
                             {result.team.checkedIn
                               ? 'Counted in Teams Came turnout'
                               : 'Not counted in Teams Came yet'}
@@ -927,7 +929,7 @@ export default function AdminQRScanner() {
                             type="button"
                             disabled={busyTeamId === result.team.id}
                             onClick={() => handleToggleCheckIn(result.team!, !result.team?.checkedIn)}
-                            className="text-xs font-semibold text-amber hover:text-orange transition-colors disabled:opacity-50"
+                            className="text-xs font-semibold text-forest hover:text-gold-ink transition-colors disabled:opacity-50"
                           >
                             {busyTeamId === result.team.id
                               ? 'Updating...'
@@ -941,8 +943,8 @@ export default function AdminQRScanner() {
                       {result.valid && result.members && result.members.length > 0 && (
                         <div>
                           <div className="flex items-center gap-2 mb-2.5">
-                            <Users className="w-4 h-4 text-orange" />
-                            <span className="text-white font-semibold text-xs uppercase tracking-wider">
+                            <Users className="w-4 h-4 text-forest" />
+                            <span className="text-forest font-semibold text-xs uppercase tracking-wider">
                               Verified Roster ({result.members.length})
                             </span>
                           </div>
@@ -950,19 +952,19 @@ export default function AdminQRScanner() {
                             {result.members.map((m, i) => (
                               <div
                                 key={m.uid}
-                                className="flex items-center gap-3 p-2.5 bg-navy/75 border border-white/10 rounded-xl"
+                                className="flex items-center gap-3 p-2.5 bg-cream border border-stone rounded-xl"
                               >
-                                <div className="w-7 h-7 bg-orange/20 rounded-full flex items-center justify-center text-xs font-bold text-orange flex-shrink-0">
+                                <div className="w-7 h-7 bg-forest/10 rounded-full flex items-center justify-center text-xs font-bold text-forest flex-shrink-0">
                                   {i + 1}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <div className="text-white text-xs font-semibold flex items-center gap-1.5">
+                                  <div className="text-charcoal text-xs font-semibold flex items-center gap-1.5">
                                     <span className="truncate">{m.name}</span>
                                     {m.uid === result.team?.leaderId && (
-                                      <Crown className="w-3.5 h-3.5 text-amber flex-shrink-0" />
+                                      <Crown className="w-3.5 h-3.5 text-gold-ink flex-shrink-0" />
                                     )}
                                   </div>
-                                  <div className="text-gray-cool text-[11px] truncate">
+                                  <div className="text-charcoal-muted text-[11px] truncate">
                                     {formatStudentAcademic(m)} · {m.rollNumber} · {m.mobile}
                                   </div>
                                 </div>
@@ -977,20 +979,18 @@ export default function AdminQRScanner() {
                   <button
                     type="button"
                     onClick={startCamera}
-                    className={`btn-primary w-full mt-5 py-2.5 text-sm ${
-                      result.valid ? 'bg-emerald hover:bg-emerald/90' : ''
-                    }`}
+                    className="btn-primary w-full mt-5 py-2.5 text-sm"
                   >
                     <Camera className="w-4 h-4" /> {result.valid ? 'Scan Next Team' : 'Scan Again'}
                   </button>
                   </motion.div>
                 </Tilt3DCard>
               ) : (
-                <Tilt3DCard maxTilt={4} className="rounded-xl">
+                <Tilt3DCard maxTilt={4} className="rounded-2xl">
                   <div className="card text-center py-12">
-                    <QrCode className="w-12 h-12 text-gray-cool/40 mx-auto mb-3" />
-                    <div className="text-white font-semibold">Awaiting Scan</div>
-                    <p className="text-gray-cool text-xs mt-1 max-w-xs mx-auto">
+                    <QrCode className="w-12 h-12 text-charcoal-muted/45 mx-auto mb-3" />
+                    <div className="text-forest font-semibold">Awaiting Scan</div>
+                    <p className="text-charcoal-muted text-xs mt-1 max-w-xs mx-auto">
                       Verified team details and member rosters will appear here instantly after scanning.
                     </p>
                   </div>
@@ -1001,23 +1001,23 @@ export default function AdminQRScanner() {
             {/* Team Arrival Breakdown List */}
             <div className="card space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-white font-semibold text-sm flex items-center gap-2">
-                  <UserCheck className="w-4 h-4 text-emerald" />
+                <h3 className="text-forest font-semibold text-sm flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-success" />
                   Team Arrival List ({attendance.cameCount}/{attendance.totalTeams})
                 </h3>
-                <span className="text-[11px] text-gray-cool">
+                <span className="text-[11px] text-charcoal-muted">
                   {attendance.arrivalPct}% checked in
                 </span>
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-navy border border-white/10">
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-cream border border-stone">
                 <button
                   type="button"
                   onClick={() => setArrivalTab('came')}
                   className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
                     arrivalTab === 'came'
-                      ? 'bg-emerald/20 text-emerald border border-emerald/35'
-                      : 'text-gray-cool hover:text-white'
+                      ? 'bg-success/15 text-success border border-success/35'
+                      : 'text-charcoal-muted hover:text-charcoal'
                   }`}
                 >
                   Came ({attendance.cameCount})
@@ -1027,8 +1027,8 @@ export default function AdminQRScanner() {
                   onClick={() => setArrivalTab('waiting')}
                   className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
                     arrivalTab === 'waiting'
-                      ? 'bg-amber/20 text-amber border border-amber/35'
-                      : 'text-gray-cool hover:text-white'
+                      ? 'bg-gold/15 text-gold-ink border border-gold/40'
+                      : 'text-charcoal-muted hover:text-charcoal'
                   }`}
                 >
                   Waiting ({attendance.waitingCount})
@@ -1038,8 +1038,8 @@ export default function AdminQRScanner() {
                   onClick={() => setArrivalTab('all')}
                   className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
                     arrivalTab === 'all'
-                      ? 'bg-orange/20 text-orange border border-orange/35'
-                      : 'text-gray-cool hover:text-white'
+                      ? 'bg-forest/15 text-forest border border-forest/35'
+                      : 'text-charcoal-muted hover:text-charcoal'
                   }`}
                 >
                   All ({attendance.totalTeams})
@@ -1047,7 +1047,7 @@ export default function AdminQRScanner() {
               </div>
 
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-gray-cool absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-charcoal-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   value={teamSearch}
                   onChange={(e) => setTeamSearch(e.target.value)}
@@ -1057,12 +1057,12 @@ export default function AdminQRScanner() {
               </div>
 
               {loadingTeams ? (
-                <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-cool">
-                  <Loader2 className="w-4 h-4 animate-spin text-orange" />
+                <div className="py-6 flex items-center justify-center gap-2 text-xs text-charcoal-muted">
+                  <Loader2 className="w-4 h-4 animate-spin text-forest" />
                   Loading live teams...
                 </div>
               ) : filteredArrivalList.length === 0 ? (
-                <div className="text-xs text-gray-cool/70 py-5 text-center">
+                <div className="text-xs text-charcoal-muted py-5 text-center">
                   {arrivalTab === 'came'
                     ? 'No teams have checked in yet.'
                     : arrivalTab === 'waiting'
@@ -1074,22 +1074,22 @@ export default function AdminQRScanner() {
                   {filteredArrivalList.map((team) => (
                     <div
                       key={team.id}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-navy/75 border border-white/10 text-xs"
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cream border border-stone text-xs"
                     >
                       <div className="min-w-0 flex-1">
-                        <div className="text-white font-medium truncate flex items-center gap-1.5">
+                        <div className="text-charcoal font-medium truncate flex items-center gap-1.5">
                           <span className="truncate">{team.name}</span>
                           {team.checkedIn ? (
                             <span className="badge badge-green text-[10px]">Came</span>
                           ) : team.status === 'full' ? (
-                            <span className="badge badge-amber text-[10px]">QR Ready</span>
+                            <span className="badge badge-gold text-[10px]">QR Ready</span>
                           ) : (
-                            <span className="badge badge-gray text-[10px]">
+                            <span className="badge badge-stone text-[10px]">
                               {team.memberCount}/{team.capacity}
                             </span>
                           )}
                         </div>
-                        <div className="text-gray-cool text-[11px] truncate">
+                        <div className="text-charcoal-muted text-[11px] truncate">
                           {getSportName(team.sportId, sports)} · {team.code}
                           {team.checkedIn && team.checkedInAt
                             ? ` · ${formatDateTime(team.checkedInAt)}`
@@ -1102,7 +1102,7 @@ export default function AdminQRScanner() {
                           type="button"
                           disabled={busyTeamId === team.id}
                           onClick={() => handleToggleCheckIn(team, false)}
-                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-white/15 text-gray-cool hover:text-white hover:border-white/30 disabled:opacity-50 flex-shrink-0"
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-stone-dark/70 text-charcoal-muted hover:text-charcoal hover:bg-stone/35 disabled:opacity-50 flex-shrink-0"
                         >
                           Undo
                         </button>
@@ -1111,12 +1111,12 @@ export default function AdminQRScanner() {
                           type="button"
                           disabled={busyTeamId === team.id}
                           onClick={() => handleToggleCheckIn(team, true)}
-                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald/15 border border-emerald/35 text-emerald hover:bg-emerald/25 disabled:opacity-50 flex-shrink-0"
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-success/10 border border-success/35 text-success hover:bg-success/20 disabled:opacity-50 flex-shrink-0"
                         >
                           Check In
                         </button>
                       ) : (
-                        <span className="text-[10px] text-gray-cool/70 flex-shrink-0">Incomplete</span>
+                        <span className="text-[10px] text-charcoal-muted flex-shrink-0">Incomplete</span>
                       )}
                     </div>
                   ))}
@@ -1127,13 +1127,13 @@ export default function AdminQRScanner() {
             {/* Session Scan History */}
             <div className="card">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-white font-semibold text-sm flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber" /> Recent Verifications
+                <h3 className="text-forest font-semibold text-sm flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-gold-ink" /> Recent Verifications
                 </h3>
-                <span className="text-xs text-gray-cool">{history.length} scans</span>
+                <span className="text-xs text-charcoal-muted">{history.length} scans</span>
               </div>
               {history.length === 0 ? (
-                <div className="text-xs text-gray-cool/70 py-4 text-center">
+                <div className="text-xs text-charcoal-muted py-4 text-center">
                   No scans recorded in this session yet
                 </div>
               ) : (
@@ -1141,16 +1141,16 @@ export default function AdminQRScanner() {
                   {history.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-navy/70 border border-white/10 text-xs"
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cream border border-stone text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="text-white font-medium truncate">
+                        <div className="text-charcoal font-medium truncate">
                           {item.teamName}
                           {item.valid && item.alreadyCheckedIn ? (
-                            <span className="ml-1.5 text-[10px] text-amber">(repeat)</span>
+                            <span className="ml-1.5 text-[10px] text-gold-ink">(repeat)</span>
                           ) : null}
                         </div>
-                        <div className="text-gray-cool text-[11px] truncate">
+                        <div className="text-charcoal-muted text-[11px] truncate">
                           {item.teamCode} · {formatDateTime(item.scannedAt)}
                         </div>
                       </div>
@@ -1159,8 +1159,8 @@ export default function AdminQRScanner() {
                           item.valid
                             ? 'badge-green'
                             : item.statusType === 'revoked'
-                            ? 'badge-amber'
-                            : 'badge-red'
+                            ? 'badge-gold'
+                            : 'badge-terracotta'
                         }`}
                       >
                         {item.statusType}

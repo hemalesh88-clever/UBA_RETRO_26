@@ -1,4 +1,5 @@
-import { auth, db } from '../lib/firebase';
+import { auth, db, functions } from '../lib/firebase';
+import { httpsCallable } from 'firebase/functions';
 import {
   collection,
   doc,
@@ -31,6 +32,11 @@ import {
   type AdminUserRecord,
   type AuditLogRecord,
 } from '../store/appStore';
+import {
+  EXCLUDED_LEGACY_SPORT_IDS,
+  OFFICIAL_ACTIVE_SPORT_IDS,
+  OFFICIAL_SPORTS,
+} from '../data/officialSports';
 import {
   formatStudentAcademic,
   nanoid,
@@ -97,6 +103,19 @@ function invalidateTeamReadCaches() {
   teamsBySportCache.clear();
 }
 
+async function callServerFn<TReq, TRes>(name: string, payload: TReq): Promise<TRes> {
+  try {
+    const callable = httpsCallable<TReq, TRes>(functions, name);
+    const res = await callable(payload);
+    return res.data;
+  } catch (err: unknown) {
+    if (err && typeof err === 'object' && 'message' in err && typeof err.message === 'string') {
+      throw new Error(err.message.replace(/^Firebase:\s*/i, '').trim() || 'Server operation failed.');
+    }
+    throw new Error('Server operation failed.');
+  }
+}
+
 // ─── Unique Student Registry Helpers ─────────────────────────────────────────
 
 function lockId(type: 'mobile' | 'roll' | 'email', raw: string): string {
@@ -133,13 +152,16 @@ export async function createStudentProfileAtomically(
   const rollLockRef = doc(db, 'studentUniqueLocks', lockId('roll', rollNumber));
   const emailLockRef = doc(db, 'studentUniqueLocks', lockId('email', email));
   const studentRef = doc(db, 'students', uid);
+  const sportRef = doc(db, 'sports', data.selectedSport);
+  const hasSeededSports = !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty;
 
   await runTxWithRetry(async (tx) => {
-    const [existingStudent, mSnap, rSnap, eSnap] = await Promise.all([
+    const [existingStudent, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
       tx.get(studentRef),
       tx.get(mobileLockRef),
       tx.get(rollLockRef),
       tx.get(emailLockRef),
+      tx.get(sportRef),
     ]);
 
     if (existingStudent.exists()) {
@@ -153,6 +175,14 @@ export async function createStudentProfileAtomically(
     }
     if (eSnap.exists()) {
       throw new Error('This email address is already registered.');
+    }
+
+    if (sportSnap.exists()) {
+      if (sportSnap.data().active === false) {
+        throw new Error(`"${sportSnap.data().name || data.selectedSport}" is currently inactive or unavailable.`);
+      }
+    } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(data.selectedSport)) {
+      throw new Error('Selected sport does not exist or is currently unavailable.');
     }
 
     tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
@@ -278,10 +308,9 @@ export async function getAllStudents(
 export async function adminUpdateStudent(
   uid: string,
   updates: Partial<StudentProfile>,
-  actorId: string
+  _actorId: string
 ): Promise<void> {
-  await updateDoc(doc(db, 'students', uid), updates as Record<string, unknown>);
-  await logAudit(actorId, 'UPDATE_STUDENT', `students/${uid}`, `Updated student record (${Object.keys(updates).join(', ')})`);
+  await callServerFn('adminUpdateStudentServer', { uid, updates });
 }
 
 // ─── Sports ──────────────────────────────────────────────────────────────────
@@ -343,297 +372,87 @@ export async function deleteSport(id: string, actorId?: string): Promise<void> {
   }
 }
 
-export async function initializeDefaultSports(): Promise<{ added: number; updated: number }> {
+export async function initializeDefaultSports(
+  actorId?: string
+): Promise<{ added: number; updated: number; deactivated: number }> {
   const existing = await getDocs(collection(db, 'sports'));
   const existingMap = new Map(existing.docs.map((d) => [d.id, d.data()]));
-
-  const defaults: SportData[] = [
-    {
-      id: 'cricket',
-      name: 'Cricket',
-      description: '11-a-side campus knockout championship with full match rules.',
-      imageUrl: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=1200&q=80',
-      teamCapacity: 11,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Team whites / jersey and personal protective kit recommended',
-      active: true,
-      displayOrder: 1,
-    },
-    {
-      id: 'football',
-      name: 'Football',
-      description: 'High-intensity turf battle requiring stamina, tactics, and squad synergy.',
-      imageUrl: 'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=1200&q=80',
-      teamCapacity: 11,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Football studs / turf boots and shin guards',
-      active: true,
-      displayOrder: 2,
-    },
-    {
-      id: 'hockey',
-      name: 'Field Hockey',
-      description: 'Speed, stick skills, and disciplined field positioning.',
-      imageUrl: '/sports/hockey.jpg',
-      teamCapacity: 11,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Hockey stick, shin pads, mouthguard',
-      active: true,
-      displayOrder: 3,
-    },
-    {
-      id: 'volleyball',
-      name: 'Volleyball',
-      description: 'Six-player rotation showdown — precision sets and explosive spikes.',
-      imageUrl: 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=1200&q=80',
-      teamCapacity: 6,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Non-marking court shoes',
-      active: true,
-      displayOrder: 4,
-    },
-    {
-      id: 'basketball',
-      name: 'Basketball',
-      description: 'Full-court 5v5 fast-break action under the floodlights.',
-      imageUrl: '/sports/basketball.jpg',
-      teamCapacity: 5,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Basketball court shoes',
-      active: true,
-      displayOrder: 5,
-    },
-    {
-      id: 'handball',
-      name: 'Handball',
-      description: 'Fast-paced 7-a-side court attack, quick passes, and goalkeeping.',
-      imageUrl: '/sports/handball.jpg',
-      teamCapacity: 7,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Non-marking court shoes',
-      active: true,
-      displayOrder: 6,
-    },
-    {
-      id: 'throwball',
-      name: 'Throwball',
-      description: 'Seven-player net court precision, reflexes, and coordination.',
-      imageUrl: '/sports/throwball.jpg',
-      teamCapacity: 7,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Court shoes and sports jersey',
-      active: true,
-      displayOrder: 7,
-    },
-    {
-      id: 'athletics',
-      name: 'Athletics',
-      description: 'Solo track & field championship — Sprints, Jumps, and Throws.',
-      imageUrl: 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1200&q=80',
-      teamCapacity: 1,
-      participationModel: 'individual',
-      category: 'outdoor',
-      customFields: [
-        {
-          id: 'athleticsDiscipline',
-          label: 'Athletics Discipline',
-          type: 'select',
-          required: true,
-          options: ['Sprints', 'Jumps', 'Throws', 'Distance'],
-        },
-        {
-          id: 'shoeSize',
-          label: 'Shoe Size (UK/India)',
-          type: 'select',
-          required: true,
-          options: ['UK 5', 'UK 6', 'UK 7', 'UK 8', 'UK 9', 'UK 10', 'UK 11', 'UK 12'],
-        },
-      ],
-      equipmentRequirements: 'Running shoes / track spikes required',
-      active: true,
-      displayOrder: 8,
-    },
-    {
-      id: 'tennis',
-      name: 'Tennis',
-      description: 'Baseline power and net precision on the hard court.',
-      imageUrl: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=1200&q=80',
-      teamCapacity: 2,
-      participationModel: 'team',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Tennis racquet and court shoes',
-      active: true,
-      displayOrder: 9,
-    },
-    {
-      id: 'swimming',
-      name: 'Swimming',
-      description: 'Individual lane sprints and stroke competition.',
-      imageUrl: '/sports/swimming.jpg',
-      teamCapacity: 1,
-      participationModel: 'individual',
-      category: 'outdoor',
-      customFields: [],
-      equipmentRequirements: 'Swimwear, cap, and goggles required',
-      active: true,
-      displayOrder: 10,
-    },
-    {
-      id: 'skating',
-      name: 'Skating',
-      description: 'Solo speed, balance, and sharp turns on the rink.',
-      imageUrl: '/sports/skating.jpg',
-      teamCapacity: 1,
-      participationModel: 'individual',
-      category: 'outdoor',
-      customFields: [
-        {
-          id: 'skateSize',
-          label: 'Skate Size (UK/EU)',
-          type: 'text',
-          required: true,
-          placeholder: 'e.g. UK 8 / EU 42',
-        },
-      ],
-      equipmentRequirements: 'Helmet and safety pads mandatory',
-      active: true,
-      displayOrder: 11,
-    },
-    {
-      id: 'chess',
-      name: 'Chess',
-      description: 'Pure tactical brilliance — openings, endgames, and clock mastery.',
-      imageUrl: 'https://images.unsplash.com/photo-1529699211952-734e80c4d42b?w=1200&q=80',
-      teamCapacity: 2,
-      participationModel: 'team',
-      category: 'indoor',
-      customFields: [],
-      equipmentRequirements: 'Standard tournament boards provided',
-      active: true,
-      displayOrder: 12,
-    },
-    {
-      id: 'carrom',
-      name: 'Carrom',
-      description: 'Tactical board precision and clean pocketing under pressure.',
-      imageUrl: '/sports/carrom.jpg',
-      teamCapacity: 4,
-      participationModel: 'team',
-      category: 'indoor',
-      customFields: [],
-      equipmentRequirements: 'Strikers provided at venue',
-      active: true,
-      displayOrder: 13,
-    },
-    {
-      id: 'badminton',
-      name: 'Badminton',
-      description: 'Sharp reflexes and razor-thin net drops across singles and doubles play.',
-      imageUrl: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=1200&q=80',
-      teamCapacity: 2,
-      participationModel: 'team',
-      category: 'indoor',
-      customFields: [],
-      equipmentRequirements: 'Personal racquet & non-marking indoor shoes',
-      active: true,
-      displayOrder: 14,
-    },
-    {
-      id: 'table-tennis',
-      name: 'Table Tennis',
-      description: 'Spin, speed, and microsecond reactions at the championship table.',
-      imageUrl: 'https://images.unsplash.com/photo-1534158914592-062992fbe900?w=1200&q=80',
-      teamCapacity: 2,
-      participationModel: 'team',
-      category: 'indoor',
-      customFields: [],
-      equipmentRequirements: 'Personal paddle optional',
-      active: true,
-      displayOrder: 15,
-    },
-    {
-      id: 'yoga',
-      name: 'Yoga',
-      description: 'Individual asana mastery, flexibility, balance, and breath discipline.',
-      imageUrl: '/sports/yoga.jpg',
-      teamCapacity: 1,
-      participationModel: 'individual',
-      category: 'indoor',
-      customFields: [],
-      equipmentRequirements: 'Yoga mat recommended',
-      active: true,
-      displayOrder: 16,
-    },
-    {
-      id: 'boxing',
-      name: 'Boxing',
-      description: 'Discipline, footwork, and ring craft across weight categories.',
-      imageUrl: '/sports/boxing.jpg',
-      teamCapacity: 2,
-      participationModel: 'team',
-      category: 'indoor',
-      customFields: [
-        {
-          id: 'gloveSize',
-          label: 'Glove Size (oz)',
-          type: 'select',
-          required: true,
-          options: ['10 oz', '12 oz', '14 oz', '16 oz'],
-        },
-      ],
-      equipmentRequirements: 'Hand wraps and mouthguard mandatory',
-      active: true,
-      displayOrder: 17,
-    },
-  ];
+  const officialNamesLower = new Set(OFFICIAL_SPORTS.map((s) => s.name.trim().toLowerCase()));
+  const legacyExcludedSet = new Set<string>(EXCLUDED_LEGACY_SPORT_IDS);
 
   const batch = writeBatch(db);
   let added = 0;
   let updated = 0;
-  defaults.forEach(({ id, ...sport }) => {
+  let deactivated = 0;
+
+  // 1. Upsert all 14 official active sports (7 Outdoor Sports + 7 Indoor Sports) using stable IDs
+  OFFICIAL_SPORTS.forEach(({ id, ...sport }) => {
     const existingDoc = existingMap.get(id);
     const ref = doc(db, 'sports', id);
     if (!existingDoc) {
-      batch.set(ref, sport);
+      batch.set(ref, { ...sport, id });
       added += 1;
-    } else if (
-      ((id === 'athletics' || id === 'skating') &&
-        (existingDoc.teamCapacity !== 1 || existingDoc.participationModel !== 'individual')) ||
-      (id === 'hockey' && existingDoc.name !== 'Field Hockey') ||
-      existingDoc.displayOrder !== sport.displayOrder ||
-      existingDoc.category !== sport.category
-    ) {
-      batch.update(ref, {
-        name: sport.name,
-        description: sport.description,
-        teamCapacity: sport.teamCapacity,
-        participationModel: sport.participationModel,
-        category: sport.category,
-        displayOrder: sport.displayOrder,
-      });
-      updated += 1;
+    } else {
+      const existingImg = typeof existingDoc.imageUrl === 'string' ? existingDoc.imageUrl.trim() : '';
+      const resolvedImageUrl =
+        !existingImg || existingImg.includes('images.unsplash.com')
+          ? sport.imageUrl
+          : existingImg;
+
+      const needsSync =
+        existingDoc.name !== sport.name ||
+        existingDoc.category !== sport.category ||
+        existingDoc.displayOrder !== sport.displayOrder ||
+        existingDoc.active !== true ||
+        existingDoc.teamCapacity !== sport.teamCapacity ||
+        existingDoc.participationModel !== sport.participationModel ||
+        existingImg !== resolvedImageUrl;
+
+      if (needsSync) {
+        batch.update(ref, {
+          id,
+          name: sport.name,
+          description: existingDoc.description || sport.description,
+          imageUrl: resolvedImageUrl,
+          teamCapacity: sport.teamCapacity,
+          participationModel: sport.participationModel,
+          category: sport.category,
+          equipmentRequirements: existingDoc.equipmentRequirements ?? sport.equipmentRequirements ?? '',
+          active: true,
+          displayOrder: sport.displayOrder,
+        });
+        updated += 1;
+      }
     }
   });
-  if (added > 0 || updated > 0) {
+
+  // 2. Preserve legacy/excluded (e.g. Athletics) & duplicate docs cleanly by setting active: false instead of deleting
+  existing.docs.forEach((docSnap) => {
+    if (OFFICIAL_ACTIVE_SPORT_IDS.has(docSnap.id)) return;
+    const data = docSnap.data();
+    const docNameLower = String(data.name || '').trim().toLowerCase();
+    const isLegacyExcluded = legacyExcludedSet.has(docSnap.id) || docNameLower === 'athletics';
+    const isDuplicateOfficialName = officialNamesLower.has(docNameLower);
+
+    if ((isLegacyExcluded || isDuplicateOfficialName) && data.active !== false) {
+      batch.update(docSnap.ref, { active: false });
+      deactivated += 1;
+    }
+  });
+
+  if (added > 0 || updated > 0 || deactivated > 0) {
     await batch.commit();
     invalidatePublicConfigCache();
+    if (actorId) {
+      await logAudit(
+        actorId,
+        'SYNC_OFFICIAL_SPORTS',
+        'sports',
+        `Synced 14 official sports (${added} added, ${updated} updated, ${deactivated} deactivated)`
+      );
+    }
   }
-  return { added, updated };
+  return { added, updated, deactivated };
 }
 
 export async function changeStudentSport(
@@ -641,6 +460,7 @@ export async function changeStudentSport(
   newSportId: string,
   extraFields: Record<string, string> = {}
 ): Promise<void> {
+  const hasSeededSports = !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty;
   await runTransaction(db, async (tx) => {
     const studentRef = doc(db, 'students', uid);
     const sportRef = doc(db, 'sports', newSportId);
@@ -655,8 +475,12 @@ export async function changeStudentSport(
       );
     }
 
-    if (sportSnap.exists() && sportSnap.data().active === false) {
-      throw new Error(`"${sportSnap.data().name || newSportId}" is currently unavailable.`);
+    if (sportSnap.exists()) {
+      if (sportSnap.data().active === false) {
+        throw new Error(`"${sportSnap.data().name || newSportId}" is currently unavailable.`);
+      }
+    } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(newSportId)) {
+      throw new Error('Selected sport does not exist or is unavailable.');
     }
 
     tx.update(studentRef, {
@@ -1063,136 +887,14 @@ export async function cancelTeamRequest(reqId: string, studentId: string): Promi
 
 export async function respondToTeamRequest(
   reqId: string,
-  leaderId: string,
+  _leaderId: string,
   decision: 'approved' | 'rejected'
 ): Promise<{ success: boolean; message: string }> {
   try {
-    const res = await runTxWithRetry(async (tx) => {
-      const reqRef = doc(db, 'teamRequests', reqId);
-      const reqSnap = await tx.get(reqRef);
-      if (!reqSnap.exists()) return { success: false, message: 'Request no longer exists.' };
-
-      const req = reqSnap.data();
-      if (req.status !== 'pending') {
-        return { success: false, message: `This request was already ${req.status}.` };
-      }
-
-      const teamRef = doc(db, 'teams', req.teamId);
-      const studentRef = doc(db, 'students', req.studentId);
-      const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
-
-      if (!teamSnap.exists()) return { success: false, message: 'Team does not exist.' };
-      const team = teamSnap.data();
-      if (team.leaderId !== leaderId) {
-        return { success: false, message: 'Only the team leader can respond to this request.' };
-      }
-
-      if (decision === 'rejected') {
-        tx.update(reqRef, {
-          status: 'rejected',
-          resolvedBy: leaderId,
-          resolvedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        return {
-          success: true,
-          message:
-            req.type === 'join'
-              ? `Declined join request from ${req.studentName}.`
-              : `Declined leave request from ${req.studentName}.`,
-        };
-      }
-
-      if (!studentSnap.exists()) {
-        return { success: false, message: 'Student profile not found.' };
-      }
-      const student = studentSnap.data();
-
-      if (req.type === 'join') {
-        if (team.status !== 'incomplete' || team.memberCount >= team.capacity) {
-          return { success: false, message: 'Team is full or closed and cannot add another member.' };
-        }
-        if (student.status !== 'active') {
-          return { success: false, message: 'Student account is not active.' };
-        }
-        if (student.teamId) {
-          return {
-            success: false,
-            message: `${req.studentName} has already joined another team.`,
-          };
-        }
-        if (student.selectedSport !== team.sportId) {
-          return {
-            success: false,
-            message: `${req.studentName} switched their sport and no longer matches this team.`,
-          };
-        }
-        if ((team.memberIds || []).includes(req.studentId)) {
-          return { success: false, message: 'Student is already on the team roster.' };
-        }
-
-        const newMembers = [...(team.memberIds || []), req.studentId];
-        const newCount = newMembers.length;
-        const newStatus = newCount >= team.capacity ? 'full' : 'incomplete';
-        let qrCredId: string | null = team.qrCredentialId || null;
-
-        if (newStatus === 'full') {
-          const qrRef = doc(collection(db, 'qrCredentials'));
-          qrCredId = qrRef.id;
-          tx.set(qrRef, {
-            teamId: teamRef.id,
-            token: nanoid(32),
-            status: 'active',
-            createdAt: serverTimestamp(),
-            revokedAt: null,
-          });
-        }
-
-        tx.update(teamRef, {
-          memberIds: newMembers,
-          memberCount: newCount,
-          status: newStatus,
-          qrCredentialId: qrCredId,
-          updatedAt: serverTimestamp(),
-        });
-        tx.update(studentRef, { teamId: teamRef.id, teamRole: 'member' });
-        tx.update(reqRef, {
-          status: 'approved',
-          resolvedBy: leaderId,
-          resolvedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-
-        return {
-          success: true,
-          message:
-            newStatus === 'full'
-              ? `Accepted ${req.studentName}! Your team is now full and QR Pass is unlocked.`
-              : `Accepted ${req.studentName} into the team!`,
-        };
-      }
-
-      // req.type === 'leave'
-      if (req.studentId === team.leaderId) {
-        return { success: false, message: 'Leader cannot approve a leave request for themselves.' };
-      }
-      if (!(team.memberIds || []).includes(req.studentId) || student.teamId !== req.teamId) {
-        return { success: false, message: 'Student is no longer on this team roster.' };
-      }
-
-      applyMemberRemovalInTx(tx, teamRef, team, studentRef, req.studentId);
-      tx.update(reqRef, {
-        status: 'approved',
-        resolvedBy: leaderId,
-        resolvedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      return {
-        success: true,
-        message: `Approved leave request for ${req.studentName}. Any active team QR has been revoked until roster is full.`,
-      };
-    });
+    const res = await callServerFn<
+      { reqId: string; decision: 'approved' | 'rejected' },
+      { success: boolean; message: string }
+    >('respondToTeamRequestServer', { reqId, decision });
     if (res.success && decision === 'approved') {
       invalidateTeamReadCaches();
     }
@@ -1254,74 +956,17 @@ export function subscribeAllTeams(
 export async function setTeamCheckInStatus(
   teamId: string,
   checkedIn: boolean,
-  actorId: string
+  _actorId: string
 ): Promise<{ checkedIn: boolean; checkedInAt: Date | null }> {
-  const res = await runTxWithRetry(async (tx) => {
-    const teamRef = doc(db, 'teams', teamId);
-    const snap = await tx.get(teamRef);
-    if (!snap.exists()) throw new Error('Team not found.');
-    const data = snap.data();
-    if (data.status === 'disbanded') {
-      throw new Error('Cannot change check-in status for a disbanded team.');
-    }
-
-    if (checkedIn) {
-      if (data.status !== 'full') {
-        throw new Error(
-          `Team "${data.name}" is ${data.status} (${data.memberCount}/${data.capacity}) and is not QR-ready yet.`
-        );
-      }
-      if (data.checkedIn === true) {
-        return {
-          checkedIn: true,
-          checkedInAt: (data.checkedInAt as Timestamp)?.toDate?.() || new Date(),
-          teamName: String(data.name || ''),
-          teamCode: String(data.code || ''),
-          changed: false,
-        };
-      }
-      tx.update(teamRef, {
-        checkedIn: true,
-        checkedInAt: serverTimestamp(),
-        checkedInBy: actorId,
-        updatedAt: serverTimestamp(),
-      });
-      return {
-        checkedIn: true,
-        checkedInAt: new Date(),
-        teamName: String(data.name || ''),
-        teamCode: String(data.code || ''),
-        changed: true,
-      };
-    }
-
-    tx.update(teamRef, {
-      checkedIn: false,
-      checkedInAt: null,
-      checkedInBy: null,
-      updatedAt: serverTimestamp(),
-    });
-    return {
-      checkedIn: false,
-      checkedInAt: null,
-      teamName: String(data.name || ''),
-      teamCode: String(data.code || ''),
-      changed: data.checkedIn === true,
-    };
-  });
-
+  const res = await callServerFn<
+    { teamId: string; checkedIn: boolean },
+    { checkedIn: boolean; checkedInAtMs: number | null }
+  >('setTeamCheckInStatusServer', { teamId, checkedIn });
   invalidateTeamReadCaches();
-
-  if (res.changed) {
-    await logAudit(
-      actorId,
-      checkedIn ? 'CHECKIN_TEAM' : 'UNDO_CHECKIN_TEAM',
-      `teams/${teamId}`,
-      `${checkedIn ? 'Marked team checked in' : 'Cleared team check-in'}: "${res.teamName}" (${res.teamCode})`
-    ).catch(() => {});
-  }
-
-  return { checkedIn: res.checkedIn, checkedInAt: res.checkedInAt };
+  return {
+    checkedIn: res.checkedIn,
+    checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+  };
 }
 
 export async function getTeamsByStatus(status?: string, forceRefresh = false): Promise<TeamData[]> {
@@ -1356,6 +1001,16 @@ export async function removeMemberFromTeam(
   actorId: string,
   isAdminActor = false
 ): Promise<void> {
+  if (isAdminActor) {
+    await callServerFn('adminManageTeamServer', {
+      action: 'remove_member',
+      teamId,
+      memberId,
+    });
+    invalidateTeamReadCaches();
+    return;
+  }
+
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
     const memberRef = doc(db, 'students', memberId);
@@ -1365,7 +1020,7 @@ export async function removeMemberFromTeam(
     const team = teamSnap.data();
     const isLeader = team.leaderId === actorId;
 
-    if (!isAdminActor && !isLeader) {
+    if (!isLeader) {
       throw new Error('Only the team leader or an administrator can remove a member.');
     }
     if (memberId === team.leaderId) {
@@ -1375,10 +1030,6 @@ export async function removeMemberFromTeam(
     applyMemberRemovalInTx(tx, teamRef, team, memberRef, memberId);
   });
   invalidateTeamReadCaches();
-
-  if (isAdminActor) {
-    await logAudit(actorId, 'REMOVE_TEAM_MEMBER', `teams/${teamId}`, `Removed student ${memberId} from team`);
-  }
 }
 
 export async function leaveTeam(studentId: string): Promise<void> {
@@ -1440,136 +1091,49 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
 export async function adminAssignStudentToTeam(
   teamId: string,
   studentId: string,
-  actorId: string
+  _actorId: string
 ): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const teamRef = doc(db, 'teams', teamId);
-    const studentRef = doc(db, 'students', studentId);
-    const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
-
-    if (!teamSnap.exists()) throw new Error('Team not found.');
-    if (!studentSnap.exists()) throw new Error('Student not found.');
-    const team = teamSnap.data();
-    const student = studentSnap.data();
-
-    if (student.teamId) throw new Error('Student is already assigned to another team.');
-    if (team.memberCount >= team.capacity) throw new Error('Team is already at maximum capacity.');
-
-    const newMembers = [...(team.memberIds || []), studentId];
-    const newCount = newMembers.length;
-    const newStatus = newCount >= team.capacity ? 'full' : 'incomplete';
-    let qrCredId: string | null = team.qrCredentialId || null;
-
-    if (newStatus === 'full' && !qrCredId) {
-      const qrRef = doc(collection(db, 'qrCredentials'));
-      qrCredId = qrRef.id;
-      tx.set(qrRef, {
-        teamId,
-        token: nanoid(32),
-        status: 'active',
-        createdAt: serverTimestamp(),
-        revokedAt: null,
-      });
-    }
-
-    tx.update(teamRef, {
-      memberIds: newMembers,
-      memberCount: newCount,
-      status: newStatus,
-      qrCredentialId: qrCredId,
-      updatedAt: serverTimestamp(),
-    });
-    tx.update(studentRef, { teamId, teamRole: 'member' });
+  await callServerFn('adminManageTeamServer', {
+    action: 'assign_member',
+    teamId,
+    studentId,
   });
   invalidateTeamReadCaches();
-
-  await logAudit(actorId, 'ADMIN_ADD_MEMBER', `teams/${teamId}`, `Assigned student ${studentId} to team`);
 }
 
 export async function adminChangeTeamLeader(
   teamId: string,
   newLeaderId: string,
-  actorId: string
+  _actorId: string
 ): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const teamRef = doc(db, 'teams', teamId);
-    const newLeaderRef = doc(db, 'students', newLeaderId);
-    const [teamSnap, newLeaderSnap] = await Promise.all([tx.get(teamRef), tx.get(newLeaderRef)]);
-
-    if (!teamSnap.exists()) throw new Error('Team not found.');
-    if (!newLeaderSnap.exists()) throw new Error('New leader profile not found.');
-
-    const team = teamSnap.data();
-    if (!(team.memberIds || []).includes(newLeaderId)) {
-      throw new Error('New leader must be a member of the team.');
-    }
-
-    const oldLeaderId = team.leaderId as string;
-    if (oldLeaderId && oldLeaderId !== newLeaderId) {
-      tx.update(doc(db, 'students', oldLeaderId), { teamRole: 'member' });
-    }
-    tx.update(newLeaderRef, { teamRole: 'leader' });
-    tx.update(teamRef, {
-      leaderId: newLeaderId,
-      leaderName: newLeaderSnap.data().name || 'Team Leader',
-      updatedAt: serverTimestamp(),
-    });
+  await callServerFn('adminManageTeamServer', {
+    action: 'change_leader',
+    teamId,
+    newLeaderId,
   });
   invalidateTeamReadCaches();
-
-  await logAudit(actorId, 'CHANGE_TEAM_LEADER', `teams/${teamId}`, `Changed team leader to ${newLeaderId}`);
 }
 
 export async function adminUpdateTeamDetails(
   teamId: string,
   updates: Partial<Pick<TeamData, 'name' | 'status'>>,
-  actorId: string
+  _actorId: string
 ): Promise<void> {
-  await runTransaction(db, async (tx) => {
-    const teamRef = doc(db, 'teams', teamId);
-    const teamSnap = await tx.get(teamRef);
-    if (!teamSnap.exists()) throw new Error('Team not found.');
-    const team = teamSnap.data();
-
-    const nextPayload: Record<string, unknown> = { updatedAt: serverTimestamp() };
-    if (updates.name !== undefined) nextPayload.name = updates.name.trim();
-
-    if (updates.status !== undefined) {
-      if (updates.status === 'disbanded') {
-        if (team.qrCredentialId) {
-          tx.update(doc(db, 'qrCredentials', team.qrCredentialId), {
-            status: 'revoked',
-            revokedAt: serverTimestamp(),
-          });
-        }
-        for (const memberId of team.memberIds || []) {
-          tx.update(doc(db, 'students', memberId), { teamId: null, teamRole: null });
-        }
-        nextPayload.memberIds = [];
-        nextPayload.memberCount = 0;
-        nextPayload.qrCredentialId = null;
-        nextPayload.status = 'disbanded';
-      } else if (updates.status === 'closed') {
-        nextPayload.status = 'closed';
-      } else if (updates.status === 'incomplete') {
-        // Reopen team cleanly based on actual capacity
-        const reopenedStatus = team.memberCount >= team.capacity ? 'full' : 'incomplete';
-        nextPayload.status = reopenedStatus;
-      } else {
-        nextPayload.status = updates.status;
-      }
-    }
-
-    tx.update(teamRef, nextPayload);
-  });
+  if (updates.name !== undefined) {
+    await callServerFn('adminManageTeamServer', {
+      action: 'rename',
+      teamId,
+      name: updates.name.trim(),
+    });
+  }
+  if (updates.status !== undefined) {
+    await callServerFn('adminManageTeamServer', {
+      action: 'set_status',
+      teamId,
+      status: updates.status,
+    });
+  }
   invalidateTeamReadCaches();
-
-  await logAudit(
-    actorId,
-    'UPDATE_TEAM',
-    `teams/${teamId}`,
-    `Updated team (${Object.keys(updates).join(', ')})`
-  );
 }
 
 // ─── QR Credentials ──────────────────────────────────────────────────────────
@@ -1586,9 +1150,85 @@ export async function getQRCredential(credId: string) {
   };
 }
 
+interface SerializedServerTeam {
+  id: string;
+  name: string;
+  code: string;
+  sportId: string;
+  leaderId: string;
+  leaderName?: string;
+  memberIds: string[];
+  memberCount: number;
+  capacity: number;
+  status: TeamData['status'];
+  qrCredentialId: string | null;
+  checkedIn?: boolean;
+  checkedInAtMs?: number | null;
+  checkedInBy?: string | null;
+  createdAtMs?: number | null;
+  updatedAtMs?: number | null;
+}
+
+interface SerializedServerStudent {
+  uid: string;
+  name: string;
+  mobile: string;
+  email: string;
+  className: string;
+  department?: string;
+  section: string;
+  rollNumber: string;
+  selectedSport: string;
+  teamId: string | null;
+  teamRole: 'leader' | 'member' | null;
+  status: 'active' | 'inactive';
+  extraFields?: Record<string, string>;
+  registrationDateMs?: number | null;
+}
+
+function deserializeServerTeam(raw: SerializedServerTeam): TeamData {
+  return {
+    id: raw.id,
+    name: raw.name,
+    code: raw.code,
+    sportId: raw.sportId,
+    leaderId: raw.leaderId,
+    leaderName: raw.leaderName,
+    memberIds: raw.memberIds || [],
+    memberCount: raw.memberCount,
+    capacity: raw.capacity,
+    status: raw.status,
+    qrCredentialId: raw.qrCredentialId,
+    checkedIn: raw.checkedIn === true,
+    checkedInAt: raw.checkedInAtMs ? new Date(raw.checkedInAtMs) : null,
+    checkedInBy: raw.checkedInBy ?? null,
+    createdAt: raw.createdAtMs ? new Date(raw.createdAtMs) : new Date(),
+    updatedAt: raw.updatedAtMs ? new Date(raw.updatedAtMs) : new Date(),
+  };
+}
+
+function deserializeServerStudent(raw: SerializedServerStudent): StudentProfile {
+  return {
+    uid: raw.uid,
+    name: raw.name,
+    mobile: raw.mobile,
+    email: raw.email,
+    className: raw.className,
+    department: raw.department,
+    section: raw.section,
+    rollNumber: raw.rollNumber,
+    selectedSport: raw.selectedSport,
+    teamId: raw.teamId,
+    teamRole: raw.teamRole,
+    status: raw.status,
+    extraFields: raw.extraFields,
+    registrationDate: raw.registrationDateMs ? new Date(raw.registrationDateMs) : new Date(),
+  };
+}
+
 export async function verifyQRToken(
   rawInput: string,
-  actorId?: string
+  _actorId?: string
 ): Promise<{
   valid: boolean;
   statusType: 'valid' | 'revoked' | 'invalid';
@@ -1600,144 +1240,35 @@ export async function verifyQRToken(
   checkedInAt?: Date | null;
   message: string;
 }> {
-  const trimmed = rawInput.trim();
-  let credId = trimmed;
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed.credId === 'string') {
-      credId = parsed.credId;
+  const res = await callServerFn<
+    { rawInput: string },
+    {
+      valid: boolean;
+      statusType: 'valid' | 'revoked' | 'invalid';
+      team?: SerializedServerTeam;
+      members?: SerializedServerStudent[];
+      credentialId?: string;
+      issuedAtMs?: number;
+      alreadyCheckedIn?: boolean;
+      checkedInAtMs?: number | null;
+      message: string;
     }
-  } catch {
-    // Allow direct credential ID or team code fallback
-  }
+  >('verifyTeamQRServer', { rawInput });
 
-  // If admin typed a team code (UBA-XXXXXX), resolve its active qrCredentialId
-  if (credId.toUpperCase().startsWith('UBA-')) {
-    const tq = query(collection(db, 'teams'), where('code', '==', credId.toUpperCase()), limit(1));
-    const tSnap = await getDocs(tq);
-    if (tSnap.empty) {
-      return {
-        valid: false,
-        statusType: 'invalid',
-        message: `No team found with code ${credId.toUpperCase()}.`,
-      };
-    }
-    const tData = tSnap.docs[0].data();
-    if (!tData.qrCredentialId) {
-      return {
-        valid: false,
-        statusType: 'invalid',
-        team: mapTeamDoc(tSnap.docs[0].id, tData),
-        message: `Team "${tData.name}" is ${tData.status} (${tData.memberCount}/${tData.capacity}) and has no active QR credential.`,
-      };
-    }
-    credId = tData.qrCredentialId;
-  }
-
-  const credSnap = await getDoc(doc(db, 'qrCredentials', credId));
-  if (!credSnap.exists()) {
-    return {
-      valid: false,
-      statusType: 'invalid',
-      message: 'QR credential not found or unrecognized.',
-    };
-  }
-
-  const cred = credSnap.data();
-  const team = await getTeam(cred.teamId);
-
-  if (cred.status !== 'active') {
-    return {
-      valid: false,
-      statusType: 'revoked',
-      team: team || undefined,
-      credentialId: credId,
-      message: 'This QR credential has been revoked because team membership changed.',
-    };
-  }
-
-  if (!team) {
-    return { valid: false, statusType: 'invalid', message: 'Associated team record not found.' };
-  }
-  if (team.status !== 'full') {
-    return {
-      valid: false,
-      statusType: 'revoked',
-      team,
-      credentialId: credId,
-      message: `Team is currently "${team.status}" (${team.memberCount}/${team.capacity}) and not eligible.`,
-    };
-  }
-  if (team.qrCredentialId !== credId) {
-    return {
-      valid: false,
-      statusType: 'revoked',
-      team,
-      credentialId: credId,
-      message: 'Outdated QR credential — a newer credential was issued for this team.',
-    };
-  }
-
-  const memberDocs = await Promise.all(team.memberIds.map((uid) => getStudentProfile(uid)));
-  const members = memberDocs.filter((m): m is StudentProfile => Boolean(m));
-
-  let alreadyCheckedIn = Boolean(team.checkedIn);
-  let checkedInAt: Date | null = team.checkedInAt || null;
-
-  if (actorId) {
-    const checkInRes = await runTxWithRetry(async (tx) => {
-      const teamRef = doc(db, 'teams', team.id);
-      const snap = await tx.get(teamRef);
-      if (!snap.exists()) {
-        return { alreadyCheckedIn: false, checkedInAt: new Date() };
-      }
-      const data = snap.data();
-      if (data.checkedIn === true) {
-        return {
-          alreadyCheckedIn: true,
-          checkedInAt: (data.checkedInAt as Timestamp)?.toDate?.() || new Date(),
-        };
-      }
-      tx.update(teamRef, {
-        checkedIn: true,
-        checkedInAt: serverTimestamp(),
-        checkedInBy: actorId,
-        updatedAt: serverTimestamp(),
-      });
-      return { alreadyCheckedIn: false, checkedInAt: new Date() };
-    });
-
-    alreadyCheckedIn = checkInRes.alreadyCheckedIn;
-    checkedInAt = checkInRes.checkedInAt;
-    team.checkedIn = true;
-    team.checkedInAt = checkedInAt;
-    if (!alreadyCheckedIn) {
-      team.checkedInBy = actorId;
-      invalidateTeamReadCaches();
-    }
-
-    await logAudit(
-      actorId,
-      'VERIFY_TEAM_QR',
-      `teams/${team.id}`,
-      `Verified valid QR (${credId}) for team "${team.name}" (${team.code}) — ${
-        alreadyCheckedIn ? 'repeat scan (already arrived)' : 'check-in recorded'
-      }`
-    ).catch(() => {});
+  if (res.valid && !res.alreadyCheckedIn) {
+    invalidateTeamReadCaches();
   }
 
   return {
-    valid: true,
-    statusType: 'valid',
-    team,
-    members,
-    credentialId: credId,
-    issuedAt: (cred.createdAt as Timestamp)?.toDate() || new Date(),
-    alreadyCheckedIn,
-    checkedInAt,
-    message: alreadyCheckedIn
-      ? 'Verified complete team — already checked in earlier (not double-counted).'
-      : 'Verified complete team — gate check-in recorded.',
+    valid: res.valid,
+    statusType: res.statusType,
+    team: res.team ? deserializeServerTeam(res.team) : undefined,
+    members: res.members ? res.members.map(deserializeServerStudent) : undefined,
+    credentialId: res.credentialId,
+    issuedAt: res.issuedAtMs ? new Date(res.issuedAtMs) : undefined,
+    alreadyCheckedIn: res.alreadyCheckedIn,
+    checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+    message: res.message,
   };
 }
 
@@ -1746,11 +1277,11 @@ export async function verifyQRToken(
 const SETTINGS_DOC = 'main';
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
-  tempEventName: 'UBA EVENT',
-  officialEventTitle: '',
-  officialTitlePublished: false,
+  tempEventName: 'RETRO 26',
+  officialEventTitle: 'RETRO 26',
+  officialTitlePublished: true,
   eventDescription:
-    'A college-wide championship organized by the UBA Club. Register your squad, complete your roster, and compete across 17 official outdoor and indoor sporting disciplines.',
+    'A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across 14 official outdoor and indoor sporting disciplines.',
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
   clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',

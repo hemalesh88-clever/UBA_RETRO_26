@@ -4,7 +4,7 @@ import { Check, Dumbbell, Loader2, Users, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { changeStudentSport } from '../../lib/firestore';
 import type { SportData, StudentProfile } from '../../store/appStore';
-import { optimizeImageUrl } from '../../utils/helpers';
+import { getSportFallbackImage, getSportImage, groupSportsByCategory } from '../../utils/helpers';
 
 interface ChangeSportModalProps {
   open: boolean;
@@ -18,12 +18,16 @@ function ChangeSportModalForm({
   student,
   sports,
 }: Omit<ChangeSportModalProps, 'open'>) {
+  const activeSports = sports
+    .filter((s) => s.active !== false)
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const groupedSports = groupSportsByCategory(activeSports);
   const [selectedId, setSelectedId] = useState(student.selectedSport);
   const [extraFields, setExtraFields] = useState<Record<string, string>>(student.extraFields || {});
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  const selectedSport = sports.find((s) => s.id === selectedId) || null;
+  const selectedSport = activeSports.find((s) => s.id === selectedId) || null;
 
   const handleSelectSport = (sport: SportData) => {
     setSelectedId(sport.id);
@@ -79,27 +83,30 @@ function ChangeSportModalForm({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4"
     >
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Change Priority Sport"
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="card max-w-2xl w-full border-orange/40 max-h-[90vh] overflow-y-auto"
+        className="card max-w-2xl w-full border-stone max-h-[90vh] overflow-y-auto shadow-2xl"
       >
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>
-                <h2 className="font-display text-2xl font-bold text-white uppercase flex items-center gap-2">
-                  <Dumbbell className="w-5 h-5 text-orange" /> Change Priority Sport
+                <h2 className="font-display text-2xl font-bold text-forest uppercase flex items-center gap-2">
+                  <Dumbbell className="w-5 h-5 text-forest" /> Change Priority Sport
                 </h2>
-                <p className="text-gray-cool text-xs mt-0.5">
+                <p className="text-charcoal-muted text-xs mt-0.5">
                   Switch to any active sport before creating or joining a squad.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="p-2 text-gray-cool hover:text-white rounded-lg hover:bg-white/10"
+                className="p-2 text-charcoal-muted hover:text-forest rounded-lg hover:bg-stone/50 transition-colors"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -107,60 +114,83 @@ function ChangeSportModalForm({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-72 overflow-y-auto pr-1">
-                {sports.map((sport) => {
-                  const isActive = selectedId === sport.id;
-                  return (
-                    <button
-                      key={sport.id}
-                      type="button"
-                      onClick={() => handleSelectSport(sport)}
-                      className={`text-left relative rounded-xl overflow-hidden border-2 transition-all aspect-[4/3] ${
-                        isActive
-                          ? 'border-orange shadow-lg shadow-orange/25 ring-2 ring-orange/30'
-                          : 'border-white/10 hover:border-white/30'
-                      }`}
-                    >
-                      {sport.imageUrl && (
-                        <img
-                          src={optimizeImageUrl(sport.imageUrl, 360)}
-                          alt={sport.name}
-                          loading="lazy"
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/25 to-transparent" />
-                      <div className="absolute bottom-2 left-2.5 right-2.5">
-                        <div className="text-white text-xs font-bold leading-tight truncate">
-                          {sport.name}
-                        </div>
-                        <div className="text-amber text-[11px] font-medium flex items-center gap-1">
-                          <Users className="w-3 h-3" />
-                          {sport.teamCapacity === 1
-                            ? 'Solo (1 Player)'
-                            : `Team of ${sport.teamCapacity}`}
-                        </div>
+              <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
+                {(
+                  [
+                    { label: 'Outdoor Sports', list: groupedSports.outdoor },
+                    { label: 'Indoor Sports', list: groupedSports.indoor },
+                  ] as const
+                )
+                  .filter((grp) => grp.list.length > 0)
+                  .map((grp) => (
+                    <div key={grp.label}>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-forest">
+                          {grp.label}
+                        </span>
+                        <span className="text-[10px] text-charcoal-muted font-medium">
+                          {grp.list.length} active
+                        </span>
                       </div>
-                      {isActive && (
-                        <div className="absolute top-2 right-2 w-5 h-5 bg-orange rounded-full flex items-center justify-center">
-                          <Check className="w-3.5 h-3.5 text-white" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {grp.list.map((sport) => {
+                          const isActive = selectedId === sport.id;
+                          return (
+                            <button
+                              key={sport.id}
+                              type="button"
+                              onClick={() => handleSelectSport(sport)}
+                              className={`text-left relative rounded-xl overflow-hidden border-2 transition-all aspect-[4/3] bg-forest-deep ${
+                                isActive
+                                  ? 'border-forest shadow-md ring-2 ring-gold/60'
+                                  : 'border-stone hover:border-forest/50'
+                              }`}
+                            >
+                              <img
+                                src={getSportImage(sport, 360)}
+                                alt={sport.name}
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = getSportFallbackImage(sport, 360);
+                                }}
+                                className="w-full h-full object-cover object-center"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/90 via-forest-deep/25 to-transparent" />
+                              <div className="absolute bottom-2 left-2.5 right-2.5">
+                                <div className="text-white text-xs font-bold leading-tight truncate">
+                                  {sport.name}
+                                </div>
+                                <div className="text-gold text-[11px] font-medium flex items-center gap-1">
+                                  <Users className="w-3 h-3" />
+                                  {sport.teamCapacity === 1
+                                    ? 'Solo (1 Player)'
+                                    : `Team of ${sport.teamCapacity}`}
+                                </div>
+                              </div>
+                              {isActive && (
+                                <div className="absolute top-2 right-2 w-5 h-5 bg-forest border border-gold rounded-full flex items-center justify-center">
+                                  <Check className="w-3.5 h-3.5 text-white" />
+                                </div>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
               </div>
 
               {selectedSport?.equipmentRequirements && (
-                <div className="p-3 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-cool">
-                  <span className="text-amber font-semibold">Equipment Note: </span>
+                <div className="p-3 rounded-xl bg-cream border border-stone text-xs text-charcoal-muted">
+                  <span className="text-gold-ink font-semibold">Equipment Note: </span>
                   {selectedSport.equipmentRequirements}
                 </div>
               )}
 
               {selectedSport?.customFields && selectedSport.customFields.length > 0 && (
-                <div className="space-y-3 border-t border-white/10 pt-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-orange">
+                <div className="space-y-3 border-t border-stone pt-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-forest">
                     {selectedSport.name} — Required Specifications
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -198,7 +228,7 @@ function ChangeSportModalForm({
                           />
                         )}
                         {extraErrors[field.id] && (
-                          <p className="text-red-400 text-xs mt-1">{extraErrors[field.id]}</p>
+                          <p className="text-terracotta-dark text-xs mt-1">{extraErrors[field.id]}</p>
                         )}
                       </div>
                     ))}
@@ -206,11 +236,11 @@ function ChangeSportModalForm({
                 </div>
               )}
 
-              <div className="flex gap-3 pt-2 border-t border-white/10">
+              <div className="flex gap-3 pt-2 border-t border-stone">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="btn-ghost flex-1 border border-white/15 text-sm"
+                  className="btn-secondary flex-1 text-sm"
                 >
                   Cancel
                 </button>

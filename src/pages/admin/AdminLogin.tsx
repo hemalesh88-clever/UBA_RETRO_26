@@ -7,7 +7,7 @@ import { isAdminUser } from '../../lib/firestore';
 import { GoogleAuthError, signInWithGoogle } from '../../lib/googleAuth';
 import { useAppStore } from '../../store/appStore';
 import toast from 'react-hot-toast';
-import { Shield, Eye, EyeOff, Loader2, QrCode, FileBarChart, Lock } from 'lucide-react';
+import { Shield, Eye, EyeOff, Loader2, QrCode, FileBarChart } from 'lucide-react';
 import GoogleIcon from '../../components/ui/GoogleIcon';
 import BrandLogos from '../../components/ui/BrandLogos';
 import AuthConfigAlert from '../../components/ui/AuthConfigAlert';
@@ -114,86 +114,79 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-navy flex relative overflow-hidden">
+    <div className="min-h-screen bg-cream flex relative overflow-hidden">
       <PortalStage3D accent="amber" showCanvas={false} />
 
-      {/* Left Side — 3D Interactive Command Center */}
-      <div className="hidden lg:flex flex-1 relative overflow-hidden border-r border-white/10">
+      {/* Left Side — Heritage Forest Showcase */}
+      <div className="hidden lg:flex flex-1 relative overflow-hidden border-r border-stone bg-forest-deep">
         <img
           src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1400&q=80"
-          alt="Stadium Control"
-          className="w-full h-full object-cover opacity-80"
+          alt="Event venue"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-50"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-navy/60 via-navy/50 to-navy" />
-        <div className="absolute inset-0 bg-gradient-to-t from-navy/95 via-navy/35 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-forest-deep/75 via-forest/65 to-forest-deep/90" />
+        <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest/40 to-transparent" />
         <ArenaBackdrop3D variant="panel" accent="amber" />
 
-        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
-          <div className="max-w-sm">
-            <Tilt3DCard maxTilt={8} glowColor="rgba(255, 176, 0, 0.24)" className="rounded-2xl">
-              <div className="rounded-2xl bg-midnight/85 border border-amber/30 p-4 backdrop-blur-md shadow-2xl">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber">
-                    <Lock className="w-3.5 h-3.5" /> Zero-Trust Admin Gate
-                  </span>
-                  <span className="badge badge-orange text-[10px]">RBAC</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="p-2.5 rounded-xl bg-navy/90 border border-white/10 flex items-center gap-2">
-                    <QrCode className="w-4 h-4 text-orange flex-shrink-0" />
-                    <span className="text-white/90 font-medium">QR Check-in</span>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-navy/90 border border-white/10 flex items-center gap-2">
-                    <FileBarChart className="w-4 h-4 text-emerald flex-shrink-0" />
-                    <span className="text-white/90 font-medium">Live Exports</span>
-                  </div>
-                </div>
-              </div>
-            </Tilt3DCard>
+        <div className="relative z-10 flex flex-col items-center justify-center text-center p-12 w-full">
+          <Link
+            to="/"
+            aria-label="Return to Landing Page"
+            className="inline-flex items-center justify-center p-2.5 mb-7 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          >
+            <BrandLogos variant="pass" showEventTitle={false} />
+          </Link>
+
+          <div className="max-w-md mx-auto">
+            <div className="text-gold text-xs font-bold uppercase tracking-[0.22em] mb-2">
+              Organizer Access
+            </div>
+            <h2 className="font-display text-5xl font-bold text-cream uppercase leading-none mb-4">
+              Admin <span className="text-gold">Portal</span>
+            </h2>
+            <p className="text-cream/85 text-sm leading-relaxed">
+              Manage sports, review teams, scan QR passes, and export event reports.
+            </p>
           </div>
 
-          <div className="max-w-lg">
-            <div className="mb-5">
-              <BrandLogos variant="compact" />
+          <div className="mt-8 grid grid-cols-2 gap-3 text-xs max-w-xs w-full">
+            <div className="p-3 rounded-xl bg-forest-deep/85 border border-white/15 flex items-center justify-center gap-2">
+              <QrCode className="w-4 h-4 text-gold flex-shrink-0" />
+              <span className="text-cream font-medium">QR Check-in</span>
             </div>
-            <div className="inline-flex items-center gap-2 bg-orange/15 border border-orange/35 rounded-full px-4 py-1.5 mb-4">
-              <Shield className="w-4 h-4 text-orange" />
-              <span className="text-orange text-xs font-bold uppercase tracking-wider">
-                Restricted Access
-              </span>
+            <div className="p-3 rounded-xl bg-forest-deep/85 border border-white/15 flex items-center justify-center gap-2">
+              <FileBarChart className="w-4 h-4 text-gold flex-shrink-0" />
+              <span className="text-cream font-medium">Reports</span>
             </div>
-            <h2 className="font-display text-5xl font-bold text-white uppercase leading-none mb-4">
-              Admin <br />
-              <span className="gradient-text">Command</span>
-            </h2>
-            <p className="text-gray-cool text-sm leading-relaxed">
-              Configure sports, manage participant rosters, scan team QR credentials, export reports, and publish the official event title.
-            </p>
           </div>
         </div>
       </div>
 
-      {/* Right Side — 3D Form Surface */}
-      <div className="relative z-10 flex-1 lg:max-w-md bg-midnight/95 backdrop-blur-sm flex items-center justify-center px-5 sm:px-6 py-12 sm:py-16">
+      {/* Right Side — Heritage Cream Form Surface */}
+      <div className="relative z-10 flex-1 lg:max-w-md bg-cream flex items-center justify-center px-5 sm:px-6 py-8 sm:py-10">
         <div className="w-full max-w-sm">
-          <Tilt3DCard maxTilt={2.5} scale={1.004} glowColor="rgba(255, 176, 0, 0.14)" className="rounded-2xl">
+          <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-[34px]">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl bg-navy/65 border border-white/10 p-5 sm:p-6 shadow-2xl"
+              className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-xl shadow-charcoal/10"
             >
-              <div className="mb-7 text-center">
-                <div className="flex justify-center mb-4">
+              <div className="mb-5 text-center">
+                <Link
+                  to="/"
+                  aria-label="Return to Landing Page"
+                  className="inline-flex justify-center mb-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+                >
                   <BrandLogos variant="compact" />
-                </div>
-                <h1 className="font-display text-3xl font-bold text-white uppercase">Admin Portal</h1>
-                <p className="text-gray-cool text-sm mt-1">
-                  Authorized organizers & UBA Club administrators only
+                </Link>
+                <h1 className="font-display text-3xl font-bold text-forest uppercase">Admin Portal</h1>
+                <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
+                  Authorized organizers &amp; UBA Club administrators only
                 </p>
               </div>
 
               {/* Auth Mode Toggle: Username + Password | Admin Email + Password */}
-              <div className="grid grid-cols-2 gap-1.5 bg-midnight/90 border border-white/10 rounded-xl p-1 mb-5">
+              <div className="grid grid-cols-2 gap-1.5 bg-cream border border-stone rounded-xl p-1 mb-5">
                 {(
                   [
                     { id: 'username', label: 'Username' },
@@ -211,14 +204,14 @@ export default function AdminLogin() {
                         setAuthConfigError(null);
                       }}
                       className={`relative py-2 rounded-lg text-xs font-semibold transition-colors ${
-                        active ? 'text-white' : 'text-gray-cool hover:text-white'
+                        active ? 'text-white' : 'text-charcoal-muted hover:text-forest'
                       }`}
                     >
                       {active && (
                         <motion.span
                           layoutId="admin-auth-mode-pill"
                           transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-                          className="absolute inset-0 bg-orange rounded-lg shadow-md shadow-orange/20"
+                          className="absolute inset-0 bg-forest rounded-lg shadow-sm shadow-forest/20"
                         />
                       )}
                       <span className="relative z-10">{mode.label}</span>
@@ -258,7 +251,8 @@ export default function AdminLogin() {
                     <button
                       type="button"
                       onClick={() => setShowPwd(!showPwd)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-cool hover:text-white"
+                      aria-label={showPwd ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-charcoal-muted hover:text-forest transition-colors"
                     >
                       {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -271,16 +265,16 @@ export default function AdminLogin() {
               </form>
 
               <div className="relative flex items-center gap-3 my-5">
-                <div className="flex-1 h-px bg-white/10" />
-                <span className="text-gray-cool text-xs">or</span>
-                <div className="flex-1 h-px bg-white/10" />
+                <div className="flex-1 h-px bg-stone" />
+                <span className="text-charcoal-muted text-xs">or</span>
+                <div className="flex-1 h-px bg-stone" />
               </div>
 
               <button
                 type="button"
                 onClick={handleGoogleAdminLogin}
                 disabled={loading}
-                className="w-full bg-navy hover:bg-white/5 border border-white/20 rounded-xl px-4 py-3 text-white text-sm font-medium flex items-center justify-center gap-3 transition-all"
+                className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-xl px-4 py-3 text-charcoal text-sm font-medium flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
               >
                 <GoogleIcon className="w-5 h-5" />
                 Sign in with Google Admin Account
@@ -289,7 +283,7 @@ export default function AdminLogin() {
               <AuthConfigAlert message={authConfigError} />
 
               <div className="mt-6 text-center">
-                <Link to="/" className="text-gray-cool hover:text-orange text-sm transition-colors">
+                <Link to="/" className="text-charcoal-muted hover:text-forest text-sm transition-colors">
                   ← Back to public website
                 </Link>
               </div>

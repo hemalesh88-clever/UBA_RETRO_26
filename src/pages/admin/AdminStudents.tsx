@@ -152,10 +152,10 @@ export default function AdminStudents() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-white uppercase">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
               Student Management
             </h1>
-            <p className="text-gray-cool text-sm">
+            <p className="text-charcoal-muted text-sm">
               {filtered.length} matching records out of {students.length} total registered students
             </p>
           </div>
@@ -164,14 +164,14 @@ export default function AdminStudents() {
         {/* Real-Time KPI Summary Bar */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Total Students', value: students.length, color: 'text-white' },
-            { label: 'In Teams', value: students.filter((s) => Boolean(s.teamId)).length, color: 'text-emerald' },
-            { label: 'Unassigned', value: students.filter((s) => !s.teamId).length, color: 'text-amber' },
-            { label: 'Matching View', value: filtered.length, color: 'text-orange' },
+            { label: 'Total Students', value: students.length, color: 'text-forest' },
+            { label: 'In Teams', value: students.filter((s) => Boolean(s.teamId)).length, color: 'text-success' },
+            { label: 'Unassigned', value: students.filter((s) => !s.teamId).length, color: 'text-gold-ink' },
+            { label: 'Matching View', value: filtered.length, color: 'text-charcoal' },
           ].map((stat) => (
-            <Tilt3DCard key={stat.label} maxTilt={5} className="rounded-xl">
+            <Tilt3DCard key={stat.label} maxTilt={4} className="rounded-2xl">
               <div className="stat-card py-3 px-4">
-                <div className="text-[11px] text-gray-cool uppercase tracking-wider">{stat.label}</div>
+                <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">{stat.label}</div>
                 <div className={`font-display text-2xl font-bold ${stat.color}`}>
                   {loading ? '—' : stat.value}
                 </div>
@@ -184,7 +184,7 @@ export default function AdminStudents() {
         <div className="card p-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-cool" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
               <input
                 value={search}
                 onChange={(e) => {
@@ -241,9 +241,9 @@ export default function AdminStudents() {
         {/* Mobile Cards */}
         <div className="md:hidden space-y-3">
           {loading ? (
-            <div className="card text-center py-8 text-gray-cool text-sm">Loading student records...</div>
+            <div className="card text-center py-8 text-charcoal-muted text-sm">Loading student records...</div>
           ) : paginated.length === 0 ? (
-            <div className="card text-center py-8 text-gray-cool text-sm">No students match your filters</div>
+            <div className="card text-center py-8 text-charcoal-muted text-sm">No students match your filters</div>
           ) : (
             paginated.map((s) => {
               const team = s.teamId ? teamMap.get(s.teamId) : undefined;
@@ -251,8 +251,8 @@ export default function AdminStudents() {
                 <div key={s.uid} className="card p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="font-semibold text-white truncate">{s.name}</div>
-                      <div className="text-xs text-gray-cool truncate">{s.email}</div>
+                      <div className="font-semibold text-forest truncate">{s.name}</div>
+                      <div className="text-xs text-charcoal-muted truncate">{s.email}</div>
                     </div>
                     <button
                       type="button"
@@ -262,19 +262,19 @@ export default function AdminStudents() {
                       <Edit2 className="w-3.5 h-3.5" /> Edit
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs text-gray-cool">
-                    <span className="font-mono text-amber">{s.rollNumber}</span>
+                  <div className="flex flex-wrap gap-2 text-xs text-charcoal-muted">
+                    <span className="font-mono text-gold-ink font-semibold">{s.rollNumber}</span>
                     <span>•</span>
                     <span>{formatStudentAcademic(s)}</span>
                     <span>•</span>
-                    <span className="text-white">{getSportName(s.selectedSport, sports)}</span>
+                    <span className="text-charcoal font-medium">{getSportName(s.selectedSport, sports)}</span>
                   </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-white/10 text-xs">
-                    <span className="font-mono text-gray-cool">{s.mobile}</span>
+                  <div className="flex items-center justify-between pt-1 border-t border-stone text-xs">
+                    <span className="font-mono text-charcoal-muted">{s.mobile}</span>
                     {team ? (
                       <span className="badge badge-green">{team.name}</span>
                     ) : (
-                      <span className="badge badge-gray">Unassigned</span>
+                      <span className="badge badge-stone">Unassigned</span>
                     )}
                   </div>
                 </div>
@@ -287,7 +287,7 @@ export default function AdminStudents() {
         <div className="hidden md:block card overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="border-b border-white/10 bg-white/5">
+              <thead className="border-b border-stone">
                 <tr>
                   <th className="table-header">Student</th>
                   <th className="table-header">Mobile</th>
@@ -302,13 +302,13 @@ export default function AdminStudents() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="table-cell text-center py-12 text-gray-cool">
+                    <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
                       Loading student records...
                     </td>
                   </tr>
                 ) : paginated.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="table-cell text-center py-12 text-gray-cool">
+                    <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
                       No students match your filters
                     </td>
                   </tr>
@@ -318,40 +318,41 @@ export default function AdminStudents() {
                     return (
                       <tr key={s.uid} className="table-row">
                         <td className="table-cell">
-                          <div className="font-semibold text-white">{s.name}</div>
-                          <div className="text-xs text-gray-cool">{s.email}</div>
+                          <div className="font-semibold text-charcoal">{s.name}</div>
+                          <div className="text-xs text-charcoal-muted">{s.email}</div>
                         </td>
                         <td className="table-cell font-mono text-xs">{s.mobile}</td>
                         <td className="table-cell">
-                          <div className="text-white text-xs">{formatStudentAcademic(s)}</div>
-                          <div className="font-mono text-xs text-amber">{s.rollNumber}</div>
+                          <div className="text-charcoal text-xs">{formatStudentAcademic(s)}</div>
+                          <div className="font-mono text-xs text-gold-ink font-semibold">{s.rollNumber}</div>
                         </td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
                         <td className="table-cell">
                           {team ? (
                             <div>
-                              <div className="text-white text-xs font-medium">{team.name}</div>
-                              <div className="text-[11px] text-orange capitalize">
+                              <div className="text-charcoal text-xs font-medium">{team.name}</div>
+                              <div className="text-[11px] text-forest font-semibold capitalize">
                                 {s.teamRole} · {team.code}
                               </div>
                             </div>
                           ) : (
-                            <span className="badge badge-gray">Unassigned</span>
+                            <span className="badge badge-stone">Unassigned</span>
                           )}
                         </td>
                         <td className="table-cell">
-                          <span className={`badge ${s.status === 'active' ? 'badge-green' : 'badge-red'}`}>
+                          <span className={`badge ${s.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
                             {s.status}
                           </span>
                         </td>
-                        <td className="table-cell text-xs text-gray-cool">
+                        <td className="table-cell text-xs text-charcoal-muted">
                           {formatDate(s.registrationDate)}
                         </td>
                         <td className="table-cell text-right">
                           <button
                             type="button"
                             onClick={() => openStudentModal(s)}
-                            className="p-2 rounded-lg text-gray-cool hover:text-orange hover:bg-orange/10 transition-colors"
+                            aria-label={`Edit ${s.name}`}
+                            className="p-2 rounded-lg text-charcoal-muted hover:text-forest hover:bg-forest/10 transition-colors"
                             title="Inspect & Edit Student"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -367,7 +368,7 @@ export default function AdminStudents() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="px-4 py-3 border-t border-white/10 flex items-center justify-between text-xs text-gray-cool">
+            <div className="px-4 py-3 border-t border-stone flex items-center justify-between text-xs text-charcoal-muted">
               <span>
                 Page {safePage} of {totalPages}
               </span>
@@ -376,7 +377,7 @@ export default function AdminStudents() {
                   type="button"
                   disabled={safePage <= 1}
                   onClick={() => setPage(Math.max(1, safePage - 1))}
-                  className="btn-ghost py-1.5 px-3 border border-white/15 disabled:opacity-40"
+                  className="btn-secondary py-1.5 px-3 min-h-[34px] text-xs disabled:opacity-40"
                 >
                   <ChevronLeft className="w-4 h-4" /> Prev
                 </button>
@@ -384,7 +385,7 @@ export default function AdminStudents() {
                   type="button"
                   disabled={safePage >= totalPages}
                   onClick={() => setPage(Math.min(totalPages, safePage + 1))}
-                  className="btn-ghost py-1.5 px-3 border border-white/15 disabled:opacity-40"
+                  className="btn-secondary py-1.5 px-3 min-h-[34px] text-xs disabled:opacity-40"
                 >
                   Next <ChevronRight className="w-4 h-4" />
                 </button>
@@ -401,25 +402,29 @@ export default function AdminStudents() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Edit Student Record"
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card max-w-lg w-full border-orange/40 max-h-[90vh] overflow-y-auto"
+              className="card max-w-lg w-full border-stone max-h-[90vh] overflow-y-auto shadow-2xl"
             >
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-white uppercase">
+                  <h2 className="font-display text-xl font-bold text-forest uppercase">
                     Edit Student Record
                   </h2>
-                  <p className="text-xs text-gray-cool">{selectedStudent.email}</p>
+                  <p className="text-xs text-charcoal-muted">{selectedStudent.email}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedStudent(null)}
-                  className="p-1.5 text-gray-cool hover:text-white"
+                  aria-label="Close modal"
+                  className="p-1.5 text-charcoal-muted hover:text-forest rounded-lg"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -505,23 +510,23 @@ export default function AdminStudents() {
 
                 {selectedStudent.extraFields &&
                   Object.keys(selectedStudent.extraFields).length > 0 && (
-                    <div className="p-3 bg-navy/70 border border-white/10 rounded-xl text-xs space-y-1">
-                      <div className="text-amber font-semibold uppercase">Sport Specifications</div>
+                    <div className="p-3 bg-cream border border-stone rounded-xl text-xs space-y-1">
+                      <div className="text-gold-ink font-semibold uppercase">Sport Specifications</div>
                       {Object.entries(selectedStudent.extraFields).map(([k, v]) => (
                         <div key={k} className="flex justify-between">
-                          <span className="text-gray-cool capitalize">{k}:</span>
-                          <span className="text-white">{v}</span>
+                          <span className="text-charcoal-muted capitalize">{k}:</span>
+                          <span className="text-charcoal font-medium">{v}</span>
                         </div>
                       ))}
                     </div>
                   )}
               </div>
 
-              <div className="flex gap-3 mt-6 pt-4 border-t border-white/10">
+              <div className="flex gap-3 mt-6 pt-4 border-t border-stone">
                 <button
                   type="button"
                   onClick={() => setSelectedStudent(null)}
-                  className="btn-ghost flex-1 text-sm"
+                  className="btn-secondary flex-1 text-sm"
                 >
                   Cancel
                 </button>

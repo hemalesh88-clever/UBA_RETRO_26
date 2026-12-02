@@ -1,12 +1,17 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
 import {
+  connectFirestoreEmulator,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore';
+
+// Never allow emulator connections in production builds
+const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -18,7 +23,13 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 
-const app = initializeApp(firebaseConfig);
+if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
+  console.error(
+    'Firebase configuration is incomplete. Verify VITE_FIREBASE_* environment variables are configured.'
+  );
+}
+
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 auth.useDeviceLanguage();
 
@@ -34,9 +45,28 @@ try {
   firestoreInstance = getFirestore(app);
 }
 export const db = firestoreInstance;
+export const functions = getFunctions(app, 'us-central1');
+
+if (useEmulators) {
+  try {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  } catch {
+    // Ignore if already connected during HMR
+  }
+  try {
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  } catch {
+    // Ignore if already connected during HMR
+  }
+  try {
+    connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+  } catch {
+    // Ignore if already connected during HMR
+  }
+}
 
 // Defer analytics outside critical render path
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && !useEmulators) {
   const loadAnalytics = () => {
     import('firebase/analytics')
       .then(({ getAnalytics }) => {

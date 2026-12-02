@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import type { EventSettings, SportData } from '../store/appStore';
 
 export function nanoid(length = 21): string {
@@ -121,9 +120,83 @@ export function optimizeImageUrl(url: string | undefined, width = 480): string {
   return url;
 }
 
+export const DEFAULT_ARENA_IMAGE = '/sports/cricket.jpg';
+
+const SPORT_FALLBACK_IMAGES: Array<[RegExp, string]> = [
+  [/cricket/, '/sports/cricket.jpg'],
+  [/football|soccer/, '/sports/football.jpg'],
+  [/hockey/, '/sports/hockey.jpg'],
+  [/volleyball/, '/sports/volleyball.jpg'],
+  [/basketball/, '/sports/basketball.jpg'],
+  [/handball/, '/sports/handball.jpg'],
+  [/throwball/, '/sports/throwball.jpg'],
+  [/athletic|track|sprint|relay|running/, 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1200&q=80'],
+  [/table[\s-]?tennis|ping[\s-]?pong/, '/sports/table-tennis.jpg'],
+  [/tennis/, '/sports/tennis.jpg'],
+  [/swim/, '/sports/swimming.jpg'],
+  [/skat/, '/sports/skating.jpg'],
+  [/chess/, '/sports/chess.jpg'],
+  [/carrom/, '/sports/carrom.jpg'],
+  [/badminton|shuttle/, '/sports/badminton.jpg'],
+  [/yoga/, '/sports/yoga.jpg'],
+  [/box/, '/sports/boxing.jpg'],
+  [/cycl/, 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=1200&q=80'],
+];
+
+/**
+ * Resolves a sport-accurate image URL (preserving valid stored images while supplying
+ * per-discipline photography whenever a sport lacks a custom URL or fails to load).
+ */
+export function getSportImage(
+  sport?: { id?: string; name?: string; imageUrl?: string } | null,
+  width = 480
+): string {
+  const raw = sport?.imageUrl?.trim();
+  const isLegacyUnsplash = Boolean(raw && raw.includes('images.unsplash.com'));
+  if (raw && !isLegacyUnsplash) {
+    return optimizeImageUrl(raw, width);
+  }
+  const key = `${sport?.id ?? ''} ${sport?.name ?? ''}`.toLowerCase();
+  for (const [pattern, fallback] of SPORT_FALLBACK_IMAGES) {
+    if (pattern.test(key)) {
+      return optimizeImageUrl(fallback, width);
+    }
+  }
+  if (raw) return optimizeImageUrl(raw, width);
+  return optimizeImageUrl(DEFAULT_ARENA_IMAGE, width);
+}
+
+export function getSportFallbackImage(
+  sport?: { id?: string; name?: string } | null,
+  width = 480
+): string {
+  const key = `${sport?.id ?? ''} ${sport?.name ?? ''}`.toLowerCase();
+  for (const [pattern, fallback] of SPORT_FALLBACK_IMAGES) {
+    if (pattern.test(key)) {
+      return optimizeImageUrl(fallback, width);
+    }
+  }
+  return optimizeImageUrl(DEFAULT_ARENA_IMAGE, width);
+}
+
 export function getSportName(sportId: string | undefined | null, sports: SportData[]): string {
   if (!sportId) return 'Not Selected';
   return getSportById(sportId, sports)?.name || sportId;
+}
+
+export function getSportCategoryLabel(category?: string | null): 'Outdoor Sports' | 'Indoor Sports' {
+  return category === 'indoor' ? 'Indoor Sports' : 'Outdoor Sports';
+}
+
+export function groupSportsByCategory(sports: SportData[]): {
+  outdoor: SportData[];
+  indoor: SportData[];
+} {
+  const sorted = [...sports].sort((a, b) => a.displayOrder - b.displayOrder);
+  return {
+    outdoor: sorted.filter((s) => s.category !== 'indoor'),
+    indoor: sorted.filter((s) => s.category === 'indoor'),
+  };
 }
 
 export function getDisplayEventTitle(settings: EventSettings | null): {
@@ -134,7 +207,7 @@ export function getDisplayEventTitle(settings: EventSettings | null): {
     return { title: settings.officialEventTitle.trim(), isOfficial: true };
   }
   return {
-    title: settings?.tempEventName?.trim() || 'UBA EVENT',
+    title: settings?.tempEventName?.trim() || 'RETRO 26',
     isOfficial: false,
   };
 }
@@ -144,13 +217,13 @@ export function getStatusColor(status: string): string {
     case 'full':
       return 'badge-green';
     case 'incomplete':
-      return 'badge-orange';
+      return 'badge-forest';
     case 'closed':
-      return 'badge-amber';
+      return 'badge-gold';
     case 'disbanded':
-      return 'badge-red';
+      return 'badge-terracotta';
     default:
-      return 'badge-gray';
+      return 'badge-stone';
   }
 }
 
@@ -175,17 +248,10 @@ export function downloadCSV(data: Record<string, unknown>[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
-export function downloadXLSX(
+export async function downloadXLSX(
   sheets: Array<{ name: string; data: Record<string, unknown>[] }>,
   filename: string
 ) {
-  const wb = XLSX.utils.book_new();
-  sheets.forEach((sheet) => {
-    const safeName = sheet.name.replace(/[\\/?*[\]]/g, '').slice(0, 31) || 'Sheet';
-    const ws = XLSX.utils.json_to_sheet(
-      sheet.data.length > 0 ? sheet.data : [{ Info: 'No records available' }]
-    );
-    XLSX.utils.book_append_sheet(wb, ws, safeName);
-  });
-  XLSX.writeFile(wb, `${filename}.xlsx`);
+  const { exportReportXLSX } = await import('../lib/reportExports');
+  return exportReportXLSX(sheets, filename);
 }

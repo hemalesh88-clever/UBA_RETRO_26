@@ -4,23 +4,38 @@ export default {
   theme: {
     extend: {
       colors: {
-        navy: '#07111F',
-        midnight: '#0D1B2A',
-        orange: {
-          DEFAULT: '#FF6B1A',
-          500: '#FF6B1A',
-          600: '#e55a0f',
+        forest: {
+          DEFAULT: 'rgb(var(--rgb-forest) / <alpha-value>)',
+          hover: 'rgb(var(--rgb-forest-hover) / <alpha-value>)',
+          pressed: 'rgb(var(--rgb-forest-pressed) / <alpha-value>)',
+          deep: 'rgb(var(--rgb-forest-deep) / <alpha-value>)',
         },
-        amber: {
-          DEFAULT: '#FFB000',
-          500: '#FFB000',
+        cream: {
+          DEFAULT: 'rgb(var(--rgb-cream) / <alpha-value>)',
+          surface: 'rgb(var(--rgb-cream-surface) / <alpha-value>)',
+          elevated: 'rgb(var(--rgb-cream-elevated) / <alpha-value>)',
         },
-        gray: {
-          cool: '#AAB6C5',
+        gold: {
+          DEFAULT: 'rgb(var(--rgb-gold) / <alpha-value>)',
+          ink: 'rgb(var(--rgb-gold-ink) / <alpha-value>)',
         },
-        emerald: {
-          DEFAULT: '#22C55E',
-          500: '#22C55E',
+        charcoal: {
+          DEFAULT: 'rgb(var(--rgb-charcoal-green) / <alpha-value>)',
+          muted: 'rgb(var(--rgb-charcoal-muted) / <alpha-value>)',
+        },
+        stone: {
+          DEFAULT: 'rgb(var(--rgb-stone) / <alpha-value>)',
+          dark: 'rgb(var(--rgb-stone-subtle) / <alpha-value>)',
+        },
+        terracotta: {
+          DEFAULT: 'rgb(var(--rgb-terracotta) / <alpha-value>)',
+          dark: 'rgb(var(--rgb-terracotta-dark) / <alpha-value>)',
+        },
+        success: {
+          DEFAULT: 'rgb(var(--rgb-success) / <alpha-value>)',
+        },
+        warning: {
+          DEFAULT: 'rgb(var(--rgb-warning) / <alpha-value>)',
         },
       },
       fontFamily: {
@@ -29,7 +44,7 @@ export default {
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'hero-gradient': 'linear-gradient(135deg, #07111F 0%, #0D1B2A 50%, #1a2744 100%)',
+        'hero-gradient': 'linear-gradient(135deg, #0F2B22 0%, #173F32 52%, #26352D 100%)',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',

@@ -19,7 +19,7 @@ export default function Tilt3DCard({
   className = '',
   maxTilt = 7,
   scale = 1.015,
-  glowColor = 'rgba(255, 107, 26, 0.2)',
+  glowColor = 'rgba(198, 154, 69, 0.14)',
   disabled = false,
 }: Tilt3DCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -91,7 +91,6 @@ export default function Tilt3DCard({
       onPointerLeave={handlePointerLeave}
       style={{
         transform: 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1,1,1)',
-        transformStyle: 'preserve-3d',
         transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
       className={`relative will-change-transform ${className}`}
@@ -111,7 +110,7 @@ export default function Tilt3DCard({
         style={{
           opacity: 0,
           backgroundImage:
-            'linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.08) 48%, rgba(255,176,0,0.08) 52%, transparent 70%)',
+            'linear-gradient(115deg, transparent 30%, rgba(245,235,213,0.10) 48%, rgba(198,154,69,0.08) 52%, transparent 70%)',
           backgroundSize: '200% 200%',
         }}
       />
