@@ -295,9 +295,15 @@ async function main() {
     if (officialIds.has(docSnap.id)) continue;
     const data = docSnap.data();
     const lowerName = String(data.name || '').trim().toLowerCase();
+    const lowerId = docSnap.id.toLowerCase();
     const isExcluded = EXCLUDED_LEGACY_IDS.has(docSnap.id) || lowerName === 'athletics';
+    const isTestArtifact = /^(duo|solo)_/i.test(lowerId) || /\btest\b/i.test(lowerName);
     const isDup = officialNamesLower.has(lowerName);
-    if ((isExcluded || isDup) && data.active !== false) {
+    if (isTestArtifact) {
+      console.log(`  [DELETE-TEST] ${docSnap.id} (${data.name || docSnap.id})`);
+      if (!dryRun) batch.delete(docSnap.ref);
+      deactivated += 1;
+    } else if ((isExcluded || isDup) && data.active !== false) {
       console.log(`  [DEACTIVATE] ${docSnap.id} (${data.name || docSnap.id}) -> active: false (record preserved)`);
       if (!dryRun) batch.update(docSnap.ref, { active: false });
       deactivated += 1;

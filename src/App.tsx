@@ -14,10 +14,13 @@ import {
   consumeGoogleRedirectResult,
 } from './lib/googleAuth';
 import {
+  DEFAULT_AUTHORIZED_DOMAINS,
   useAppStore,
   INITIAL_EVENT_SETTINGS,
   INITIAL_SPORTS,
 } from './store/appStore';
+import { attachGlobalClickSounds } from './lib/soundEffects';
+import { formatAuthorizedDomainsLabel, validateAuthorizedEmail } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
@@ -161,10 +164,30 @@ export default function App() {
       const currentUser = auth.currentUser;
 
       if (currentUser && user && currentUser.uid === user.uid) {
-        setUser(currentUser);
         try {
           const adminStatus = await isAdminUser(currentUser.uid).catch(() => false);
           if (!active) return;
+
+          const settings = useAppStore.getState().eventSettings;
+          const liveDomains = settings?.authorizedDomains?.length
+            ? settings.authorizedDomains
+            : DEFAULT_AUTHORIZED_DOMAINS;
+
+          if (!adminStatus && !validateAuthorizedEmail(currentUser.email || '', liveDomains)) {
+            await signOut(auth).catch(() => {});
+            if (!active) return;
+            setUser(null);
+            setStudentProfile(null);
+            setIsAdmin(false);
+            setIsLoading(false);
+            toast.error(
+              `Only official college accounts (${formatAuthorizedDomainsLabel(liveDomains)}) are permitted.`,
+              { duration: 6000 }
+            );
+            return;
+          }
+
+          setUser(currentUser);
           setIsAdmin(adminStatus);
           unsubProfile = subscribeStudentProfile(currentUser.uid, (profile) => {
             setStudentProfile(profile);
@@ -187,6 +210,8 @@ export default function App() {
       if (unsubProfile) unsubProfile();
     };
   }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
+
+  useEffect(() => attachGlobalClickSounds(), []);
 
   return (
     <BrowserRouter>

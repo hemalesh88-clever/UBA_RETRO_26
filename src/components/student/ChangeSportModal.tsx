@@ -4,7 +4,12 @@ import { Check, Dumbbell, Loader2, Users, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { changeStudentSport } from '../../lib/firestore';
 import type { SportData, StudentProfile } from '../../store/appStore';
-import { getSportFallbackImage, getSportImage, groupSportsByCategory } from '../../utils/helpers';
+import {
+  getPublicActiveSports,
+  getSportFallbackImage,
+  getSportImage,
+  groupSportsByCategory,
+} from '../../utils/helpers';
 
 interface ChangeSportModalProps {
   open: boolean;
@@ -18,9 +23,7 @@ function ChangeSportModalForm({
   student,
   sports,
 }: Omit<ChangeSportModalProps, 'open'>) {
-  const activeSports = sports
-    .filter((s) => s.active !== false)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const activeSports = getPublicActiveSports(sports);
   const groupedSports = groupSportsByCategory(activeSports);
   const [selectedId, setSelectedId] = useState(student.selectedSport);
   const [extraFields, setExtraFields] = useState<Record<string, string>>(student.extraFields || {});

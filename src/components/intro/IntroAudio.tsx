@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
 import introSoundUrl from '../../assets/audio/uba-intro-sound.wav';
+import { unlockAudioContext } from '../../lib/soundEffects';
 
 interface IntroAudioProps {
   visible: boolean;
@@ -9,21 +9,19 @@ interface IntroAudioProps {
 }
 
 /**
- * Synchronized intro audio controller backed by the extracted reference sound asset.
- * - Attempts playback when browser autoplay policy allows.
- * - Gracefully handles autoplay rejection without blocking or errors.
- * - Provides accessible Enable Sound / Mute toggle synced to elapsed timeline progress.
- * - Stops and cleans up all audio resources on completion or unmount.
+ * Synchronized, UI-free intro audio controller backed by the extracted reference sound asset.
+ * - Attempts audible unmuted playback immediately on mount.
+ * - If browser autoplay policy defers audio before the first interaction, silently unlocks
+ *   and starts synced playback on the first pointer/key event while the intro is visible.
+ * - Stops and releases all audio resources cleanly on completion or unmount.
  */
 export default function IntroAudio({
   visible,
   prefersReducedMotion,
   startTimeRef,
 }: IntroAudioProps) {
-  const [soundEnabled, setSoundEnabled] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const soundEnabledRef = useRef(false);
-  const hasUserToggledRef = useRef(false);
+  const hasPlayedRef = useRef(false);
 
   const cleanupAudio = useCallback(() => {
     const audio = audioRef.current;
@@ -33,7 +31,7 @@ export default function IntroAudio({
       audio.src = '';
     }
     audioRef.current = null;
-    soundEnabledRef.current = false;
+    hasPlayedRef.current = false;
   }, []);
 
   const ensureAudioElement = useCallback((): HTMLAudioElement | null => {
@@ -41,46 +39,58 @@ export default function IntroAudio({
     if (!audioRef.current) {
       const audio = new Audio(introSoundUrl);
       audio.preload = 'auto';
-      audio.volume = 0.65;
+      audio.muted = false;
+      audio.volume = 0.88;
       audioRef.current = audio;
     }
     return audioRef.current;
   }, []);
 
-  // Attempt respectful autoplay on mount when motion is enabled; fall back quietly if blocked
+  const playSynced = useCallback(async () => {
+    const audio = ensureAudioElement();
+    if (!audio || hasPlayedRef.current) return false;
+    try {
+      const elapsedSec = Math.max(0, (performance.now() - startTimeRef.current) / 1000);
+      const maxOffset = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration - 0.15 : 1.75;
+      audio.currentTime = elapsedSec < maxOffset ? elapsedSec : 0;
+      audio.muted = false;
+      audio.volume = 0.88;
+      await audio.play();
+      hasPlayedRef.current = true;
+      return true;
+    } catch {
+      return false;
+    }
+  }, [ensureAudioElement, startTimeRef]);
+
   useEffect(() => {
     if (!visible || prefersReducedMotion) return;
 
     let cancelled = false;
-    const audio = ensureAudioElement();
-    if (!audio) return;
-
-    const tryAutoplay = async () => {
-      try {
-        audio.muted = false;
-        audio.currentTime = 0;
-        await audio.play();
-        if (!cancelled && !hasUserToggledRef.current) {
-          soundEnabledRef.current = true;
-          setSoundEnabled(true);
-        }
-      } catch {
-        // Browser blocked unmuted autoplay: keep control ready for explicit interaction
-        if (!cancelled && !hasUserToggledRef.current) {
-          soundEnabledRef.current = false;
-          setSoundEnabled(false);
-        }
-      }
+    const handleUnlockGesture = () => {
+      if (cancelled) return;
+      void unlockAudioContext();
+      void playSynced();
     };
 
-    void tryAutoplay();
+    void playSynced().then((started) => {
+      if (!started && !cancelled && typeof window !== 'undefined') {
+        window.addEventListener('pointerdown', handleUnlockGesture, { capture: true, passive: true, once: true });
+        window.addEventListener('touchstart', handleUnlockGesture, { capture: true, passive: true, once: true });
+        window.addEventListener('keydown', handleUnlockGesture, { capture: true, passive: true, once: true });
+      }
+    });
 
     return () => {
       cancelled = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pointerdown', handleUnlockGesture, { capture: true });
+        window.removeEventListener('touchstart', handleUnlockGesture, { capture: true });
+        window.removeEventListener('keydown', handleUnlockGesture, { capture: true });
+      }
     };
-  }, [visible, prefersReducedMotion, ensureAudioElement]);
+  }, [visible, prefersReducedMotion, playSynced]);
 
-  // Stop & release audio when intro closes or unmounts
   useEffect(() => {
     if (!visible) {
       cleanupAudio();
@@ -88,72 +98,5 @@ export default function IntroAudio({
     return cleanupAudio;
   }, [visible, cleanupAudio]);
 
-  const toggleSound = useCallback(async () => {
-    hasUserToggledRef.current = true;
-    const audio = ensureAudioElement();
-    if (soundEnabledRef.current) {
-      if (audio) {
-        audio.pause();
-      }
-      soundEnabledRef.current = false;
-      setSoundEnabled(false);
-      return;
-    }
-
-    soundEnabledRef.current = true;
-    setSoundEnabled(true);
-
-    if (!audio) {
-      return;
-    }
-
-    try {
-      const elapsedSec = Math.max(0, (performance.now() - startTimeRef.current) / 1000);
-      const maxOffset = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration - 0.15 : 1.75;
-      if (elapsedSec < maxOffset) {
-        audio.currentTime = elapsedSec;
-      } else {
-        audio.currentTime = 0;
-      }
-      audio.muted = false;
-      audio.volume = 0.68;
-      await audio.play();
-    } catch (err) {
-      const isPolicyBlock = err instanceof DOMException && err.name === 'NotAllowedError';
-      if (isPolicyBlock) {
-        soundEnabledRef.current = false;
-        setSoundEnabled(false);
-      }
-    }
-  }, [ensureAudioElement, startTimeRef]);
-
-  return (
-    <div
-      className="fixed left-1/2 -translate-x-1/2 z-[110] pointer-events-auto"
-      style={{ bottom: 'max(18px, env(safe-area-inset-bottom))' }}
-    >
-      <button
-        type="button"
-        data-testid="intro-audio-toggle"
-        onClick={() => {
-          void toggleSound();
-        }}
-        aria-pressed={soundEnabled}
-        aria-label={soundEnabled ? 'Mute intro sound' : 'Enable intro sound'}
-        className="inline-flex items-center gap-2 min-h-[44px] min-w-[44px] px-4 py-2 rounded-full bg-[#1B1A16]/90 hover:bg-[#26241E] border border-[#C69A45]/60 text-[#FFF9E9] text-xs font-semibold backdrop-blur-md shadow-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C66A]"
-      >
-        {soundEnabled ? (
-          <>
-            <Volume2 className="w-4 h-4 text-[#F5C66A]" />
-            <span>Sound On · Mute</span>
-          </>
-        ) : (
-          <>
-            <VolumeX className="w-4 h-4 text-[#F5C66A]" />
-            <span>Enable Sound</span>
-          </>
-        )}
-      </button>
-    </div>
-  );
+  return null;
 }

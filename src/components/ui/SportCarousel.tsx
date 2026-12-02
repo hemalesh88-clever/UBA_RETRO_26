@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
-import Tilt3DCard from './Tilt3DCard';
+import { playUiSound } from '../../lib/soundEffects';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -29,7 +29,7 @@ interface HeroSportCarouselProps {
 }
 
 /**
- * Minimal draggable & swipeable hero carousel with animated moving sport-name track.
+ * Static (non-3D) draggable & swipeable hero carousel in warm beige matching the forest hero backdrop.
  */
 export function HeroSportCarousel({
   sports,
@@ -41,6 +41,7 @@ export function HeroSportCarousel({
   const [fallbackIndex, setFallbackIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
+  const stageDragX = useMotionValue(0);
 
   const safeLength = sports.length;
   const activeIdx = activeSport ? sports.findIndex((s) => s.id === activeSport.id) : -1;
@@ -52,32 +53,34 @@ export function HeroSportCarousel({
       : 0;
   const currentSport = sports[normalizedIndex] || null;
 
-  // Smooth auto-advance when idle
+  // Smooth auto-advance when idle (local preview rotation without locking details drawer)
   useEffect(() => {
     if (paused || prefersReducedMotion || safeLength <= 1) return;
     const timer = setInterval(() => {
       const next = (normalizedIndex + 1) % safeLength;
       setDirection(1);
       setFallbackIndex(next);
-      const nextSport = sports[next];
-      if (nextSport) onSelectSport(nextSport);
+      if (activeSport && sports[next]) {
+        onSelectSport(sports[next]);
+      }
     }, 4500);
     return () => clearInterval(timer);
-  }, [paused, prefersReducedMotion, safeLength, normalizedIndex, sports, onSelectSport]);
+  }, [paused, prefersReducedMotion, safeLength, normalizedIndex, sports, activeSport, onSelectSport]);
 
-  const goTo = (targetIdx: number, dir?: number) => {
+  const goTo = (targetIdx: number, dir?: number, playTick = true) => {
     if (safeLength === 0) return;
     const next = ((targetIdx % safeLength) + safeLength) % safeLength;
     setDirection(dir ?? (next >= normalizedIndex ? 1 : -1));
     setFallbackIndex(next);
+    if (playTick) playUiSound('slide');
     if (sports[next]) onSelectSport(sports[next]);
   };
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (safeLength <= 1) return;
-    if (info.offset.x < -42 || info.velocity.x < -280) {
+    if (info.offset.x < -30 || info.velocity.x < -180) {
       goTo(normalizedIndex + 1, 1);
-    } else if (info.offset.x > 42 || info.velocity.x > 280) {
+    } else if (info.offset.x > 30 || info.velocity.x > 180) {
       goTo(normalizedIndex - 1, -1);
     }
   };
@@ -91,44 +94,56 @@ export function HeroSportCarousel({
   });
 
   return (
-    <Tilt3DCard maxTilt={4} glowColor="rgba(198, 154, 69, 0.2)" className="rounded-[28px] w-full max-w-full">
-      <div
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        className="w-full max-w-full overflow-hidden rounded-[28px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-2xl shadow-charcoal/40 text-charcoal"
-      >
-        {/* Minimal Carousel Header */}
-        <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-stone">
-          <div className="flex items-center gap-2 text-xs font-semibold text-forest">
-            <span className="font-mono text-[11px] font-bold text-gold-ink bg-gold/15 border border-gold/35 px-2 py-0.5 rounded-full tabular-nums">
-              {String(normalizedIndex + 1).padStart(2, '0')} / {String(safeLength).padStart(2, '0')}
-            </span>
-            <span className="hidden sm:inline text-charcoal-muted font-medium">Swipe or drag</span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => goTo(normalizedIndex - 1, -1)}
-              aria-label="Previous sport"
-              className="w-8 h-8 rounded-full bg-cream hover:bg-forest hover:text-cream border border-stone text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => goTo(normalizedIndex + 1, 1)}
-              aria-label="Next sport"
-              className="w-8 h-8 rounded-full bg-cream hover:bg-forest hover:text-cream border border-stone text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
+    <div
+      data-testid="hero-sport-carousel"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="w-full max-w-full overflow-hidden rounded-[28px] bg-[#E5D7B8] border border-[#C69A45]/45 p-4 sm:p-5 shadow-2xl shadow-forest-deep/55 text-charcoal"
+    >
+      {/* Minimal Carousel Header */}
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-[#C4B28D]/80">
+        <div className="flex items-center gap-2 text-xs font-semibold text-forest">
+          <span className="font-mono text-[11px] font-bold text-forest bg-[#D8C59B]/85 border border-[#B89B62]/65 px-2.5 py-0.5 rounded-full tabular-nums">
+            {String(normalizedIndex + 1).padStart(2, '0')} / {String(safeLength).padStart(2, '0')}
+          </span>
+          <span className="hidden sm:inline text-charcoal/80 font-medium">Swipe or drag</span>
         </div>
 
-        {/* Draggable & Swipeable Visual Slide Stage */}
-        <div className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-stone bg-forest-deep touch-pan-y select-none">
-          <AnimatePresence initial={false} custom={direction} mode="popLayout">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            data-sound="slide"
+            onClick={() => goTo(normalizedIndex - 1, -1, false)}
+            aria-label="Previous sport"
+            className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            data-sound="slide"
+            onClick={() => goTo(normalizedIndex + 1, 1, false)}
+            aria-label="Next sport"
+            className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Persistent Draggable & Swipeable Visual Slide Stage */}
+      <div className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-[#C2B08A] bg-forest-deep select-none">
+        <motion.div
+          style={{ x: stageDragX, touchAction: 'pan-y' }}
+          drag={safeLength > 1 ? 'x' : false}
+          dragDirectionLock
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.28}
+          onDragStart={() => setPaused(true)}
+          onDragEnd={handleDragEnd}
+          className="absolute inset-0 cursor-grab active:cursor-grabbing"
+        >
+          <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentSport.id}
               custom={direction}
@@ -136,23 +151,18 @@ export function HeroSportCarousel({
                 enter: (dir: number) =>
                   prefersReducedMotion
                     ? { opacity: 1 }
-                    : { x: dir > 0 ? 72 : -72, opacity: 0, scale: 0.98 },
-                center: { x: 0, opacity: 1, scale: 1 },
+                    : { x: dir > 0 ? 54 : -54, opacity: 0.4 },
+                center: { x: 0, opacity: 1 },
                 exit: (dir: number) =>
                   prefersReducedMotion
                     ? { opacity: 0 }
-                    : { x: dir > 0 ? -72 : 72, opacity: 0, scale: 0.98 },
+                    : { x: dir > 0 ? -54 : 54, opacity: 0.25 },
               }}
               initial="enter"
               animate="center"
               exit="exit"
-              transition={{ duration: 0.34, ease: SLIDE_EASE }}
-              drag={safeLength > 1 ? 'x' : false}
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.35}
-              onDragStart={() => setPaused(true)}
-              onDragEnd={handleDragEnd}
-              className="absolute inset-0 cursor-grab active:cursor-grabbing"
+              transition={{ duration: 0.28, ease: SLIDE_EASE }}
+              className="absolute inset-0 pointer-events-none"
             >
               <img
                 src={getSportImage(currentSport, 720)}
@@ -162,31 +172,31 @@ export function HeroSportCarousel({
                   e.currentTarget.onerror = null;
                   e.currentTarget.src = getSportFallbackImage(currentSport, 720);
                 }}
-                className="w-full h-full object-cover object-center pointer-events-none"
+                className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/35 to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/35 to-transparent" />
 
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <span className="px-2.5 py-0.5 rounded-full bg-forest/90 border border-gold/40 text-cream text-[10px] font-semibold uppercase tracking-wider">
                     {currentSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-cream/95 border border-stone text-forest text-[10px] font-semibold uppercase tracking-wider">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#EFE3C8]/95 border border-[#C2B08A] text-forest text-[10px] font-semibold uppercase tracking-wider">
                     {currentSport.teamCapacity === 1
                       ? 'Solo (1)'
                       : `${currentSport.teamCapacity} Players`}
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-forest-deep/75 border border-white/15 text-[10px] text-cream/85">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-forest-deep/80 border border-white/15 text-[10px] text-cream/90">
                   <MoveHorizontal className="w-3 h-3 text-gold" /> Drag
                 </span>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 p-4 pointer-events-none">
+              <div className="absolute inset-x-0 bottom-0 p-4">
                 <motion.h3
-                  initial={prefersReducedMotion ? false : { y: 8, opacity: 0 }}
+                  initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{ duration: 0.22 }}
                   className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase leading-none"
                 >
                   {currentSport.name}
@@ -197,55 +207,56 @@ export function HeroSportCarousel({
               </div>
             </motion.div>
           </AnimatePresence>
-        </div>
+        </motion.div>
+      </div>
 
-        {/* Moving Animated Sport Name Carousel Rail */}
-        <div className="relative mt-3.5 overflow-hidden">
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-cream-surface to-transparent z-10" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-cream-surface to-transparent z-10" />
-          <div className="flex items-center justify-center gap-1.5 px-2">
-            {visibleNameIndices.map((idx) => {
-              const s = sports[idx];
-              if (!s) return null;
-              const isActive = idx === normalizedIndex;
-              return (
-                <motion.button
-                  key={`${s.id}-${idx}`}
-                  layout
-                  type="button"
-                  onClick={() => goTo(idx)}
-                  transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                  className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
-                    isActive
-                      ? 'bg-forest text-cream shadow-sm'
-                      : 'bg-cream border border-stone text-charcoal-muted hover:text-forest hover:border-forest/40'
-                  }`}
-                >
-                  {s.name}
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Clean Action Footer */}
-        <div className="flex items-center justify-between gap-3 mt-3.5 pt-3 border-t border-stone text-xs">
-          <button
-            type="button"
-            onClick={onBrowseAll}
-            className="text-forest hover:text-gold-ink font-semibold inline-flex items-center gap-1 transition-colors"
-          >
-            All {safeLength} sports <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-          <Link
-            to={`/register?sport=${currentSport.id}`}
-            className="inline-flex items-center gap-1 text-forest font-bold hover:text-gold-ink transition-colors"
-          >
-            Register · {currentSport.name} <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+      {/* Moving Animated Sport Name Carousel Rail */}
+      <div className="relative mt-3.5 overflow-hidden">
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#E5D7B8] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#E5D7B8] to-transparent z-10" />
+        <div className="flex items-center justify-center gap-1.5 px-2">
+          {visibleNameIndices.map((idx) => {
+            const s = sports[idx];
+            if (!s) return null;
+            const isActive = idx === normalizedIndex;
+            return (
+              <motion.button
+                key={`${s.id}-${idx}`}
+                layout
+                type="button"
+                data-sound="slide"
+                onClick={() => goTo(idx, undefined, false)}
+                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                className={`px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
+                  isActive
+                    ? 'bg-forest text-cream shadow-sm'
+                    : 'bg-[#EFE3C8] border border-[#C4B28D] text-charcoal/80 hover:text-forest hover:border-forest/50'
+                }`}
+              >
+                {s.name}
+              </motion.button>
+            );
+          })}
         </div>
       </div>
-    </Tilt3DCard>
+
+      {/* Clean Action Footer */}
+      <div className="flex items-center justify-between gap-3 mt-3.5 pt-3 border-t border-[#C4B28D]/80 text-xs">
+        <button
+          type="button"
+          onClick={onBrowseAll}
+          className="text-forest hover:text-gold-ink font-semibold inline-flex items-center gap-1 transition-colors"
+        >
+          All {safeLength} sports <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+        <Link
+          to={`/register?sport=${currentSport.id}`}
+          className="inline-flex items-center gap-1 text-forest font-bold hover:text-gold-ink transition-colors"
+        >
+          Register · {currentSport.name} <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -337,7 +348,7 @@ interface SportsTrackCarouselProps {
 }
 
 /**
- * Horizontal draggable & swipeable sports card carousel for the `#sports` section.
+ * Lively auto-gliding, draggable, and swipeable sports card carousel for `#sports`.
  */
 export function SportsTrackCarousel({
   sports,
@@ -348,6 +359,8 @@ export function SportsTrackCarousel({
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
+  const pausedUntilRef = useRef(0);
+  const [hovered, setHovered] = useState(false);
 
   const trackX = useMotionValue(0);
   const [maxDrag, setMaxDrag] = useState(0);
@@ -380,7 +393,45 @@ export function SportsTrackCarousel({
     return unsub;
   }, [trackX, maxDrag]);
 
+  // Smooth continuous drift animation so cards glide lively until hovered/dragged/selected
+  useEffect(() => {
+    if (prefersReducedMotion || maxDrag <= 12) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+    let direction: -1 | 1 = -1; // -1 moves left (decreasing x toward -maxDrag)
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+
+      const isPaused =
+        hovered ||
+        draggingRef.current ||
+        Boolean(activeSportId) ||
+        now < pausedUntilRef.current;
+
+      if (!isPaused) {
+        const speedPxPerSec = 42;
+        let next = trackX.get() + direction * speedPxPerSec * dt;
+        if (next <= -maxDrag) {
+          next = -maxDrag;
+          direction = 1;
+        } else if (next >= 0) {
+          next = 0;
+          direction = -1;
+        }
+        trackX.set(next);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [prefersReducedMotion, maxDrag, hovered, activeSportId, trackX]);
+
   const stepBy = (dir: -1 | 1) => {
+    pausedUntilRef.current = performance.now() + 4500;
     const containerW = containerRef.current?.clientWidth || 640;
     const step = Math.max(260, Math.round(containerW * 0.72));
     const current = trackX.get();
@@ -393,17 +444,26 @@ export function SportsTrackCarousel({
   };
 
   return (
-    <div className="relative">
+    <div
+      data-testid="sports-track-carousel"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onPointerDown={() => setHovered(true)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
+      className="relative"
+    >
       {/* Carousel Controls Bar */}
       <div className="flex items-center justify-between gap-3 mb-3.5">
-        <div className="inline-flex items-center gap-1.5 text-xs text-charcoal-muted font-medium">
+        <div className="inline-flex items-center gap-2 text-xs text-charcoal-muted font-medium">
           <MoveHorizontal className="w-4 h-4 text-gold-ink" />
-          <span>Drag horizontally or use arrows to browse</span>
+          <span>Auto-moving arena showcase · Drag or click any card for details</span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
+            data-sound="slide"
             onClick={() => stepBy(-1)}
             disabled={!canPrev}
             aria-label="Scroll sports left"
@@ -413,6 +473,7 @@ export function SportsTrackCarousel({
           </button>
           <button
             type="button"
+            data-sound="slide"
             onClick={() => stepBy(1)}
             disabled={!canNext}
             aria-label="Scroll sports right"
@@ -424,7 +485,7 @@ export function SportsTrackCarousel({
       </div>
 
       {/* Draggable / Swipeable Viewport */}
-      <div ref={containerRef} className="overflow-hidden -mx-1 px-1 py-1">
+      <div ref={containerRef} className="overflow-hidden -mx-1 px-1 py-3">
         <motion.div
           ref={trackRef}
           style={{ x: trackX }}
@@ -433,6 +494,7 @@ export function SportsTrackCarousel({
           dragElastic={0.14}
           onDragStart={() => {
             draggingRef.current = true;
+            pausedUntilRef.current = performance.now() + 4500;
           }}
           onDragEnd={() => {
             setTimeout(() => {
@@ -444,52 +506,51 @@ export function SportsTrackCarousel({
           {sports.map((sport) => {
             const isSelected = activeSportId === sport.id;
             return (
-              <div key={sport.id} className="w-[220px] sm:w-[244px] flex-shrink-0">
-                <Tilt3DCard maxTilt={5} className="rounded-2xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (draggingRef.current) return;
-                      onSelectSport(sport);
+              <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
+                <button
+                  type="button"
+                  data-sound="slide"
+                  onClick={() => {
+                    if (draggingRef.current) return;
+                    onSelectSport(sport);
+                  }}
+                  className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-forest-deep ${
+                    isSelected
+                      ? 'border-forest shadow-2xl shadow-forest-deep/35 ring-[3px] ring-gold -translate-y-2 scale-[1.03]'
+                      : 'border-stone hover:border-forest hover:-translate-y-1 shadow-md'
+                  }`}
+                >
+                  <img
+                    src={getSportImage(sport, 480)}
+                    alt={sport.name}
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = getSportFallbackImage(sport, 480);
                     }}
-                    className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-colors duration-200 bg-forest-deep ${
-                      isSelected
-                        ? 'border-forest shadow-xl ring-2 ring-gold'
-                        : 'border-stone hover:border-forest'
-                    }`}
-                  >
-                    <img
-                      src={getSportImage(sport, 480)}
-                      alt={sport.name}
-                      draggable={false}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.onerror = null;
-                        e.currentTarget.src = getSportFallbackImage(sport, 480);
-                      }}
-                      className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1 pointer-events-none">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream">
-                        <Users className="w-3 h-3 text-gold" />
-                        {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
-                      </span>
-                      <span className="px-2 py-0.5 rounded bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold">
-                        {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
-                      </span>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
-                      <h3 className="font-display text-xl font-bold text-cream uppercase tracking-wide leading-tight">
-                        {sport.name}
-                      </h3>
-                      <p className="text-cream/80 text-xs mt-1 line-clamp-2">
-                        {sport.description}
-                      </p>
-                    </div>
-                  </button>
-                </Tilt3DCard>
+                    className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-1 pointer-events-none">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream">
+                      <Users className="w-3 h-3 text-gold" />
+                      {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold">
+                      {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
+                    </span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
+                    <h3 className="font-display text-xl font-bold text-cream uppercase tracking-wide leading-tight">
+                      {sport.name}
+                    </h3>
+                    <p className="text-cream/80 text-xs mt-1 line-clamp-2">
+                      {sport.description}
+                    </p>
+                  </div>
+                </button>
               </div>
             );
           })}

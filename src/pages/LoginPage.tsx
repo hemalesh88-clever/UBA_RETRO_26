@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { getStudentProfile, isAdminUser } from '../lib/firestore';
 import {
@@ -13,6 +13,7 @@ import {
   useAppStore,
 } from '../store/appStore';
 import {
+  formatAuthorizedDomainsLabel,
   getDisplayEventTitle,
   validateAuthorizedEmail,
 } from '../utils/helpers';
@@ -66,10 +67,16 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const [profile, adminStatus] = await Promise.all([
-        getStudentProfile(cred.user.uid),
-        isAdminUser(cred.user.uid),
-      ]);
+      const adminStatus = await isAdminUser(cred.user.uid).catch(() => false);
+      if (!adminStatus && !validateAuthorizedEmail(cred.user.email || email.trim(), allowedDomains)) {
+        await signOut(auth).catch(() => {});
+        const domainMsg = `Only official RIT college emails (${formatAuthorizedDomainsLabel(allowedDomains)}) are permitted.`;
+        setAuthConfigError(domainMsg);
+        toast.error(domainMsg, { duration: 6000 });
+        return;
+      }
+
+      const profile = await getStudentProfile(cred.user.uid);
       setStudentProfile(profile);
       setIsAdmin(adminStatus);
       if (adminStatus) {

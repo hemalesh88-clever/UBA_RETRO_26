@@ -29,6 +29,7 @@ import {
 import {
   formatAuthorizedDomainsLabel,
   getDisplayEventTitle,
+  getPublicActiveSports,
   getSportFallbackImage,
   getSportImage,
   normalizeEmail,
@@ -141,13 +142,7 @@ export default function RegisterPage() {
 
   const { setSelectedSport } = useAuthShowcase();
 
-  const activeSports = useMemo(
-    () =>
-      sports
-        .filter((s) => s.active !== false)
-        .sort((a, b) => a.displayOrder - b.displayOrder),
-    [sports]
-  );
+  const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
 
   const selectedSportData = useMemo(
     () => activeSports.find((s) => s.id === (selectedSportValue || searchParams.get('sport') || '')) || null,

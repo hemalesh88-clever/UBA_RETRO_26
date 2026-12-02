@@ -500,12 +500,13 @@ service cloud.firestore {
     function isAuthorizedEmailDomain(email) {
       let settingsPath = /databases/$(database)/documents/eventSettings/main;
       let parts = email.lower().trim().split("@");
-      return !exists(settingsPath) ||
-             !('authorizedDomains' in get(settingsPath).data) ||
-             !(get(settingsPath).data.authorizedDomains is list) ||
-             get(settingsPath).data.authorizedDomains.size() == 0 ||
-             (parts.size() == 2 &&
-              isDomainAllowedInList(parts[1], get(settingsPath).data.authorizedDomains));
+      return parts.size() == 2 &&
+             ((exists(settingsPath) &&
+               'authorizedDomains' in get(settingsPath).data &&
+               get(settingsPath).data.authorizedDomains is list &&
+               get(settingsPath).data.authorizedDomains.size() > 0)
+               ? isDomainAllowedInList(parts[1], get(settingsPath).data.authorizedDomains)
+               : matchesCleanDomain(parts[1], 'ritchennai.edu.in'));
     }
 
     function hasValidUniqueLocksAfter(data, uid) {

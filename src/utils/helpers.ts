@@ -199,6 +199,32 @@ export function groupSportsByCategory(sports: SportData[]): {
   };
 }
 
+const EXCLUDED_PUBLIC_SPORT_IDS = new Set(['athletics', 'skating', 'boxing']);
+
+/**
+ * Returns clean, deduplicated public sports ordered for landing showcases & tickers
+ * (filters out inactive docs, legacy excluded sports, and integration test artifacts).
+ */
+export function getPublicActiveSports(sports: SportData[]): SportData[] {
+  const seenNames = new Set<string>();
+  const result: SportData[] = [];
+
+  const sorted = [...sports].sort((a, b) => a.displayOrder - b.displayOrder);
+  for (const sport of sorted) {
+    if (sport.active === false) continue;
+    const idLower = (sport.id || '').trim().toLowerCase();
+    const nameLower = (sport.name || '').trim().toLowerCase();
+    if (!nameLower) continue;
+    if (EXCLUDED_PUBLIC_SPORT_IDS.has(idLower) || EXCLUDED_PUBLIC_SPORT_IDS.has(nameLower)) continue;
+    if (/^(duo|solo)[_\s-]/i.test(idLower) || /\btest\b/i.test(nameLower)) continue;
+    if (seenNames.has(nameLower)) continue;
+
+    seenNames.add(nameLower);
+    result.push(sport);
+  }
+  return result;
+}
+
 export function getDisplayEventTitle(settings: EventSettings | null): {
   title: string;
   isOfficial: boolean;

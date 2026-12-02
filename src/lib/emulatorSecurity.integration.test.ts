@@ -143,8 +143,12 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
 
     const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const tail5 = suffix.slice(-5);
+    const duoSportId = `duo_${suffix}`;
+    const soloSportId = `solo_${suffix}`;
 
-    // 1. Unauthorized email domain rejected by registerStudent
+    try {
+
+    // 1. Unauthorized email domain rejected by both registerStudent Cloud Function AND direct Firestore rules
     const outsider = await signUpEmulatorUser(`outsider_${suffix}@gmail.com`, 'Secret123!');
     const domainReject = await callCallable('registerStudent', outsider.idToken, {
       name: 'Outsider User',
@@ -157,6 +161,32 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       selectedSport: 'chess',
     });
     expect(domainReject.status).toBe(403);
+
+    const directDomainReject = await fetch(`${FIRESTORE_EMU}/students?documentId=${outsider.localId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${outsider.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          uid: { stringValue: outsider.localId },
+          name: { stringValue: 'Outsider User' },
+          mobile: { stringValue: `91234${tail5}` },
+          email: { stringValue: outsider.email },
+          className: { stringValue: 'II Year' },
+          department: { stringValue: 'CSE' },
+          section: { stringValue: 'B' },
+          rollNumber: { stringValue: `21172490${tail5}` },
+          selectedSport: { stringValue: 'chess' },
+          teamId: { nullValue: null },
+          teamRole: { nullValue: null },
+          status: { stringValue: 'active' },
+          registrationDate: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(directDomainReject.status).toBe(403);
 
     // 2. Seed admin user, sports, and eventSettings via owner token in Emulator
     const admin = await signUpEmulatorUser(`admin_${suffix}@ritchennai.edu.in`, 'AdminSecret123!');
@@ -175,8 +205,6 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect([200, 409]).toContain(seedAdmin.status);
 
-    const duoSportId = `duo_${suffix}`;
-    const soloSportId = `solo_${suffix}`;
     for (const [id, name, capacity] of [
       [duoSportId, 'Duo Test Badminton', 2],
       [soloSportId, 'Solo Test Chess', 1],
@@ -449,5 +477,15 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       selectedSport: 'nonexistent-fabricated-sport',
     });
     expect([400, 412]).toContain(regFabricated.status);
+    } finally {
+      await Promise.all(
+        [duoSportId, soloSportId].map((sportDocId) =>
+          fetch(`${FIRESTORE_EMU}/sports/${sportDocId}`, {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer owner' },
+          }).catch(() => {})
+        )
+      );
+    }
   }, 60000);
 });

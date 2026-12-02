@@ -24,6 +24,9 @@ import {
   ChevronDown,
   BookOpen,
   HelpCircle,
+  Clock,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
@@ -38,6 +41,7 @@ import {
 import { useAppStore, type SportData } from '../store/appStore';
 import {
   getDisplayEventTitle,
+  getPublicActiveSports,
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
@@ -96,13 +100,14 @@ export default function LandingPage() {
   const prefersReducedMotion = useReducedMotion();
 
   const [activeSport, setActiveSport] = useState<SportData | null>(null);
+  const [heroSport, setHeroSport] = useState<SportData | null>(null);
   const [arenaFilter, setArenaFilter] = useState<ArenaFilter>('all');
-  const [arenaView, setArenaView] = useState<'carousel' | 'grid'>('carousel');
   const [arenaSearch, setArenaSearch] = useState('');
   const [activePillarIndex, setActivePillarIndex] = useState(0);
   const [activeGuideTab, setActiveGuideTab] = useState<'workflow' | 'rules' | 'qr' | 'uba'>('workflow');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeJourneyStep, setActiveJourneyStep] = useState(0);
+  const [activeScheduleIdx, setActiveScheduleIdx] = useState(0);
   const [passMode, setPassMode] = useState<'team' | 'solo'>('team');
   const [passFlipped, setPassFlipped] = useState(false);
 
@@ -126,15 +131,13 @@ export default function LandingPage() {
   const heroBottomWord = titleWords.slice(1).join(' ') || '26';
   const whatsappLink = eventSettings?.whatsappLink?.trim();
 
-  const activeSports = useMemo(
-    () =>
-      sports
-        .filter((s) => s.active !== false)
-        .sort((a, b) => a.displayOrder - b.displayOrder),
-    [sports]
-  );
+  const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
 
-  const heroPreviewSport = activeSport || activeSports[0] || null;
+  const selectSportForDetails = (sport: SportData | null) => {
+    setActiveSport(sport);
+  };
+
+  const heroPreviewSport = heroSport || activeSport || activeSports[0] || null;
   const activeHeroImage = getSportImage(
     heroPreviewSport || { id: 'cricket', name: 'Cricket' },
     1080
@@ -324,10 +327,10 @@ export default function LandingPage() {
                 className="flex flex-wrap items-center gap-3 mt-6"
               >
                 <Link
-                  to={activeSport ? `/register?sport=${activeSport.id}` : '/register'}
+                  to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
                   className="inline-flex items-center gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
                 >
-                  {activeSport ? `Register · ${activeSport.name}` : 'Register Now'}
+                  {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </Link>
                 <Link
@@ -372,8 +375,8 @@ export default function LandingPage() {
             >
               <HeroSportCarousel
                 sports={activeSports}
-                activeSport={activeSport}
-                onSelectSport={setActiveSport}
+                activeSport={heroSport}
+                onSelectSport={setHeroSport}
                 onBrowseAll={() => scrollToSection('sports')}
               />
             </motion.div>
@@ -450,8 +453,11 @@ export default function LandingPage() {
           </div>
 
           {/* Unified Single Interactive Pillars & Specification Container */}
-          <div className="rounded-3xl bg-cream-surface border border-stone overflow-hidden shadow-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-b border-stone">
+          <div
+            data-testid="overview-pillars-container"
+            className="rounded-3xl bg-forest border-[3px] border-forest overflow-hidden shadow-md"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[3px] bg-forest border-b-[3px] border-forest">
               {highlightCards.map((card, idx) => {
                 const selected = activePillarIndex === idx;
                 return (
@@ -460,10 +466,11 @@ export default function LandingPage() {
                     type="button"
                     onClick={() => setActivePillarIndex(idx)}
                     aria-pressed={selected}
-                    className={`w-full text-left p-5 transition-colors flex flex-col justify-between border-b sm:border-b-0 sm:border-r last:border-r-0 border-stone ${selected
-                      ? 'bg-cream-elevated ring-2 ring-inset ring-forest/70'
-                      : 'hover:bg-cream/80'
-                      }`}
+                    className={`w-full text-left p-5 transition-colors flex flex-col justify-between ${
+                      selected
+                        ? 'bg-cream-elevated shadow-[inset_0_-4px_0_0_#C69A45]'
+                        : 'bg-cream-surface hover:bg-cream'
+                    }`}
                   >
                     <div>
                       <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3 ${card.accent}`}>
@@ -481,39 +488,41 @@ export default function LandingPage() {
               })}
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={selectedPillar.title}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
-                className="p-5 sm:p-6 bg-cream-elevated/70 flex flex-col md:flex-row md:items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0 ${selectedPillar.accent}`}>
-                    <selectedPillar.icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-forest font-bold text-sm uppercase tracking-wide">
-                      {selectedPillar.title}
+            <div className="bg-cream-elevated">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={selectedPillar.title}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2 }}
+                  className="p-5 sm:p-6 bg-cream-elevated flex flex-col md:flex-row md:items-center justify-between gap-4"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className={`w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0 ${selectedPillar.accent}`}>
+                      <selectedPillar.icon className="w-5 h-5" />
                     </div>
-                    <p className="text-charcoal-muted text-xs sm:text-sm mt-0.5 leading-relaxed max-w-3xl">
-                      {selectedPillar.detail}
-                    </p>
+                    <div>
+                      <div className="text-forest font-bold text-sm uppercase tracking-wide">
+                        {selectedPillar.title}
+                      </div>
+                      <p className="text-charcoal-muted text-xs sm:text-sm mt-0.5 leading-relaxed max-w-3xl">
+                        {selectedPillar.detail}
+                      </p>
+                    </div>
                   </div>
-                </div>
-                {selectedPillar.ctaTo ? (
-                  <Link to={selectedPillar.ctaTo} className="btn-primary text-xs py-2.5 px-5 rounded-2xl whitespace-nowrap flex-shrink-0">
-                    {selectedPillar.ctaLabel} <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                ) : (
-                  <a href={selectedPillar.ctaHref} className="btn-secondary text-xs py-2.5 px-5 rounded-2xl whitespace-nowrap flex-shrink-0">
-                    {selectedPillar.ctaLabel} <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
-                )}
-              </motion.div>
-            </AnimatePresence>
+                  {selectedPillar.ctaTo ? (
+                    <Link to={selectedPillar.ctaTo} className="btn-primary text-xs py-2.5 px-5 rounded-2xl whitespace-nowrap flex-shrink-0">
+                      {selectedPillar.ctaLabel} <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  ) : (
+                    <a href={selectedPillar.ctaHref} className="btn-secondary text-xs py-2.5 px-5 rounded-2xl whitespace-nowrap flex-shrink-0">
+                      {selectedPillar.ctaLabel} <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
 
           {/* Interactive Application Guide & Knowledge Base */}
@@ -721,29 +730,6 @@ export default function LandingPage() {
                   );
                 })}
               </div>
-
-              <div className="inline-flex items-center bg-cream border border-stone rounded-xl p-1 text-xs font-semibold flex-shrink-0 self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setArenaView('carousel')}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-colors ${arenaView === 'carousel'
-                    ? 'bg-forest text-white'
-                    : 'text-charcoal-muted hover:text-forest'
-                    }`}
-                >
-                  Carousel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setArenaView('grid')}
-                  className={`px-3 py-1.5 min-h-[34px] rounded-lg transition-colors ${arenaView === 'grid'
-                    ? 'bg-forest text-white'
-                    : 'text-charcoal-muted hover:text-forest'
-                    }`}
-                >
-                  Grid
-                </button>
-              </div>
             </div>
           </div>
 
@@ -751,55 +737,125 @@ export default function LandingPage() {
             {activeSport && (
               <motion.div
                 key={activeSport.id}
-                initial={{ opacity: 0, y: -8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="mb-6 p-4 sm:p-5 rounded-2xl bg-cream border border-forest/35 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md"
+                data-testid="raised-sport-detail"
+                initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -10, scale: 0.98 }}
+                transition={{ duration: 0.28, ease: EASE_CURVE }}
+                className="mb-7 p-5 sm:p-6 rounded-3xl bg-cream-elevated border-[3px] border-forest ring-4 ring-gold/30 shadow-2xl shadow-forest-deep/20"
               >
-                <div className="flex items-center gap-4 min-w-0">
-                  <img
-                    src={getSportImage(activeSport, 240)}
-                    alt={activeSport.name}
-                    onError={(e) => {
-                      e.currentTarget.onerror = null;
-                      e.currentTarget.src = getSportFallbackImage(activeSport, 240);
-                    }}
-                    className="w-16 h-16 rounded-xl object-cover object-center border border-stone flex-shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-display text-2xl font-bold text-forest uppercase">
-                        {activeSport.name}
-                      </h3>
-                      <span className="badge badge-forest text-[10px]">
+                <div className="flex flex-col lg:flex-row gap-6 items-stretch">
+                  <div className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-forest-deep flex-shrink-0 shadow-md">
+                    <img
+                      src={getSportImage(activeSport, 720)}
+                      alt={activeSport.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = getSportFallbackImage(activeSport, 720);
+                      }}
+                      className="w-full h-full object-cover object-center"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/85 via-transparent to-transparent" />
+                    <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-forest/95 border border-gold/40 text-cream text-[10px] font-bold uppercase tracking-wider">
                         {activeSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                       </span>
-                      <span className={`badge ${activeSport.teamCapacity === 1 ? 'badge-green' : 'badge-gold'} text-[10px]`}>
-                        {activeSport.teamCapacity === 1
-                          ? '1 Player Solo Valid'
-                          : `${activeSport.teamCapacity} Players / Team`}
+                      <span className="px-2.5 py-0.5 rounded-full bg-gold text-forest-deep text-[10px] font-bold uppercase tracking-wider">
+                        #{String(activeSport.displayOrder).padStart(2, '0')}
                       </span>
                     </div>
-                    <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
-                      {activeSport.description}
-                      {activeSport.equipmentRequirements ? ` · Kit: ${activeSport.equipmentRequirements}` : ''}
-                    </p>
                   </div>
-                </div>
-                <div className="flex items-center gap-2.5 flex-shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSport(null)}
-                    className="btn-secondary text-xs py-2.5 px-3"
-                  >
-                    Clear
-                  </button>
-                  <Link
-                    to={`/register?sport=${activeSport.id}`}
-                    className="btn-primary text-xs sm:text-sm py-2.5 px-5"
-                  >
-                    Register for {activeSport.name} <ArrowRight className="w-4 h-4" />
-                  </Link>
+
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <h3 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase leading-none">
+                            {activeSport.name}
+                          </h3>
+                          <span
+                            className={`badge ${activeSport.teamCapacity === 1 ? 'badge-green' : 'badge-gold'} text-xs`}
+                          >
+                            {activeSport.teamCapacity === 1
+                              ? 'Solo Entry (1 Player)'
+                              : `Squad of ${activeSport.teamCapacity} Players`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => selectSportForDetails(null)}
+                          aria-label="Close sport details"
+                          className="w-9 h-9 rounded-full bg-cream hover:bg-forest hover:text-cream border border-stone text-forest flex items-center justify-center transition-colors flex-shrink-0"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <p className="text-charcoal-muted text-sm sm:text-base mt-2.5 leading-relaxed">
+                        {activeSport.description}
+                      </p>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                        <div className="p-3 rounded-2xl bg-cream border border-stone">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
+                            Equipment &amp; Kit
+                          </div>
+                          <p className="text-xs text-charcoal font-medium leading-snug">
+                            {activeSport.equipmentRequirements || 'Standard collegiate sports kit'}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-cream border border-stone">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
+                            Roster &amp; QR Unlock
+                          </div>
+                          <p className="text-xs text-charcoal font-medium leading-snug">
+                            {activeSport.teamCapacity === 1
+                              ? 'Individual entry — QR gate pass unlocks immediately on registration.'
+                              : `Leader invites up to ${activeSport.teamCapacity - 1} teammates; full squad unlocks QR pass.`}
+                          </p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-cream border border-stone">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
+                            Included Benefits
+                          </div>
+                          <p className="text-xs text-charcoal font-medium leading-snug">
+                            Eligible for team-wise ₹25L kit grants + complimentary event-day meals.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-stone">
+                      <button
+                        type="button"
+                        data-sound="slide"
+                        onClick={() => {
+                          const idx = activeSports.findIndex((s) => s.id === activeSport.id);
+                          const next = activeSports[(idx + 1) % activeSports.length];
+                          if (next) selectSportForDetails(next);
+                        }}
+                        className="btn-secondary text-xs py-2.5 px-4"
+                      >
+                        Next Sport Preview <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => selectSportForDetails(null)}
+                          className="btn-secondary text-xs py-2.5 px-4"
+                        >
+                          Close
+                        </button>
+                        <Link
+                          to={`/register?sport=${activeSport.id}`}
+                          className="btn-primary text-xs sm:text-sm py-2.5 px-5"
+                        >
+                          Register for {activeSport.name} <ArrowRight className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -809,60 +865,12 @@ export default function LandingPage() {
             <div className="card text-center py-12 text-charcoal-muted text-sm">
               No sports match &ldquo;{arenaSearch}&rdquo;. Try clearing your filter.
             </div>
-          ) : arenaView === 'carousel' ? (
+          ) : (
             <SportsTrackCarousel
               sports={filteredSports}
               activeSportId={activeSport?.id}
-              onSelectSport={setActiveSport}
+              onSelectSport={selectSportForDetails}
             />
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-              {filteredSports.map((sport) => {
-                const isSelected = activeSport?.id === sport.id;
-                return (
-                  <Tilt3DCard key={sport.id} maxTilt={6} className="rounded-xl">
-                    <button
-                      type="button"
-                      onClick={() => setActiveSport(sport)}
-                      className={`w-full text-left relative group rounded-xl overflow-hidden aspect-[4/4] sm:aspect-[4/5] border-2 transition-colors duration-200 active:scale-[0.98] bg-forest-deep ${isSelected
-                        ? 'border-forest shadow-xl ring-2 ring-gold'
-                        : 'border-stone hover:border-forest'
-                        }`}
-                    >
-                      <img
-                        src={getSportImage(sport, 480)}
-                        alt={sport.name}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = getSportFallbackImage(sport, 480);
-                        }}
-                        className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/35 to-transparent" />
-                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-1">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream">
-                          <Users className="w-3 h-3 text-gold" />
-                          {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
-                        </span>
-                        <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold">
-                          {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
-                        </span>
-                      </div>
-                      <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-cream uppercase tracking-wide leading-tight">
-                          {sport.name}
-                        </h3>
-                        <p className="text-cream/80 text-[11px] sm:text-xs mt-1 line-clamp-2">
-                          {sport.description}
-                        </p>
-                      </div>
-                    </button>
-                  </Tilt3DCard>
-                );
-              })}
-            </div>
           )}
         </motion.div>
       </section>
@@ -982,7 +990,7 @@ export default function LandingPage() {
                       <div className="mt-4 p-4 rounded-2xl bg-forest-deep/85 border border-white/15 flex items-center justify-between gap-4">
                         <div className="min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-cream/75">
-                            {passMode === 'team' ? 'Cricket · Football · Basketball' : 'Chess · Athletics · Skating'}
+                            {passMode === 'team' ? 'Cricket · Football · Basketball' : 'Swimming · Yoga'}
                           </div>
                           <div className="text-cream font-display text-lg uppercase mt-0.5 truncate">
                             {passMode === 'team' ? 'Leader-Approved Team' : 'Instant Solo Pass'}
@@ -1148,6 +1156,130 @@ export default function LandingPage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </motion.div>
+      </section>
+
+      {/* ─── SECTION 05: CHAMPIONSHIP DAY SCHEDULE & CONDUCT PROTOCOL ─── */}
+      <section id="schedule" className="py-14 sm:py-18 bg-cream-surface border-t border-stone">
+        <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="grid lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7">
+              <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-2 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> Event Day Schedule · Dec 6, 2026
+              </div>
+              <h2 className="section-title mb-2">Championship Timeline</h2>
+              <p className="section-subtitle mb-6">
+                Tap any block to inspect reporting times, QR gate check-in windows, and match milestones.
+              </p>
+
+              <div className="space-y-2.5">
+                {[
+                  {
+                    time: '07:30 AM',
+                    title: 'Gate QR Verification & Kit Desk',
+                    detail:
+                      'Teams & solo athletes scan verified QR passes at the main entrance and collect squad kit allocations.',
+                  },
+                  {
+                    time: '08:30 AM',
+                    title: 'UBA Opening Assembly',
+                    detail:
+                      'Welcome note by Unnat Bharat Abhiyan mentors, sports captains oath, and court allocation briefing.',
+                  },
+                  {
+                    time: '09:15 AM',
+                    title: 'Outdoor & Indoor Knockouts',
+                    detail:
+                      'Simultaneous qualifiers across Cricket, Football, Hockey, Volleyball, Basketball, Badminton, Chess, and Carrom.',
+                  },
+                  {
+                    time: '12:45 PM',
+                    title: 'Complimentary Athlete Dining',
+                    detail:
+                      'Dedicated veg & non-veg refreshment counters open for all checked-in student athletes.',
+                  },
+                  {
+                    time: '02:30 PM',
+                    title: 'Finals, Trophy Presentation & Closing',
+                    detail:
+                      'Championship deciders followed by departmental honours and closing felicitation.',
+                  },
+                ].map((slot, idx) => {
+                  const selected = activeScheduleIdx === idx;
+                  return (
+                    <button
+                      key={slot.time}
+                      type="button"
+                      onClick={() => setActiveScheduleIdx(idx)}
+                      className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-4 ${
+                        selected
+                          ? 'bg-cream-elevated border-forest shadow-md ring-2 ring-gold/40'
+                          : 'bg-cream border-stone hover:border-forest/45'
+                      }`}
+                    >
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex-shrink-0 ${
+                          selected
+                            ? 'bg-forest text-cream'
+                            : 'bg-cream-elevated text-gold-ink border border-gold/40'
+                        }`}
+                      >
+                        {slot.time}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-display text-lg text-forest uppercase leading-tight">
+                          {slot.title}
+                        </div>
+                        <p className="text-xs sm:text-sm text-charcoal-muted mt-1 leading-relaxed">
+                          {slot.detail}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="rounded-3xl bg-forest text-cream p-6 sm:p-7 border-2 border-gold/45 shadow-xl">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-gold mb-2">
+                  <Sparkles className="w-3.5 h-3.5" /> Fair Play &amp; Verification
+                </div>
+                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide mb-4">
+                  Official Participation Standards
+                </h3>
+                <ul className="space-y-3 text-xs sm:text-sm text-cream/90">
+                  {[
+                    'Valid @ritchennai.edu.in college email and physical Student ID card mandatory at gate check-in.',
+                    'Each student may register in exactly one priority discipline for balanced fixtures.',
+                    'Team leaders manage squad invites and approvals; rosters lock cleanly once full.',
+                    'Non-marking indoor court shoes and required discipline kit must be worn on venue surfaces.',
+                    'Referees’ decisions on tie-breakers and timeouts are final across all 14 categories.',
+                  ].map((rule) => (
+                    <li key={rule} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
+                      <span>{rule}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap gap-3">
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center justify-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl transition-colors flex-1 min-w-[160px]"
+                  >
+                    Register Squad <ArrowRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    to="/login"
+                    className="inline-flex items-center justify-center gap-2 bg-cream text-forest font-semibold text-xs sm:text-sm px-5 py-3 rounded-2xl hover:bg-cream-elevated transition-colors"
+                  >
+                    Student Portal
+                  </Link>
+                </div>
+              </div>
             </div>
           </div>
         </motion.div>

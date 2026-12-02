@@ -3,6 +3,7 @@ import {
   formatAuthorizedDomainsLabel,
   formatStudentAcademic,
   getDisplayEventTitle,
+  getPublicActiveSports,
   getSportFallbackImage,
   getSportImage,
   getStatusColor,
@@ -97,6 +98,18 @@ describe('event title, countdown, status badges & image helpers', () => {
       )
     ).toBe('/sports/custom-cricket.jpg');
     expect(getSportFallbackImage({ id: 'boxing', name: 'Boxing' })).toBe('/sports/boxing.jpg');
+  });
+
+  it('deduplicates and excludes test/legacy artifacts in getPublicActiveSports', () => {
+    const mockList = [
+      { id: 'cricket', name: 'Cricket', description: '', imageUrl: '/sports/cricket.jpg', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 1 },
+      { id: 'cricket-dup', name: 'Cricket', description: '', imageUrl: '', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 2 },
+      { id: 'athletics', name: 'Athletics', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 3 },
+      { id: 'duo_12345', name: 'Duo Test Badminton', description: '', imageUrl: '', teamCapacity: 2, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 99 },
+      { id: 'solo_12345', name: 'Solo Test Chess', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 99 },
+      { id: 'yoga', name: 'Yoga', description: '', imageUrl: '/sports/yoga.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 14 },
+    ];
+    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'yoga']);
   });
 });
 
