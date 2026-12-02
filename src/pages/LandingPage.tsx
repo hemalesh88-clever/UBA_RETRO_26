@@ -52,6 +52,7 @@ import {
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
+  sanitizeExternalUrl,
   splitEventTitle,
 } from '../utils/helpers';
 
@@ -138,7 +139,7 @@ export default function LandingPage() {
   const [heroTopWord, heroBottomWord] = splitEventTitle(eventTitle);
   const heroTopWords = heroTopWord.split(/\s+/).filter(Boolean);
   const heroBottomWords = heroBottomWord ? heroBottomWord.split(/\s+/).filter(Boolean) : [];
-  const whatsappLink = eventSettings?.whatsappLink?.trim();
+  const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
 

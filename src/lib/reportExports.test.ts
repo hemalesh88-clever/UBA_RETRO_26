@@ -89,11 +89,20 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
     expect(emptySheetRows).toEqual([{ Info: 'No records available' }]);
   });
 
-  it('neutralizes CSV spreadsheet formula injection payloads', () => {
+  it('neutralizes CSV and XLSX spreadsheet formula injection payloads', async () => {
     expect(sanitizeCsvCell('=CMD("calc")')).toBe('"\'=CMD(""calc"")"');
     expect(sanitizeCsvCell('+1+1')).toBe('"\'+1+1"');
     expect(sanitizeCsvCell('-2+3')).toBe('"\'-2+3"');
     expect(sanitizeCsvCell('@SUM(A1:A2)')).toBe('"\'@SUM(A1:A2)"');
     expect(sanitizeCsvCell('Normal Name')).toBe('"Normal Name"');
+
+    const buf = await exportReportXLSX(
+      [{ name: 'Security', data: [{ Name: '=HYPERLINK("http://evil")', Count: 7 }] }],
+      'sec-check',
+      false
+    );
+    const wb = XLSX.read(buf, { type: 'array' });
+    const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets.Security);
+    expect(rows).toEqual([{ Name: '\'=HYPERLINK("http://evil")', Count: 7 }]);
   });
 });

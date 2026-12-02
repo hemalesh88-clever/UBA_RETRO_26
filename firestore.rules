@@ -156,11 +156,6 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Check if the caller owns the resource via stored uid field.
-    function isDocOwner() {
-      return isAuthenticated() && request.auth.uid == resource.data.uid;
-    }
-
     // Check if the caller is an active admin: an explicit adminUsers/{uid} record
     // takes precedence so revoked admins are blocked immediately even before token expiry.
     function isActiveAdmin() {
@@ -168,23 +163,6 @@ service cloud.firestore {
              (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
                ? get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active'
                : ('admin' in request.auth.token && request.auth.token.admin == true));
-    }
-
-    // Read a student profile document by UID.
-    function studentDoc(id) {
-      return get(/databases/$(database)/documents/students/$(id));
-    }
-
-    // Verify UID hasn't been tampered with on create.
-    function uidUnchanged() {
-      return !('uid' in request.resource.data) ||
-             request.resource.data.uid == request.auth.uid;
-    }
-
-    // Ensure UID field is not modified on update.
-    function uidNotModified() {
-      return !('uid' in request.resource.data) ||
-             request.resource.data.uid == resource.data.uid;
     }
 
     // Validate document IDs used in path interpolations (prevents '/' path traversal).
@@ -837,7 +815,7 @@ service cloud.firestore {
              getAfter(selfStudentPath).data.teamRole == null;
     }
 
-    function isMemberLeavingOrRemoved(teamId) {
+    function isMemberLeavingOrRemoved() {
       let oldData = resource.data;
       let newData = request.resource.data;
       return request.auth.uid == oldData.leaderId &&
@@ -855,7 +833,7 @@ service cloud.firestore {
                isOldQrRevokedAfter(oldData.qrCredentialId)));
     }
 
-    function isLeaderDisbandingSoloTeam(teamId) {
+    function isLeaderDisbandingSoloTeam() {
       let oldData = resource.data;
       let newData = request.resource.data;
       return request.auth.uid == oldData.leaderId &&
@@ -878,8 +856,8 @@ service cloud.firestore {
              ]) &&
              isRecent(request.resource.data.updatedAt) &&
              (isLeaderApprovingJoin(teamId) ||
-              isMemberLeavingOrRemoved(teamId) ||
-              isLeaderDisbandingSoloTeam(teamId));
+              isMemberLeavingOrRemoved() ||
+              isLeaderDisbandingSoloTeam());
     }
 
     function isValidQrCredential(data) {

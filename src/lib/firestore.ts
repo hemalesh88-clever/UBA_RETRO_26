@@ -1,4 +1,4 @@
-import { auth, db, functions } from '../lib/firebase';
+import { auth, db, functions, useCloudFunctions } from '../lib/firebase';
 import { httpsCallable } from 'firebase/functions';
 import {
   collection,
@@ -308,9 +308,126 @@ export async function getAllStudents(
 export async function adminUpdateStudent(
   uid: string,
   updates: Partial<StudentProfile>,
-  _actorId: string
+  actorId: string
 ): Promise<void> {
-  await callServerFn('adminUpdateStudentServer', { uid, updates });
+  if (useCloudFunctions) {
+    await callServerFn('adminUpdateStudentServer', { uid, updates });
+    return;
+  }
+
+  const changedKeys: string[] = [];
+  await runTxWithRetry(async (tx) => {
+    const studentRef = doc(db, 'students', uid);
+    const studentSnap = await tx.get(studentRef);
+    if (!studentSnap.exists()) throw new Error('Student record not found.');
+    const existing = studentSnap.data();
+
+    const nextMobile =
+      updates.mobile !== undefined ? normalizeMobile(updates.mobile) : undefined;
+    const nextRoll =
+      updates.rollNumber !== undefined ? normalizeRollNumber(updates.rollNumber) : undefined;
+
+    if (nextMobile !== undefined && !/^[6-9]\d{9}$/.test(nextMobile)) {
+      throw new Error('Valid 10-digit Indian mobile number is required.');
+    }
+    if (nextRoll !== undefined && !/^\d{13}$/.test(nextRoll)) {
+      throw new Error('Roll number must be an exact 13-digit numeric integer.');
+    }
+
+    const mobileChanged = nextMobile !== undefined && nextMobile !== existing.mobile;
+    const rollChanged = nextRoll !== undefined && nextRoll !== existing.rollNumber;
+
+    const newMobileLockRef = mobileChanged
+      ? doc(db, 'studentUniqueLocks', lockId('mobile', nextMobile!))
+      : null;
+    const newRollLockRef = rollChanged
+      ? doc(db, 'studentUniqueLocks', lockId('roll', nextRoll!))
+      : null;
+
+    const [mobileLockSnap, rollLockSnap] = await Promise.all([
+      newMobileLockRef ? tx.get(newMobileLockRef) : Promise.resolve(null),
+      newRollLockRef ? tx.get(newRollLockRef) : Promise.resolve(null),
+    ]);
+
+    if (mobileLockSnap?.exists() && mobileLockSnap.data().uid !== uid) {
+      throw new Error('Mobile number is already registered to another student.');
+    }
+    if (rollLockSnap?.exists() && rollLockSnap.data().uid !== uid) {
+      throw new Error('Roll number is already registered to another student.');
+    }
+
+    const patch: Record<string, unknown> = {};
+    if (updates.name !== undefined) {
+      const cleanName = updates.name.trim();
+      if (cleanName.length < 2 || cleanName.length > 100) {
+        throw new Error('Name must be between 2 and 100 characters.');
+      }
+      patch.name = cleanName;
+      changedKeys.push('name');
+    }
+    if (updates.className !== undefined) {
+      patch.className = updates.className.trim().slice(0, 50);
+      changedKeys.push('className');
+    }
+    if (updates.department !== undefined) {
+      const dept = updates.department.trim().slice(0, 60);
+      if (dept) {
+        patch.department = dept;
+        changedKeys.push('department');
+      }
+    }
+    if (updates.section !== undefined) {
+      patch.section = updates.section.trim().slice(0, 20);
+      changedKeys.push('section');
+    }
+    if (updates.selectedSport !== undefined) {
+      const cleanSport = updates.selectedSport.trim();
+      if (!cleanSport || cleanSport.includes('/')) {
+        throw new Error('Invalid sport selection.');
+      }
+      patch.selectedSport = cleanSport;
+      changedKeys.push('selectedSport');
+    }
+    if (updates.status !== undefined) {
+      if (updates.status !== 'active' && updates.status !== 'inactive') {
+        throw new Error('Status must be active or inactive.');
+      }
+      patch.status = updates.status;
+      changedKeys.push('status');
+    }
+
+    if (mobileChanged && newMobileLockRef && nextMobile) {
+      if (existing.mobile) {
+        tx.delete(doc(db, 'studentUniqueLocks', lockId('mobile', String(existing.mobile))));
+      }
+      tx.set(newMobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
+      patch.mobile = nextMobile;
+      changedKeys.push('mobile');
+    }
+
+    if (rollChanged && newRollLockRef && nextRoll) {
+      if (existing.rollNumber) {
+        tx.delete(doc(db, 'studentUniqueLocks', lockId('roll', String(existing.rollNumber))));
+      }
+      tx.set(newRollLockRef, { uid, type: 'roll', createdAt: serverTimestamp() });
+      patch.rollNumber = nextRoll;
+      changedKeys.push('rollNumber');
+    }
+
+    if (Object.keys(patch).length > 0) {
+      tx.update(studentRef, patch);
+    }
+  });
+
+  const resolvedActor = auth.currentUser?.uid || actorId;
+  if (resolvedActor && changedKeys.length > 0) {
+    await logAudit(
+      resolvedActor,
+      'UPDATE_STUDENT',
+      `students/${uid}`,
+      `Updated student (${changedKeys.join(', ')})`
+    );
+  }
 }
 
 // ─── Sports ──────────────────────────────────────────────────────────────────
@@ -897,18 +1014,123 @@ export async function cancelTeamRequest(reqId: string, studentId: string): Promi
 
 export async function respondToTeamRequest(
   reqId: string,
-  _leaderId: string,
+  leaderId: string,
   decision: 'approved' | 'rejected'
 ): Promise<{ success: boolean; message: string }> {
   try {
-    const res = await callServerFn<
-      { reqId: string; decision: 'approved' | 'rejected' },
-      { success: boolean; message: string }
-    >('respondToTeamRequestServer', { reqId, decision });
-    if (res.success && decision === 'approved') {
+    if (useCloudFunctions) {
+      const res = await callServerFn<
+        { reqId: string; decision: 'approved' | 'rejected' },
+        { success: boolean; message: string }
+      >('respondToTeamRequestServer', { reqId, decision });
+      if (res.success && decision === 'approved') {
+        invalidateTeamReadCaches();
+      }
+      return res;
+    }
+
+    const actorUid = auth.currentUser?.uid || leaderId;
+    const message = await runTxWithRetry(async (tx) => {
+      const reqRef = doc(db, 'teamRequests', reqId);
+      const reqSnap = await tx.get(reqRef);
+      if (!reqSnap.exists()) throw new Error('Team request not found.');
+      const reqData = reqSnap.data();
+      if (reqData.status !== 'pending') {
+        throw new Error(`This request has already been ${reqData.status}.`);
+      }
+
+      const teamRef = doc(db, 'teams', String(reqData.teamId));
+      const studentRef = doc(db, 'students', String(reqData.studentId));
+      const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
+      if (!teamSnap.exists()) throw new Error('Team no longer exists.');
+      const team = teamSnap.data();
+
+      if (decision === 'rejected') {
+        tx.update(reqRef, {
+          status: 'rejected',
+          resolvedAt: serverTimestamp(),
+          resolvedBy: actorUid,
+          updatedAt: serverTimestamp(),
+        });
+        return `${reqData.type === 'join' ? 'Join' : 'Leave'} request from ${reqData.studentName} rejected.`;
+      }
+
+      if (!studentSnap.exists()) throw new Error('Student record not found.');
+      const student = studentSnap.data();
+      const members: string[] = Array.isArray(team.memberIds) ? team.memberIds : [];
+
+      if (reqData.type === 'join') {
+        if (student.teamId) {
+          throw new Error(`${reqData.studentName} already joined another team.`);
+        }
+        if (student.selectedSport !== team.sportId) {
+          throw new Error(`${reqData.studentName} switched sports and is no longer eligible.`);
+        }
+        if (team.status !== 'incomplete' || members.length >= Number(team.capacity)) {
+          throw new Error('Team is already full or closed.');
+        }
+        if (members.includes(reqData.studentId)) {
+          throw new Error('Student is already a member of this team.');
+        }
+
+        const newMembers = [...members, reqData.studentId];
+        const newCount = newMembers.length;
+        const isNowFull = newCount >= Number(team.capacity);
+        let qrCredentialId: string | null = team.qrCredentialId ? String(team.qrCredentialId) : null;
+
+        if (isNowFull && !qrCredentialId) {
+          const qrRef = doc(collection(db, 'qrCredentials'));
+          qrCredentialId = qrRef.id;
+          tx.set(qrRef, {
+            teamId: teamSnap.id,
+            token: nanoid(32),
+            status: 'active',
+            createdAt: serverTimestamp(),
+            revokedAt: null,
+          });
+        }
+
+        tx.update(teamRef, {
+          memberIds: newMembers,
+          memberCount: newCount,
+          status: isNowFull ? 'full' : 'incomplete',
+          qrCredentialId,
+          updatedAt: serverTimestamp(),
+        });
+        tx.update(studentRef, { teamId: teamSnap.id, teamRole: 'member' });
+        tx.update(reqRef, {
+          status: 'approved',
+          resolvedAt: serverTimestamp(),
+          resolvedBy: actorUid,
+          updatedAt: serverTimestamp(),
+        });
+
+        return isNowFull
+          ? `${reqData.studentName} approved — team is now full and QR unlocked.`
+          : `${reqData.studentName} approved and added to the team.`;
+      }
+
+      if (!members.includes(reqData.studentId)) {
+        throw new Error('Student is no longer in this team.');
+      }
+      if (reqData.studentId === team.leaderId) {
+        throw new Error('Team leader cannot leave while other members remain.');
+      }
+
+      applyMemberRemovalInTx(tx, teamRef, team, studentRef, String(reqData.studentId));
+      tx.update(reqRef, {
+        status: 'approved',
+        resolvedAt: serverTimestamp(),
+        resolvedBy: actorUid,
+        updatedAt: serverTimestamp(),
+      });
+      return `Approved leave request for ${reqData.studentName}.`;
+    });
+
+    if (decision === 'approved') {
       invalidateTeamReadCaches();
     }
-    return res;
+    return { success: true, message };
   } catch (err: unknown) {
     return {
       success: false,
@@ -966,16 +1188,64 @@ export function subscribeAllTeams(
 export async function setTeamCheckInStatus(
   teamId: string,
   checkedIn: boolean,
-  _actorId: string
+  actorId: string
 ): Promise<{ checkedIn: boolean; checkedInAt: Date | null }> {
-  const res = await callServerFn<
-    { teamId: string; checkedIn: boolean },
-    { checkedIn: boolean; checkedInAtMs: number | null }
-  >('setTeamCheckInStatusServer', { teamId, checkedIn });
+  if (useCloudFunctions) {
+    const res = await callServerFn<
+      { teamId: string; checkedIn: boolean },
+      { checkedIn: boolean; checkedInAtMs: number | null }
+    >('setTeamCheckInStatusServer', { teamId, checkedIn });
+    invalidateTeamReadCaches();
+    return {
+      checkedIn: res.checkedIn,
+      checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+    };
+  }
+
+  const resolvedActor = auth.currentUser?.uid || actorId;
+  const teamMeta = await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', teamId);
+    const snap = await tx.get(teamRef);
+    if (!snap.exists()) throw new Error('Team not found.');
+    const team = snap.data();
+    if (team.status === 'disbanded') {
+      throw new Error('Disbanded teams cannot be checked in.');
+    }
+    if (checkedIn && team.status !== 'full') {
+      throw new Error('Only full QR-ready teams can be marked as checked in.');
+    }
+    tx.update(
+      teamRef,
+      checkedIn
+        ? {
+            checkedIn: true,
+            checkedInAt: serverTimestamp(),
+            checkedInBy: resolvedActor,
+            updatedAt: serverTimestamp(),
+          }
+        : {
+            checkedIn: false,
+            checkedInAt: null,
+            checkedInBy: null,
+            updatedAt: serverTimestamp(),
+          }
+    );
+    return { name: String(team.name || ''), code: String(team.code || '') };
+  });
+
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      checkedIn ? 'CHECK_IN_TEAM' : 'CLEAR_TEAM_CHECK_IN',
+      `teams/${teamId}`,
+      `${checkedIn ? 'Marked arrived' : 'Cleared check-in'} for team "${teamMeta.name}" (${teamMeta.code})`
+    );
+  }
+
   invalidateTeamReadCaches();
   return {
-    checkedIn: res.checkedIn,
-    checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+    checkedIn,
+    checkedInAt: checkedIn ? new Date() : null,
   };
 }
 
@@ -1011,7 +1281,7 @@ export async function removeMemberFromTeam(
   actorId: string,
   isAdminActor = false
 ): Promise<void> {
-  if (isAdminActor) {
+  if (isAdminActor && useCloudFunctions) {
     await callServerFn('adminManageTeamServer', {
       action: 'remove_member',
       teamId,
@@ -1030,7 +1300,7 @@ export async function removeMemberFromTeam(
     const team = teamSnap.data();
     const isLeader = team.leaderId === actorId;
 
-    if (!isLeader) {
+    if (!isLeader && !isAdminActor) {
       throw new Error('Only the team leader or an administrator can remove a member.');
     }
     if (memberId === team.leaderId) {
@@ -1039,6 +1309,18 @@ export async function removeMemberFromTeam(
 
     applyMemberRemovalInTx(tx, teamRef, team, memberRef, memberId);
   });
+
+  if (isAdminActor) {
+    const resolvedActor = auth.currentUser?.uid || actorId;
+    if (resolvedActor) {
+      await logAudit(
+        resolvedActor,
+        'ADMIN_REMOVE_MEMBER',
+        `teams/${teamId}`,
+        `Removed member ${memberId} from team ${teamId}`
+      );
+    }
+  }
   invalidateTeamReadCaches();
 }
 
@@ -1101,47 +1383,190 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
 export async function adminAssignStudentToTeam(
   teamId: string,
   studentId: string,
-  _actorId: string
+  actorId: string
 ): Promise<void> {
-  await callServerFn('adminManageTeamServer', {
-    action: 'assign_member',
-    teamId,
-    studentId,
+  if (useCloudFunctions) {
+    await callServerFn('adminManageTeamServer', {
+      action: 'assign_member',
+      teamId,
+      studentId,
+    });
+    invalidateTeamReadCaches();
+    return;
+  }
+
+  await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', teamId);
+    const studentRef = doc(db, 'students', studentId);
+    const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
+    if (!teamSnap.exists()) throw new Error('Team not found.');
+    if (!studentSnap.exists()) throw new Error('Student not found.');
+    const team = teamSnap.data();
+    const student = studentSnap.data();
+    if (student.teamId) throw new Error('Student is already in a team.');
+    const members: string[] = Array.isArray(team.memberIds) ? team.memberIds : [];
+    if (members.length >= Number(team.capacity)) {
+      throw new Error('Team is already at capacity.');
+    }
+    const newMembers = [...members, studentId];
+    const newCount = newMembers.length;
+    const newStatus = newCount >= Number(team.capacity) ? 'full' : 'incomplete';
+    let qrCredId: string | null = team.qrCredentialId ? String(team.qrCredentialId) : null;
+    if (newStatus === 'full' && !qrCredId) {
+      const qrRef = doc(collection(db, 'qrCredentials'));
+      qrCredId = qrRef.id;
+      tx.set(qrRef, {
+        teamId,
+        token: nanoid(32),
+        status: 'active',
+        createdAt: serverTimestamp(),
+        revokedAt: null,
+      });
+    }
+    tx.update(teamRef, {
+      memberIds: newMembers,
+      memberCount: newCount,
+      status: newStatus,
+      qrCredentialId: qrCredId,
+      updatedAt: serverTimestamp(),
+    });
+    tx.update(studentRef, { teamId, teamRole: 'member' });
   });
+
+  const resolvedActor = auth.currentUser?.uid || actorId;
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      'ADMIN_ADD_MEMBER',
+      `teams/${teamId}`,
+      `Assigned student ${studentId} to team ${teamId}`
+    );
+  }
   invalidateTeamReadCaches();
 }
 
 export async function adminChangeTeamLeader(
   teamId: string,
   newLeaderId: string,
-  _actorId: string
+  actorId: string
 ): Promise<void> {
-  await callServerFn('adminManageTeamServer', {
-    action: 'change_leader',
-    teamId,
-    newLeaderId,
+  if (useCloudFunctions) {
+    await callServerFn('adminManageTeamServer', {
+      action: 'change_leader',
+      teamId,
+      newLeaderId,
+    });
+    invalidateTeamReadCaches();
+    return;
+  }
+
+  await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', teamId);
+    const newLeaderRef = doc(db, 'students', newLeaderId);
+    const [teamSnap, newLeaderSnap] = await Promise.all([tx.get(teamRef), tx.get(newLeaderRef)]);
+    if (!teamSnap.exists()) throw new Error('Team not found.');
+    if (!newLeaderSnap.exists()) throw new Error('New leader profile not found.');
+    const team = teamSnap.data();
+    const members: string[] = Array.isArray(team.memberIds) ? team.memberIds : [];
+    if (!members.includes(newLeaderId)) {
+      throw new Error('New leader must belong to the team.');
+    }
+    const oldLeaderId = String(team.leaderId || '');
+    if (oldLeaderId && oldLeaderId !== newLeaderId) {
+      tx.update(doc(db, 'students', oldLeaderId), { teamRole: 'member' });
+    }
+    tx.update(newLeaderRef, { teamRole: 'leader' });
+    tx.update(teamRef, {
+      leaderId: newLeaderId,
+      leaderName: newLeaderSnap.data().name || 'Team Leader',
+      updatedAt: serverTimestamp(),
+    });
   });
+
+  const resolvedActor = auth.currentUser?.uid || actorId;
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      'CHANGE_TEAM_LEADER',
+      `teams/${teamId}`,
+      `Changed team leader to ${newLeaderId}`
+    );
+  }
   invalidateTeamReadCaches();
 }
 
 export async function adminUpdateTeamDetails(
   teamId: string,
   updates: Partial<Pick<TeamData, 'name' | 'status'>>,
-  _actorId: string
+  actorId: string
 ): Promise<void> {
-  if (updates.name !== undefined) {
-    await callServerFn('adminManageTeamServer', {
-      action: 'rename',
-      teamId,
-      name: updates.name.trim(),
-    });
+  if (useCloudFunctions) {
+    if (updates.name !== undefined) {
+      await callServerFn('adminManageTeamServer', {
+        action: 'rename',
+        teamId,
+        name: updates.name.trim(),
+      });
+    }
+    if (updates.status !== undefined) {
+      await callServerFn('adminManageTeamServer', {
+        action: 'set_status',
+        teamId,
+        status: updates.status,
+      });
+    }
+    invalidateTeamReadCaches();
+    return;
   }
-  if (updates.status !== undefined) {
-    await callServerFn('adminManageTeamServer', {
-      action: 'set_status',
-      teamId,
-      status: updates.status,
-    });
+
+  const summaries: string[] = [];
+  await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', teamId);
+    const snap = await tx.get(teamRef);
+    if (!snap.exists()) throw new Error('Team not found.');
+    const team = snap.data();
+
+    if (updates.name !== undefined) {
+      const cleanName = updates.name.trim();
+      if (cleanName.length < 2 || cleanName.length > 60) {
+        throw new Error('Team name must be between 2 and 60 characters.');
+      }
+      tx.update(teamRef, { name: cleanName, updatedAt: serverTimestamp() });
+      summaries.push(`Renamed team to "${cleanName}"`);
+    }
+
+    if (updates.status !== undefined) {
+      if (updates.status === 'disbanded') {
+        if (team.qrCredentialId) {
+          tx.update(doc(db, 'qrCredentials', String(team.qrCredentialId)), {
+            status: 'revoked',
+            revokedAt: serverTimestamp(),
+          });
+        }
+        for (const memberId of (team.memberIds as string[]) || []) {
+          tx.update(doc(db, 'students', memberId), { teamId: null, teamRole: null });
+        }
+        tx.update(teamRef, {
+          memberIds: [],
+          memberCount: 0,
+          qrCredentialId: null,
+          status: 'disbanded',
+          updatedAt: serverTimestamp(),
+        });
+      } else if (updates.status === 'closed') {
+        tx.update(teamRef, { status: 'closed', updatedAt: serverTimestamp() });
+      } else {
+        const reopened =
+          Number(team.memberCount) >= Number(team.capacity) ? 'full' : 'incomplete';
+        tx.update(teamRef, { status: reopened, updatedAt: serverTimestamp() });
+      }
+      summaries.push(`Changed team status to ${updates.status}`);
+    }
+  });
+
+  const resolvedActor = auth.currentUser?.uid || actorId;
+  if (resolvedActor && summaries.length > 0) {
+    await logAudit(resolvedActor, 'UPDATE_TEAM', `teams/${teamId}`, summaries.join('; '));
   }
   invalidateTeamReadCaches();
 }
@@ -1238,7 +1663,7 @@ function deserializeServerStudent(raw: SerializedServerStudent): StudentProfile 
 
 export async function verifyQRToken(
   rawInput: string,
-  _actorId?: string
+  actorId?: string
 ): Promise<{
   valid: boolean;
   statusType: 'valid' | 'revoked' | 'invalid';
@@ -1250,35 +1675,169 @@ export async function verifyQRToken(
   checkedInAt?: Date | null;
   message: string;
 }> {
-  const res = await callServerFn<
-    { rawInput: string },
-    {
-      valid: boolean;
-      statusType: 'valid' | 'revoked' | 'invalid';
-      team?: SerializedServerTeam;
-      members?: SerializedServerStudent[];
-      credentialId?: string;
-      issuedAtMs?: number;
-      alreadyCheckedIn?: boolean;
-      checkedInAtMs?: number | null;
-      message: string;
-    }
-  >('verifyTeamQRServer', { rawInput });
+  if (useCloudFunctions) {
+    const res = await callServerFn<
+      { rawInput: string },
+      {
+        valid: boolean;
+        statusType: 'valid' | 'revoked' | 'invalid';
+        team?: SerializedServerTeam;
+        members?: SerializedServerStudent[];
+        credentialId?: string;
+        issuedAtMs?: number;
+        alreadyCheckedIn?: boolean;
+        checkedInAtMs?: number | null;
+        message: string;
+      }
+    >('verifyTeamQRServer', { rawInput });
 
-  if (res.valid && !res.alreadyCheckedIn) {
+    if (res.valid && !res.alreadyCheckedIn) {
+      invalidateTeamReadCaches();
+    }
+
+    return {
+      valid: res.valid,
+      statusType: res.statusType,
+      team: res.team ? deserializeServerTeam(res.team) : undefined,
+      members: res.members ? res.members.map(deserializeServerStudent) : undefined,
+      credentialId: res.credentialId,
+      issuedAt: res.issuedAtMs ? new Date(res.issuedAtMs) : undefined,
+      alreadyCheckedIn: res.alreadyCheckedIn,
+      checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+      message: res.message,
+    };
+  }
+
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      statusType: 'invalid',
+      message: 'QR payload, credential ID, or team code required.',
+    };
+  }
+
+  let credId = trimmed;
+  let payloadTeamId: string | null = null;
+  try {
+    const parsed = JSON.parse(trimmed) as { credId?: unknown; teamId?: unknown };
+    if (parsed && typeof parsed.credId === 'string') credId = parsed.credId.trim();
+    if (parsed && typeof parsed.teamId === 'string') payloadTeamId = parsed.teamId.trim();
+  } catch {
+    // Allow direct credential ID or UBA team code input
+  }
+
+  if (credId.toUpperCase().startsWith('UBA-')) {
+    const teamCode = credId.toUpperCase();
+    const tSnap = await getDocs(query(collection(db, 'teams'), where('code', '==', teamCode), limit(1)));
+    if (tSnap.empty) {
+      return { valid: false, statusType: 'invalid', message: `No team found with code ${teamCode}.` };
+    }
+    const tDoc = tSnap.docs[0];
+    const tTeam = mapTeamDoc(tDoc.id, tDoc.data());
+    if (!tTeam.qrCredentialId) {
+      return {
+        valid: false,
+        statusType: 'invalid',
+        team: tTeam,
+        message: `Team "${tTeam.name}" is ${tTeam.status} (${tTeam.memberCount}/${tTeam.capacity}) and has no active QR credential.`,
+      };
+    }
+    credId = tTeam.qrCredentialId;
+  }
+
+  if (!credId || credId.includes('/')) {
+    return { valid: false, statusType: 'invalid', message: 'Malformed QR credential identifier.' };
+  }
+
+  const credSnap = await getDoc(doc(db, 'qrCredentials', credId));
+  if (!credSnap.exists()) {
+    return { valid: false, statusType: 'invalid', message: 'QR credential does not exist.' };
+  }
+  const cred = credSnap.data();
+  if (payloadTeamId && payloadTeamId !== cred.teamId) {
+    return { valid: false, statusType: 'invalid', message: 'QR payload team mismatch.' };
+  }
+
+  const resolvedActor = auth.currentUser?.uid || actorId || '';
+  const txOutcome = await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', String(cred.teamId));
+    const teamSnap = await tx.get(teamRef);
+    if (!teamSnap.exists()) {
+      return { kind: 'missing' as const };
+    }
+    const rawTeam = teamSnap.data();
+    const mappedTeam = mapTeamDoc(teamSnap.id, rawTeam);
+
+    if (cred.status !== 'active' || mappedTeam.status !== 'full' || mappedTeam.qrCredentialId !== credId) {
+      return { kind: 'revoked' as const, team: mappedTeam };
+    }
+
+    if (mappedTeam.checkedIn === true) {
+      return { kind: 'already' as const, team: mappedTeam };
+    }
+
+    tx.update(teamRef, {
+      checkedIn: true,
+      checkedInAt: serverTimestamp(),
+      checkedInBy: resolvedActor,
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      kind: 'checked_in' as const,
+      team: { ...mappedTeam, checkedIn: true, checkedInAt: new Date(), checkedInBy: resolvedActor },
+    };
+  });
+
+  if (txOutcome.kind === 'missing') {
+    return { valid: false, statusType: 'invalid', message: 'Associated team not found.' };
+  }
+
+  if (txOutcome.kind === 'revoked') {
+    return {
+      valid: false,
+      statusType: 'revoked',
+      credentialId: credId,
+      team: txOutcome.team,
+      message:
+        cred.status !== 'active'
+          ? 'QR credential has been revoked because team membership changed.'
+          : txOutcome.team.qrCredentialId !== credId
+          ? 'Outdated QR credential — a newer credential was issued for this team.'
+          : `Team is currently "${txOutcome.team.status}" (${txOutcome.team.memberCount}/${txOutcome.team.capacity}) and not eligible.`,
+    };
+  }
+
+  const members = await getTeamMembersByIds(txOutcome.team.memberIds || []);
+  const alreadyCheckedIn = txOutcome.kind === 'already';
+
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      'VERIFY_TEAM_QR',
+      `teams/${txOutcome.team.id}`,
+      `Verified QR ${credId} for team "${txOutcome.team.name}" (${txOutcome.team.code}) — ${
+        alreadyCheckedIn ? 'repeat scan (already checked in)' : 'check-in recorded'
+      }`
+    );
+  }
+
+  if (!alreadyCheckedIn) {
     invalidateTeamReadCaches();
   }
 
   return {
-    valid: res.valid,
-    statusType: res.statusType,
-    team: res.team ? deserializeServerTeam(res.team) : undefined,
-    members: res.members ? res.members.map(deserializeServerStudent) : undefined,
-    credentialId: res.credentialId,
-    issuedAt: res.issuedAtMs ? new Date(res.issuedAtMs) : undefined,
-    alreadyCheckedIn: res.alreadyCheckedIn,
-    checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
-    message: res.message,
+    valid: true,
+    statusType: 'valid',
+    credentialId: credId,
+    issuedAt: (cred.createdAt as Timestamp)?.toDate?.() || new Date(),
+    alreadyCheckedIn,
+    checkedInAt: txOutcome.team.checkedInAt || new Date(),
+    team: txOutcome.team,
+    members,
+    message: alreadyCheckedIn
+      ? 'Verified complete team — already checked in earlier (not double-counted).'
+      : 'Verified complete team — gate check-in recorded.',
   };
 }
 

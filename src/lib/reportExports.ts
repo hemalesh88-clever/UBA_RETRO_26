@@ -6,9 +6,16 @@ export interface ReportExportMeta {
   filterSummary?: string;
 }
 
-export function sanitizeCsvCell(value: unknown): string {
+const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+export function neutralizeSpreadsheetValue(value: unknown): string | number | boolean {
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
   const raw = String(value ?? '');
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
+}
+
+export function sanitizeCsvCell(value: unknown): string {
+  const safe = String(neutralizeSpreadsheetValue(value));
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
@@ -42,8 +49,15 @@ export async function exportReportXLSX(
   sheets.forEach((sheet) => {
     const safeName =
       sheet.name.replace(/[\\/?*[\]:]/g, '').trim().slice(0, 31) || 'Report';
-    const dataRows =
+    const rawRows =
       sheet.data.length > 0 ? sheet.data : [{ Info: 'No records available' }];
+    const dataRows = rawRows.map((row) => {
+      const sanitizedRow: Record<string, unknown> = {};
+      for (const key of Object.keys(row)) {
+        sanitizedRow[key] = neutralizeSpreadsheetValue(row[key]);
+      }
+      return sanitizedRow;
+    });
     const ws = XLSX.utils.json_to_sheet(dataRows);
 
     const headers = Object.keys(dataRows[0]);

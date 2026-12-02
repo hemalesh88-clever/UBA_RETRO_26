@@ -11,7 +11,9 @@ import {
 } from 'firebase/firestore';
 
 // Never allow emulator connections in production builds
-const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
+export const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_EMULATORS === 'true';
+export const useCloudFunctions =
+  useEmulators || import.meta.env.VITE_USE_CLOUD_FUNCTIONS === 'true';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,

@@ -11,6 +11,17 @@ export function nanoid(length = 21): string {
   return result;
 }
 
+export function sanitizeExternalUrl(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
 export function normalizeMobile(mobile: string): string {
   return mobile.replace(/\D/g, '').slice(-10);
 }
