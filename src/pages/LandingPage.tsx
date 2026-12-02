@@ -450,6 +450,17 @@ export default function LandingPage() {
             <p className="section-subtitle mx-auto">
               How equipment allocation, team approvals, meals, and QR passes work.
             </p>
+            <div className="mt-3 flex justify-center">
+              <a
+                href="https://uba-event.web.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cream-elevated border border-stone hover:border-forest text-xs font-semibold text-forest transition-colors"
+              >
+                Official Portal · uba-event.web.app
+                <ArrowRight className="w-3.5 h-3.5 text-gold-ink" />
+              </a>
+            </div>
           </div>
 
           {/* Unified Single Interactive Pillars & Specification Container */}

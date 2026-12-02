@@ -34,6 +34,8 @@ dist-ssr
 # Firebase service account credentials
 serviceAccountKey.json
 *-service-account*.json
+*firebase-adminsdk*.json
+*adminsdk*.json
 # Firebase Functions generated output
 functions/lib/
 functions/node_modules/
