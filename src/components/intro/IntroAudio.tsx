@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import introSoundUrl from '../../assets/audio/uba-intro-sound.wav';
-import { unlockAudioContext } from '../../lib/soundEffects';
+import { resumeAudioSync } from '../../lib/soundEffects';
 
 interface IntroAudioProps {
   visible: boolean;
@@ -9,30 +9,20 @@ interface IntroAudioProps {
 }
 
 /**
- * Synchronized, UI-free intro audio controller backed by the extracted reference sound asset.
- * - Attempts audible unmuted playback immediately on mount.
- * - If browser autoplay policy defers audio before the first interaction, silently unlocks
- *   and starts synced playback on the first pointer/key event while the intro is visible.
- * - Stops and releases all audio resources cleanly on completion or unmount.
+ * Synchronized intro audio controller backed by the extracted reference WAV asset.
+ * - Attempts unmuted autoplay at full volume immediately on mount.
+ * - Pre-decodes the WAV buffer cleanly so any browser-deferred cold-load playback
+ *   unlocks instantaneously on the user's very first pointer/key interaction.
+ * - Lets the 2-second intro sound ring out naturally instead of clipping mid-decay.
  */
 export default function IntroAudio({
   visible,
   prefersReducedMotion,
   startTimeRef,
 }: IntroAudioProps) {
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const hasPlayedRef = useRef(false);
-
-  const cleanupAudio = useCallback(() => {
-    const audio = audioRef.current;
-    if (audio) {
-      audio.pause();
-      audio.currentTime = 0;
-      audio.src = '';
-    }
-    audioRef.current = null;
-    hasPlayedRef.current = false;
-  }, []);
 
   const ensureAudioElement = useCallback((): HTMLAudioElement | null => {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
@@ -40,21 +30,21 @@ export default function IntroAudio({
       const audio = new Audio(introSoundUrl);
       audio.preload = 'auto';
       audio.muted = false;
-      audio.volume = 0.88;
+      audio.volume = 1.0;
       audioRef.current = audio;
     }
     return audioRef.current;
   }, []);
 
-  const playSynced = useCallback(async () => {
+  const startPlayback = useCallback(async () => {
     const audio = ensureAudioElement();
     if (!audio || hasPlayedRef.current) return false;
     try {
+      // Keep seek capped near 0 so the golden peak around 0.5s is never skipped
       const elapsedSec = Math.max(0, (performance.now() - startTimeRef.current) / 1000);
-      const maxOffset = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration - 0.15 : 1.75;
-      audio.currentTime = elapsedSec < maxOffset ? elapsedSec : 0;
+      audio.currentTime = elapsedSec < 0.35 ? elapsedSec : 0;
       audio.muted = false;
-      audio.volume = 0.88;
+      audio.volume = 1.0;
       await audio.play();
       hasPlayedRef.current = true;
       return true;
@@ -69,16 +59,20 @@ export default function IntroAudio({
     let cancelled = false;
     const handleUnlockGesture = () => {
       if (cancelled) return;
-      void unlockAudioContext();
-      void playSynced();
+      resumeAudioSync();
+      void startPlayback().then((started) => {
+        if (started && !cancelled) {
+          setAutoplayBlocked(false);
+        }
+      });
     };
 
-    void playSynced().then((started) => {
-      if (!started && !cancelled && typeof window !== 'undefined') {
-        window.addEventListener('pointerdown', handleUnlockGesture, { capture: true, passive: true, once: true });
-        window.addEventListener('touchstart', handleUnlockGesture, { capture: true, passive: true, once: true });
-        window.addEventListener('keydown', handleUnlockGesture, { capture: true, passive: true, once: true });
-      }
+    void startPlayback().then((started) => {
+      if (started || cancelled || typeof window === 'undefined') return;
+      setAutoplayBlocked(true);
+      window.addEventListener('pointerdown', handleUnlockGesture, { capture: true, passive: true, once: true });
+      window.addEventListener('touchstart', handleUnlockGesture, { capture: true, passive: true, once: true });
+      window.addEventListener('keydown', handleUnlockGesture, { capture: true, passive: true, once: true });
     });
 
     return () => {
@@ -89,14 +83,44 @@ export default function IntroAudio({
         window.removeEventListener('keydown', handleUnlockGesture, { capture: true });
       }
     };
-  }, [visible, prefersReducedMotion, playSynced]);
+  }, [visible, prefersReducedMotion, startPlayback]);
 
+  // Let active playback finish its natural 2s decay; only detach once audio has finished
   useEffect(() => {
-    if (!visible) {
-      cleanupAudio();
-    }
-    return cleanupAudio;
-  }, [visible, cleanupAudio]);
+    const audio = audioRef.current;
+    if (!audio || visible) return;
 
-  return null;
+    const release = () => {
+      audio.src = '';
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+    };
+
+    if (audio.paused || audio.ended) {
+      release();
+      return;
+    }
+
+    audio.addEventListener('ended', release, { once: true });
+    const safetyTimer = window.setTimeout(release, 2200);
+    return () => {
+      audio.removeEventListener('ended', release);
+      window.clearTimeout(safetyTimer);
+    };
+  }, [visible]);
+
+  if (!visible || prefersReducedMotion || !autoplayBlocked) return null;
+
+  return (
+    <div
+      data-testid="intro-sound-hint"
+      className="pointer-events-none fixed left-1/2 -translate-x-1/2 z-[110] text-center whitespace-nowrap"
+      style={{ bottom: 'max(22px, env(safe-area-inset-bottom))' }}
+    >
+      <span className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#F5C66A]/85 animate-pulse">
+        Tap anywhere for sound
+      </span>
+    </div>
+  );
 }
