@@ -995,66 +995,103 @@ export default function AdminQRScanner() {
                         </div>
                       )}
 
-                      <div className="grid grid-cols-2 gap-2.5 text-sm">
-                        <div className="p-3 bg-cream border border-stone rounded-xl">
-                          <div className="text-[10px] text-charcoal-muted uppercase">Student Name</div>
-                          <div className="text-charcoal font-semibold truncate">{result.student.name}</div>
+                      {/* Structured Student Details */}
+                      <div className="rounded-xl bg-cream border border-stone overflow-hidden">
+                        <div className="px-3.5 py-2 bg-forest text-cream text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
+                          <span>Participant Identity</span>
+                          <span className="text-gold font-mono">{result.student.rollNumber}</span>
                         </div>
-                        <div className="p-3 bg-cream border border-stone rounded-xl">
-                          <div className="text-[10px] text-charcoal-muted uppercase">Roll Number</div>
-                          <div className="text-forest font-mono font-bold truncate">
-                            {result.student.rollNumber}
+                        <div className="divide-y divide-stone/70 text-xs">
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Full Name</span>
+                            <span className="font-semibold text-forest text-right truncate">
+                              {result.student.name}
+                            </span>
                           </div>
-                        </div>
-                        <div className="p-3 bg-cream border border-stone rounded-xl">
-                          <div className="text-[10px] text-charcoal-muted uppercase">Academic</div>
-                          <div className="text-charcoal text-xs font-medium truncate">
-                            {formatStudentAcademic(result.student)}
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Academic</span>
+                            <span className="font-medium text-charcoal text-right truncate">
+                              {formatStudentAcademic(result.student)}
+                            </span>
                           </div>
-                        </div>
-                        <div className="p-3 bg-cream border border-stone rounded-xl">
-                          <div className="text-[10px] text-charcoal-muted uppercase">Sport</div>
-                          <div className="text-forest font-semibold truncate">
-                            {getSportName(result.student.selectedSport, sports)}
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Priority Sport</span>
+                            <span className="font-semibold text-forest text-right truncate">
+                              {getSportName(result.student.selectedSport, sports)}
+                            </span>
                           </div>
-                        </div>
-                        <div className="p-3 bg-cream border border-stone rounded-xl col-span-2">
-                          <div className="text-[10px] text-charcoal-muted uppercase">Contact &amp; Email</div>
-                          <div className="text-charcoal text-xs truncate">
-                            {result.student.mobile} · {result.student.email}
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Squad</span>
+                            <span className="font-medium text-charcoal text-right truncate">
+                              {result.team
+                                ? `${result.team.name} (${result.team.code})`
+                                : 'Solo / Unassigned'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Mobile</span>
+                            <span className="font-mono text-charcoal text-right">
+                              {result.student.mobile}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                            <span className="text-charcoal-muted">Email</span>
+                            <span className="text-charcoal text-right truncate">
+                              {result.student.email}
+                            </span>
                           </div>
                         </div>
                       </div>
 
+                      {/* Structured Purchased Goods Table */}
                       {result.purchasedGoods && result.purchasedGoods.length > 0 && (
-                        <div>
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="text-forest font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5">
-                              <ShoppingBag className="w-4 h-4 text-gold-ink" /> Purchased Goods ({result.purchasedGoods.length})
+                        <div className="rounded-xl bg-cream border border-stone overflow-hidden">
+                          <div className="px-3.5 py-2 bg-stone/40 border-b border-stone flex items-center justify-between gap-2">
+                            <span className="text-forest font-bold text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                              <ShoppingBag className="w-3.5 h-3.5 text-gold-ink" /> Ordered Goods Breakdown
                             </span>
                             {result.purchaseRef && (
-                              <span className="font-mono text-[11px] text-charcoal-muted">
+                              <span className="font-mono text-[10px] font-semibold text-forest bg-cream px-2 py-0.5 rounded border border-stone">
                                 Ref: {result.purchaseRef}
                               </span>
                             )}
                           </div>
-                          <div className="space-y-1.5">
+                          <div className="grid grid-cols-[1fr_auto_auto] gap-2 px-3.5 py-1.5 bg-cream-surface border-b border-stone text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                            <span>Item</span>
+                            <span className="text-center">Option</span>
+                            <span className="text-right">Qty</span>
+                          </div>
+                          <div className="divide-y divide-stone/60">
                             {result.purchasedGoods.map((item) => (
                               <div
                                 key={`${item.id}-${item.variant}`}
-                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream border border-stone text-xs"
+                                className="grid grid-cols-[1fr_auto_auto] items-center gap-2 px-3.5 py-2 text-xs"
                               >
-                                <div className="font-semibold text-charcoal">
-                                  {item.name}
-                                  {item.variant && item.variant !== 'Standard' ? (
-                                    <span className="ml-1.5 text-charcoal-muted font-normal">
-                                      ({item.variant})
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <span className="font-mono font-bold text-forest">×{item.quantity}</span>
+                                <span className="font-semibold text-charcoal truncate">{item.name}</span>
+                                <span className="px-2 py-0.5 rounded bg-stone/45 text-[11px] font-medium text-charcoal text-center">
+                                  {item.variant || 'Standard'}
+                                </span>
+                                <span className="font-mono font-bold text-forest text-right min-w-[28px]">
+                                  ×{item.quantity}
+                                </span>
                               </div>
                             ))}
+                          </div>
+                          <div className="px-3.5 py-2 bg-cream-surface border-t border-stone flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                            <span className="font-semibold text-charcoal-muted">
+                              Total:{' '}
+                              <strong className="text-forest">
+                                {result.purchasedGoods.reduce((s, g) => s + g.quantity, 0)} unit(s)
+                              </strong>{' '}
+                              across {result.purchasedGoods.length} item(s)
+                            </span>
+                            <span
+                              className={`font-bold ${
+                                result.goodsDelivered ? 'text-success' : 'text-gold-ink'
+                              }`}
+                            >
+                              {result.goodsDelivered ? 'Handed Over' : 'Pending Handover'}
+                            </span>
                           </div>
                         </div>
                       )}
@@ -1083,7 +1120,7 @@ export default function AdminQRScanner() {
                     </div>
                   )}
 
-                  {result.team && (
+                  {result.verificationKind !== 'student' && result.team && (
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-2.5 text-sm">
                         <div className="p-3 bg-cream border border-stone rounded-xl">

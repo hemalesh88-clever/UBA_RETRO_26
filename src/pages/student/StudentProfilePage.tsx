@@ -16,6 +16,7 @@ import {
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import QrAndGoodsContent from '../../components/student/QrAndGoodsContent';
+import StudentEPassCard from '../../components/student/StudentEPassCard';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import { useAppStore } from '../../store/appStore';
 import {
@@ -176,8 +177,20 @@ export default function StudentProfilePage() {
           </div>
         )}
 
+        {/* Virtual E-Pass Card (Concise Purchase & Identity Summary) */}
+        <StudentEPassCard
+          student={studentProfile}
+          sports={sports}
+          variant="profile"
+          onGenerateClick={() => {
+            document.getElementById('goods-qr-generator')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
         {/* Personalised Student + Goods QR & Team Entry QR Passes */}
-        <QrAndGoodsContent />
+        <div id="goods-qr-generator">
+          <QrAndGoodsContent />
+        </div>
       </div>
 
       {studentProfile && !studentProfile.teamId && (

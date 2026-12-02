@@ -288,10 +288,10 @@ export default function MyTeamPage() {
 
                         {team.status === 'full' && (
                           <Link
-                            to="/team-qr"
+                            to="/profile"
                             className="btn-primary text-sm py-2.5 px-4 bg-success hover:bg-[#195736]"
                           >
-                            <QrCode className="w-4 h-4" /> View Team QR
+                            <QrCode className="w-4 h-4" /> View Profile &amp; QR
                           </Link>
                         )}
                       </div>

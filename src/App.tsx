@@ -34,6 +34,7 @@ import { formatAuthorizedDomainsLabel, scrollPortalToTop, validateAuthorizedEmai
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
+import { attachSilentAudioWarmup } from './lib/loadingAudio';
 
 // Lazy-loaded portal routes for fast mobile initial paint
 const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
@@ -45,7 +46,6 @@ const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
 const SquadHub = lazy(() => import('./pages/student/SquadHub'));
 const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
-const TeamQRPage = lazy(() => import('./pages/student/TeamQR'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
 const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
@@ -109,9 +109,11 @@ export default function App() {
       setIsOffline(false);
       toast.success('Back online — live sync resumed');
     };
+    const detachAudioWarmup = attachSilentAudioWarmup();
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     return () => {
+      detachAudioWarmup();
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
@@ -437,11 +439,7 @@ export default function App() {
           />
           <Route
             path="/team-qr"
-            element={
-              <ProtectedStudentRoute>
-                <TeamQRPage />
-              </ProtectedStudentRoute>
-            }
+            element={<Navigate to="/profile" replace />}
           />
 
           {/* Admin Portal */}

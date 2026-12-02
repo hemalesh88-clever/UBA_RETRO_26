@@ -2562,6 +2562,7 @@ export async function verifyQRToken(
       student.studentQrHash === cred.goodsHash &&
       (!payloadHash || payloadHash === cred.goodsHash);
 
+    const studentTeam = student.teamId ? await getTeam(student.teamId).catch(() => null) : null;
     const goodsMatch = JSON.stringify(credGoods) === JSON.stringify(profileGoods) && credGoods.length > 0;
     const isCredentialActive = cred.status === 'active';
     const allMatched = profileMatch && hashMatch && goodsMatch && isCredentialActive;
@@ -2573,6 +2574,7 @@ export async function verifyQRToken(
         statusType: !isCredentialActive ? 'revoked' : 'invalid',
         credentialId: credId,
         student,
+        team: studentTeam || undefined,
         purchasedGoods: credGoods,
         purchaseRef: String(cred.purchaseRef || student.goodsPurchaseRef || ''),
         goodsDelivered: cred.goodsDelivered === true,
@@ -2601,6 +2603,7 @@ export async function verifyQRToken(
       credentialId: credId,
       issuedAt: (cred.createdAt as Timestamp)?.toDate?.() || new Date(),
       student,
+      team: studentTeam || undefined,
       purchasedGoods: credGoods,
       purchaseRef: String(cred.purchaseRef || student.goodsPurchaseRef || ''),
       goodsDelivered: delivered,

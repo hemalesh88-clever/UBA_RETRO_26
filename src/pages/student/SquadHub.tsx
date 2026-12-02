@@ -411,8 +411,8 @@ export default function SquadHub() {
                       <MessageCircle className="w-4 h-4" /> WhatsApp Invite
                     </a>
                   ) : (
-                    <Link to="/team-qr" className="btn-secondary text-xs sm:text-sm px-4 py-2.5 border-success/60 text-success hover:bg-success/10">
-                      <QrCode className="w-4 h-4" /> Open QR Pass
+                    <Link to="/profile" className="btn-secondary text-xs sm:text-sm px-4 py-2.5 border-success/60 text-success hover:bg-success/10">
+                      <QrCode className="w-4 h-4" /> Open Profile &amp; E-Pass
                     </Link>
                   )}
                 </div>

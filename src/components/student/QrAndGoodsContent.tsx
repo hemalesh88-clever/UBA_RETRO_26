@@ -572,7 +572,7 @@ export default function QrAndGoodsContent() {
 
                 <div className="flex items-center justify-center gap-2 text-[11px] text-charcoal-muted mt-2">
                   <Shield className="w-3.5 h-3.5 text-forest" />
-                  Present this pass at the RETRO 26 check-in scanner
+                  Official verified squad pass — present to event administrators at venue entry
                 </div>
               </div>
             </div>

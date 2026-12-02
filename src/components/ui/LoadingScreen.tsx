@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import UbaLogoEmblem from './UbaLogoEmblem';
+import { playLoadingScreenSound } from '../../lib/loadingAudio';
 
 interface LoadingScreenProps {
   message?: string;
@@ -11,6 +13,12 @@ interface LoadingScreenProps {
  */
 export default function LoadingScreen({ message = 'Loading Retro 26 Portal' }: LoadingScreenProps) {
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!prefersReducedMotion) {
+      playLoadingScreenSound();
+    }
+  }, [prefersReducedMotion]);
 
   return (
     <div
@@ -114,22 +122,6 @@ export default function LoadingScreen({ message = 'Loading Retro 26 Portal' }: L
         </div>
         <div className="text-[11px] text-cream/75 tracking-[0.16em] uppercase mb-3">
           Unnat Bharat Abhiyan · RIT Chennai
-        </div>
-
-        {/* Sleek antique-gold progress bar */}
-        <div
-          aria-hidden="true"
-          className="w-44 sm:w-52 h-1 rounded-full bg-white/15 overflow-hidden mb-2.5"
-        >
-          {prefersReducedMotion ? (
-            <div className="h-full w-2/3 bg-gold rounded-full" />
-          ) : (
-            <motion.div
-              className="h-full w-1/2 bg-gradient-to-r from-gold via-cream to-gold rounded-full"
-              animate={{ x: ['-100%', '200%'] }}
-              transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
-            />
-          )}
         </div>
 
         <p className="text-xs text-cream/85 font-medium tracking-wide">{message}</p>

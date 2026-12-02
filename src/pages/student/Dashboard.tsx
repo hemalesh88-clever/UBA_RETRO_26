@@ -34,6 +34,7 @@ import {
 } from '../../lib/firestore';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
+import StudentEPassCard from '../../components/student/StudentEPassCard';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
@@ -273,7 +274,7 @@ export default function StudentDashboard() {
       value: team ? team.status.toUpperCase() : 'UNASSIGNED',
       color: team?.status === 'full' ? 'text-success' : 'text-gold-ink',
       bg: team?.status === 'full' ? 'bg-success/10 border-success/30' : 'bg-gold/18 border-gold/45',
-      to: team ? '/my-team' : '/join-team',
+      to: team ? '/my-team' : '/squads',
     },
     {
       icon: Trophy,
@@ -281,11 +282,11 @@ export default function StudentDashboard() {
       value: team ? `${team.memberCount} / ${team.capacity}` : sportData ? `0 / ${sportData.teamCapacity}` : 'Pick Sport',
       color: 'text-charcoal',
       bg: 'bg-stone/45 border-stone-dark',
-      to: team ? '/my-team' : '/create-team',
+      to: team ? '/my-team' : '/squads',
     },
     {
       icon: QrCode,
-      label: 'QR & Goods Pass',
+      label: 'My Profile & E-Pass',
       value: studentProfile?.studentQrCredentialId
         ? 'LOCKED ✓'
         : team?.status === 'full'
@@ -296,7 +297,7 @@ export default function StudentDashboard() {
         studentProfile?.studentQrCredentialId || team?.status === 'full'
           ? 'bg-success/10 border-success/30'
           : 'bg-forest/10 border-forest/25',
-      to: '/team-qr',
+      to: '/profile',
     },
   ];
 
@@ -327,20 +328,20 @@ export default function StudentDashboard() {
     if (!team) {
       return (
         <Link
-          to={isSoloSport ? '/create-team' : '/join-team'}
+          to="/squads"
           className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl border border-gold shadow-lg shadow-black/20 transition-all"
         >
-          <UserPlus className="w-4 h-4" /> {isSoloSport ? 'Activate Solo Squad' : 'Find or Join Squad'}
+          <UserPlus className="w-4 h-4" /> {isSoloSport ? 'Activate Solo Squad' : 'Join / Create Squad'}
         </Link>
       );
     }
     if (team.status === 'full') {
       return (
         <Link
-          to="/team-qr"
+          to="/profile"
           className="inline-flex items-center gap-2 bg-cream hover:bg-cream-elevated active:scale-[0.98] text-forest font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl border border-gold/60 shadow-lg shadow-black/20 transition-all"
         >
-          <QrCode className="w-4 h-4" /> Open Team QR Pass
+          <QrCode className="w-4 h-4" /> Open Profile &amp; E-Pass
         </Link>
       );
     }
@@ -628,7 +629,7 @@ export default function StudentDashboard() {
                   <div className="px-2.5 sm:px-3 pb-2.5 sm:pb-3">
                     {isSelected ? (
                       <Link
-                        to={isLocked ? '/my-team' : sport.teamCapacity === 1 ? '/create-team' : '/join-team'}
+                        to={isLocked ? '/my-team' : '/squads'}
                         className="btn-secondary w-full text-[11px] py-1.5 min-h-[34px] border-success/55 text-success"
                       >
                         {isLocked ? 'My Team' : 'Continue →'}
@@ -652,6 +653,14 @@ export default function StudentDashboard() {
             })}
           </div>
         </div>
+
+        {/* Virtual E-Pass Card (Concise Purchase & Identity Summary) */}
+        <StudentEPassCard
+          student={studentProfile}
+          sports={sports}
+          team={team}
+          variant="dashboard"
+        />
 
         {/* Squad Management & Participant Details Split */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -805,8 +814,8 @@ export default function StudentDashboard() {
                     <Users className="w-4 h-4" /> My Team
                   </Link>
                   {team.status === 'full' ? (
-                    <Link to="/team-qr" className="btn-secondary text-sm py-2.5 border-success/65 text-success hover:bg-success/10">
-                      <QrCode className="w-4 h-4" /> Open Team QR
+                    <Link to="/profile" className="btn-secondary text-sm py-2.5 border-success/65 text-success hover:bg-success/10">
+                      <QrCode className="w-4 h-4" /> Profile &amp; QR Pass
                     </Link>
                   ) : (
                     <Link to="/my-team" className="btn-secondary text-sm py-2.5">
@@ -896,15 +905,18 @@ export default function StudentDashboard() {
                   </div>
                 )}
 
-                <div className={`grid grid-cols-1 ${isSoloSport ? '' : 'sm:grid-cols-2'} gap-3`}>
-                  <Link to="/create-team" className="btn-primary text-sm py-3">
-                    <Plus className="w-4 h-4" /> {isSoloSport ? 'Activate Solo Team' : 'Create Team'}
+                <div className="grid grid-cols-1 gap-3">
+                  <Link to="/squads" className="btn-primary text-sm py-3">
+                    {isSoloSport ? (
+                      <>
+                        <Plus className="w-4 h-4" /> Activate Solo Team
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-4 h-4" /> Join / Create Squad
+                      </>
+                    )}
                   </Link>
-                  {!isSoloSport && (
-                    <Link to="/join-team" className="btn-secondary text-sm py-3">
-                      <UserPlus className="w-4 h-4" /> Request to Join Team
-                    </Link>
-                  )}
                 </div>
               </div>
             )}

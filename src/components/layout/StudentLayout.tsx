@@ -6,7 +6,6 @@ import {
   Dumbbell,
   UserPlus,
   Users,
-  QrCode,
   Settings,
   LogOut,
   Menu,
@@ -49,7 +48,6 @@ const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
     section: 'Pass & Account',
     items: [
       { path: '/profile', icon: UserCircle2, label: 'My Profile' },
-      { path: '/team-qr', icon: QrCode, label: 'QR & Goods Pass' },
       { path: '/settings', icon: Settings, label: 'Settings' },
     ],
   },
@@ -221,18 +219,8 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
           <div className="flex-1" />
 
-          {/* Right Circular Icon Controls: QR Pass, Profile Popover, Settings & Sign Out */}
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0" ref={profilePopoverRef}>
-            <Link
-              to="/team-qr"
-              onClick={scrollPortalToTop}
-              aria-label="Open QR & Goods Pass"
-              title="QR & Goods Pass"
-              className="w-10 h-10 rounded-full bg-forest text-gold hover:bg-forest-hover hover:scale-[1.04] active:scale-[0.97] inline-flex items-center justify-center transition-all shadow-md shadow-forest/20 border-2 border-gold/60 ring-2 ring-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-            >
-              <QrCode className="w-[18px] h-[18px]" />
-            </Link>
-
+          {/* Right Circular Icon Control: Profile Icon Only */}
+          <div className="flex items-center flex-shrink-0" ref={profilePopoverRef}>
             <div className="relative">
               <button
                 type="button"
@@ -302,7 +290,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                         }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <UserCircle2 className="w-3.5 h-3.5" /> My Profile & QR
+                        <UserCircle2 className="w-3.5 h-3.5" /> My Profile &amp; E-Pass
                       </Link>
                       <Link
                         to="/settings"
@@ -326,30 +314,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                 )}
               </AnimatePresence>
             </div>
-
-            <Link
-              to="/settings"
-              onClick={scrollPortalToTop}
-              aria-label="Student Settings"
-              title="Settings"
-              className={`w-10 h-10 rounded-full border-2 inline-flex items-center justify-center transition-all shadow-sm hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
-                location.pathname === '/settings'
-                  ? 'bg-forest text-gold border-gold'
-                  : 'bg-cream-elevated border-stone-dark text-forest hover:border-forest hover:bg-cream'
-              }`}
-            >
-              <Settings className="w-[18px] h-[18px]" />
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Sign Out"
-              title="Sign Out"
-              className="w-10 h-10 rounded-full border-2 bg-cream-elevated border-stone-dark text-terracotta-dark hover:border-terracotta hover:bg-terracotta/10 hover:scale-[1.04] active:scale-[0.97] inline-flex items-center justify-center transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-            >
-              <LogOut className="w-[18px] h-[18px]" />
-            </button>
           </div>
         </header>
 
