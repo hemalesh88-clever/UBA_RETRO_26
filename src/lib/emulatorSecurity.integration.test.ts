@@ -718,21 +718,21 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(deleteAuditAsAdmin.status).toBe(403);
 
-    // 11. Student + Goods QR issuance, catalogue enforcement, cross-match verification, delivery & audited correction
-    const badJerseyQty = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
-      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 2, variant: 'L' }],
+    // 11. Student + Meal QR issuance, Veg/Non-Veg catalogue enforcement, cross-match verification, delivery & audited correction
+    const badMealQty = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 2, variant: 'Veg' }],
       purchaseRef: 'RCPT-BAD',
     });
-    expect(badJerseyQty.status).toBe(400);
+    expect(badMealQty.status).toBe(400);
 
     const unknownGood = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
-      goods: [{ id: 'fabricated-item', name: 'Fake', quantity: 1, variant: 'Standard' }],
+      goods: [{ id: 'uba-jersey', name: 'Jersey', quantity: 1, variant: 'L' }],
       purchaseRef: 'RCPT-FAKE',
     });
     expect(unknownGood.status).toBe(400);
 
-    // Direct Firestore rules reject Jersey quantity > 1 even if student bypasses client validation
-    const bypassJerseyRes = await fetch(`${FIRESTORE_EMU}/students/${stC.localId}?updateMask.fieldPaths=purchasedGoods`, {
+    // Direct Firestore rules reject client tampering with purchasedGoods
+    const bypassMealRes = await fetch(`${FIRESTORE_EMU}/students/${stC.localId}?updateMask.fieldPaths=purchasedGoods`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
@@ -746,10 +746,10 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                 {
                   mapValue: {
                     fields: {
-                      id: { stringValue: 'uba-jersey' },
-                      name: { stringValue: 'Official RETRO 26 Jersey' },
+                      id: { stringValue: 'athlete-meal-pass' },
+                      name: { stringValue: 'Meal' },
                       quantity: { integerValue: '3' },
-                      variant: { stringValue: 'L' },
+                      variant: { stringValue: 'Veg' },
                     },
                   },
                 },
@@ -759,14 +759,11 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
         },
       }),
     });
-    expect(bypassJerseyRes.status).toBe(403);
+    expect(bypassMealRes.status).toBe(403);
 
     // Valid issuance for stC
     const issueGoodRes = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
-      goods: [
-        { id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' },
-        { id: 'athlete-meal-pass', name: 'Athlete Meal & Hydration Pack', quantity: 1, variant: 'Vegetarian' },
-      ],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       purchaseRef: 'RCPT-OK-101',
     });
     expect(issueGoodRes.status).toBe(200);
@@ -775,7 +772,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
 
     // Duplicate issuance blocked
     const dupIssueRes = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
-      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'M' }],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }],
     });
     expect(dupIssueRes.status).toBe(409);
 
@@ -806,7 +803,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     expect(verifyBody.goodsDelivered).toBe(false);
     expect(verifyBody.crossMatch).toEqual({ profileMatch: true, hashMatch: true, goodsMatch: true });
 
-    // Admin confirms goods handover atomically & idempotently
+    // Admin confirms meal handover atomically & idempotently
     const deliverRes1 = await callCallable('markStudentGoodsDeliveredServer', admin.idToken, {
       credId: issuedCredId,
     });
@@ -822,16 +819,16 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     // Controlled audited correction requires >=5-char reason and atomically revokes old QR
     const badReasonRes = await callCallable('adminCorrectStudentGoodsServer', admin.idToken, {
       uid: stC.localId,
-      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'XL' }],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }],
       reason: 'fix',
     });
     expect(badReasonRes.status).toBe(400);
 
     const correctRes = await callCallable('adminCorrectStudentGoodsServer', admin.idToken, {
       uid: stC.localId,
-      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'XL' }],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }],
       purchaseRef: 'RCPT-CORR-202',
-      reason: 'Student accidentally selected size L instead of XL before kit pickup',
+      reason: 'Student switched meal preference from Veg to Non-Veg before pickup',
     });
     expect(correctRes.status).toBe(200);
     const correctedCredId = (correctRes.json as { result: { credentialId: string; previousCredentialId: string } }).result

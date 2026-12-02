@@ -3,12 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Dumbbell,
-  Users,
   CheckCircle,
-  Lock,
   Sparkles,
   ArrowRight,
-  ShieldCheck,
+  UserCheck,
 } from 'lucide-react';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
@@ -25,12 +23,11 @@ import {
 export default function StudentSports() {
   const { studentProfile, sports } = useAppStore();
   const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'outdoor' | 'indoor' | 'solo'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSportId, setModalSportId] = useState<string | undefined>(undefined);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
-  const hasTeam = Boolean(studentProfile?.teamId);
   const currentSportId = studentProfile?.selectedSport || '';
 
   const counts = useMemo(
@@ -38,7 +35,6 @@ export default function StudentSports() {
       all: activeSports.length,
       outdoor: activeSports.filter((s) => s.category !== 'indoor').length,
       indoor: activeSports.filter((s) => s.category === 'indoor').length,
-      solo: activeSports.filter((s) => s.teamCapacity === 1).length,
     }),
     [activeSports]
   );
@@ -48,7 +44,6 @@ export default function StudentSports() {
     return activeSports.filter((s) => {
       if (categoryFilter === 'outdoor' && s.category === 'indoor') return false;
       if (categoryFilter === 'indoor' && s.category !== 'indoor') return false;
-      if (categoryFilter === 'solo' && s.teamCapacity !== 1) return false;
       if (!q) return true;
       return (
         s.name.toLowerCase().includes(q) ||
@@ -59,7 +54,7 @@ export default function StudentSports() {
   }, [activeSports, categoryFilter, search]);
 
   const handleChooseSport = (sport: SportData) => {
-    if (!studentProfile || hasTeam) return;
+    if (!studentProfile) return;
     setModalSportId(sport.id);
     setModalOpen(true);
   };
@@ -81,7 +76,7 @@ export default function StudentSports() {
               Discover &amp; Choose Your Sport
             </h1>
             <p className="text-cream/80 text-xs sm:text-sm mt-1 max-w-2xl">
-              Explore all {activeSports.length} official events, check squad capacities &amp; kit rules, and lock your priority sport to unlock squad creation or join requests.
+              Explore all {activeSports.length} official events, pick your priority sport, and customize your Meal &amp; Virtual QR E-Pass in My Profile.
             </p>
           </div>
 
@@ -97,28 +92,16 @@ export default function StudentSports() {
                 <span>No Sport Selected Yet</span>
               </div>
             )}
-            {currentSportId && !hasTeam && (
+            {currentSportId && (
               <Link
-                to="/squads"
+                to="/profile"
                 className="inline-flex items-center gap-1.5 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-colors"
               >
-                Join / Create Squad <ArrowRight className="w-3.5 h-3.5" />
+                Open E-Pass &amp; Meal <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}
           </div>
         </motion.div>
-
-        {hasTeam && (
-          <div className="p-4 rounded-2xl bg-gold/15 border border-gold/45 text-gold-ink text-xs flex flex-wrap items-center justify-between gap-3">
-            <span className="flex items-center gap-2 font-medium">
-              <Lock className="w-4 h-4 flex-shrink-0" />
-              You are already assigned to a squad for <strong>{getSportName(currentSportId, sports)}</strong>. Leave or disband your squad before switching sports.
-            </span>
-            <Link to="/my-team" className="underline text-forest font-semibold whitespace-nowrap">
-              Open My Team →
-            </Link>
-          </div>
-        )}
 
         {/* Filter & Structured Search Toolbar */}
         <div className="card p-3 sm:p-4 space-y-3 shadow-sm">
@@ -129,7 +112,6 @@ export default function StudentSports() {
                   { id: 'all', label: `All (${counts.all})` },
                   { id: 'outdoor', label: `Outdoor (${counts.outdoor})` },
                   { id: 'indoor', label: `Indoor (${counts.indoor})` },
-                  { id: 'solo', label: `Solo Events (${counts.solo})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -205,7 +187,7 @@ export default function StudentSports() {
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded-full bg-cream-surface/95 text-forest text-[9px] sm:text-[10px] font-bold">
-                            {sport.teamCapacity === 1 ? 'Solo' : `${sport.teamCapacity} Players`}
+                            Individual
                           </span>
                         )}
                       </div>
@@ -217,7 +199,7 @@ export default function StudentSports() {
                           {sport.name}
                         </h3>
                         <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-gold-ink flex-shrink-0">
-                          <Users className="w-3 h-3" /> {sport.teamCapacity}
+                          <UserCheck className="w-3 h-3" /> Solo
                         </span>
                       </div>
                       <p className="text-[11px] sm:text-xs text-charcoal-muted line-clamp-2 leading-relaxed">
@@ -234,24 +216,11 @@ export default function StudentSports() {
                   <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1 border-t border-stone/60">
                     {isSelected ? (
                       <Link
-                        to={hasTeam ? '/my-team' : '/squads'}
+                        to="/profile"
                         className="btn-secondary w-full text-[11px] sm:text-xs py-2 border-success/55 text-success hover:bg-success/10"
                       >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        {hasTeam
-                          ? 'Open My Team'
-                          : sport.teamCapacity === 1
-                          ? 'Activate Solo Entry'
-                          : 'Join / Create Squad'}
+                        <CheckCircle className="w-3.5 h-3.5" /> Open E-Pass &amp; Meal
                       </Link>
-                    ) : hasTeam ? (
-                      <button
-                        type="button"
-                        disabled
-                        className="w-full py-2 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-[11px] font-medium cursor-not-allowed"
-                      >
-                        Leave Current Team First
-                      </button>
                     ) : (
                       <button
                         type="button"
@@ -269,7 +238,7 @@ export default function StudentSports() {
         )}
       </div>
 
-      {studentProfile && !hasTeam && (
+      {studentProfile && (
         <ChangeSportModal
           open={modalOpen}
           onClose={() => setModalOpen(false)}

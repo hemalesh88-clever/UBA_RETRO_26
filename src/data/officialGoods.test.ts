@@ -7,23 +7,29 @@ import {
 } from './officialGoods';
 
 describe('Official Goods Catalogue & SHA-256 Integrity', () => {
-  it('enforces Jersey maxQuantity === 1 and valid catalogue bounds', () => {
-    const jersey = OFFICIAL_GOODS_CATALOG.find((g) => g.id === 'uba-jersey');
-    expect(jersey?.maxQuantity).toBe(1);
+  it('exposes only Meal (Veg / Non-Veg) with maxQuantity === 1', () => {
+    expect(OFFICIAL_GOODS_CATALOG).toHaveLength(1);
+    const meal = OFFICIAL_GOODS_CATALOG[0];
+    expect(meal.id).toBe('athlete-meal-pass');
+    expect(meal.variants).toEqual(['Veg', 'Non-Veg']);
+    expect(meal.maxQuantity).toBe(1);
 
     const valid = validatePurchasedGoodsSelection([
-      { id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' },
-      { id: 'athlete-meal-pass', name: 'Athlete Meal & Hydration Pack', quantity: 2, variant: 'Vegetarian' },
+      { id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' },
     ]);
-    expect(valid).toHaveLength(2);
-    expect(valid[0].id).toBe('athlete-meal-pass');
-    expect(valid[1].quantity).toBe(1);
+    expect(valid).toHaveLength(1);
+    expect(valid[0]).toEqual({
+      id: 'athlete-meal-pass',
+      name: 'Meal',
+      quantity: 1,
+      variant: 'Veg',
+    });
   });
 
   it('rejects unknown item IDs, invalid variants, duplicate entries, and excess quantities', () => {
     expect(() =>
       validatePurchasedGoodsSelection([
-        { id: 'uba-jersey', name: 'Jersey', quantity: 2, variant: 'L' },
+        { id: 'athlete-meal-pass', name: 'Meal', quantity: 2, variant: 'Veg' },
       ])
     ).toThrow(/Allowed range: 1 to 1/);
 
@@ -35,28 +41,25 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
 
     expect(() =>
       validatePurchasedGoodsSelection([
-        { id: 'uba-jersey', name: 'Jersey', quantity: 1, variant: 'INVALID_SIZE' },
+        { id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'INVALID_MEAL' },
       ])
     ).toThrow(/Invalid option/);
 
     expect(() =>
       validatePurchasedGoodsSelection([
-        { id: 'uba-jersey', name: 'Jersey', quantity: 1, variant: 'M' },
-        { id: 'uba-jersey', name: 'Jersey', quantity: 1, variant: 'M' },
+        { id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' },
+        { id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' },
       ])
     ).toThrow(/Duplicate entry/);
   });
 
-  it('produces deterministic SHA-256 hash independent of item array order', async () => {
+  it('produces deterministic SHA-256 hash independent of email casing', async () => {
     const hashA = await computeStudentGoodsHash({
       uid: 'u1',
       rollNumber: '2117240000123',
       email: 'Student@ritchennai.edu.in',
       selectedSport: 'cricket',
-      goods: [
-        { id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' },
-        { id: 'lanyard-wristband', name: 'ID Lanyard & Wristband Set', quantity: 1, variant: 'Standard' },
-      ],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       token: 'tok_1234567890abcdef1234567890abcdef',
     });
     const hashB = await computeStudentGoodsHash({
@@ -64,16 +67,13 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
       rollNumber: '2117240000123',
       email: 'student@ritchennai.edu.in',
       selectedSport: 'cricket',
-      goods: [
-        { id: 'lanyard-wristband', name: 'ID Lanyard & Wristband Set', quantity: 1, variant: 'Standard' },
-        { id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' },
-      ],
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       token: 'tok_1234567890abcdef1234567890abcdef',
     });
     expect(hashA).toBe(hashB);
     expect(hashA).toMatch(/^[a-f0-9]{64}$/);
-    expect(formatGoodsSummary([{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' }])).toBe(
-      'Official RETRO 26 Jersey (L) ×1'
+    expect(formatGoodsSummary([{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }])).toBe(
+      'Meal (Non-Veg) ×1'
     );
   });
 });

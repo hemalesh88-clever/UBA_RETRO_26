@@ -222,9 +222,7 @@ export function HeroSportCarousel({
                   {currentSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-[#EFE3C8]/95 border border-[#C2B08A] text-forest text-[10px] font-semibold uppercase tracking-wider">
-                  {currentSport.teamCapacity === 1
-                    ? 'Solo (1)'
-                    : `${currentSport.teamCapacity} Players`}
+                  Individual
                 </span>
               </div>
             </div>
@@ -371,7 +369,7 @@ export function SportsNameMarquee({
                   isSelected ? 'text-forest-deep/80' : 'text-gold/90'
                 }`}
               >
-                {sport.teamCapacity === 1 ? 'Solo' : `${sport.teamCapacity}P`}
+                {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
               </span>
             </button>
           );
@@ -570,7 +568,7 @@ export function SportsTrackCarousel({
                       <div className="absolute top-3 left-3 right-3 flex flex-nowrap items-center justify-between gap-1.5 pointer-events-none">
                         <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream whitespace-nowrap flex-shrink-0">
                           <Users className="w-3 h-3 text-gold flex-shrink-0" />
-                          {sport.teamCapacity === 1 ? '1 Player' : `${sport.teamCapacity} Players`}
+                          Individual
                         </span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold whitespace-nowrap flex-shrink-0">
                           <SportCategorySvg

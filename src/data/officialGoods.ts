@@ -16,44 +16,12 @@ export interface PurchasedGoodItem {
 
 export const OFFICIAL_GOODS_CATALOG: OfficialGoodCatalogItem[] = [
   {
-    id: 'uba-jersey',
-    name: 'Official RETRO 26 Jersey',
-    category: 'Apparel',
-    description: 'Official Forest & Gold athletic jersey worn during check-in and matches.',
-    variants: ['S', 'M', 'L', 'XL', 'XXL'],
-    maxQuantity: 1,
-  },
-  {
-    id: 'sport-kit-pack',
-    name: 'Sport Discipline Equipment Kit',
-    category: 'Equipment',
-    description: 'Dedicated personal gear pack allocated for your registered sport.',
-    variants: ['Standard', 'Pro Kit'],
-    maxQuantity: 2,
-  },
-  {
     id: 'athlete-meal-pass',
-    name: 'Athlete Meal & Hydration Pack',
+    name: 'Meal',
     category: 'Hospitality',
-    description: 'Event-day meal & hydration token redeemable at the campus counter.',
-    variants: ['Vegetarian', 'Non-Vegetarian'],
-    maxQuantity: 2,
-  },
-  {
-    id: 'lanyard-wristband',
-    name: 'ID Lanyard & Wristband Set',
-    category: 'Credentials',
-    description: 'Official woven UBA badge lanyard and arena entry wristband.',
-    variants: ['Standard'],
-    maxQuantity: 3,
-  },
-  {
-    id: 'track-shorts',
-    name: 'Athletic Track Shorts',
-    category: 'Apparel',
-    description: 'Breathable match-day athletic shorts tailored to team colors.',
-    variants: ['S', 'M', 'L', 'XL', 'XXL'],
-    maxQuantity: 3,
+    description: 'Complimentary event-day athlete meal pass (choose Veg or Non-Veg).',
+    variants: ['Veg', 'Non-Veg'],
+    maxQuantity: 1,
   },
 ];
 
@@ -78,7 +46,7 @@ export function normalizePurchasedGoods(items: PurchasedGoodItem[]): PurchasedGo
  */
 export function validatePurchasedGoodsSelection(items: PurchasedGoodItem[]): PurchasedGoodItem[] {
   if (!Array.isArray(items) || items.length === 0) {
-    throw new Error('Select at least one official good or kit item.');
+    throw new Error('Select your Meal preference (Veg or Non-Veg).');
   }
   const seen = new Set<string>();
   const validated: PurchasedGoodItem[] = [];

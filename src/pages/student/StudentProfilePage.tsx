@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Dumbbell,
@@ -8,7 +7,7 @@ import {
   Phone,
   ShieldCheck,
   Sparkles,
-  Users,
+  UserCheck,
   Calendar,
   Hash,
   GraduationCap,
@@ -84,24 +83,9 @@ export default function StudentProfilePage() {
                 <ShieldCheck className="w-4 h-4 text-gold" />
                 Status: <strong className="uppercase text-gold">{studentProfile?.status || 'active'}</strong>
               </span>
-              {studentProfile?.teamId ? (
-                <Link
-                  to="/my-team"
-                  className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-sm transition-colors"
-                >
-                  <Users className="w-4 h-4" /> My Team ({studentProfile.teamRole || 'Member'})
-                </Link>
-              ) : (
-                <Link
-                  to="/squads"
-                  className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-sm transition-colors"
-                >
-                  <Users className="w-4 h-4" />
-                  {sportData?.participationModel === 'individual' || sportData?.teamCapacity === 1
-                    ? 'Solo Entry Pass'
-                    : 'Join / Create Squad'}
-                </Link>
-              )}
+              <span className="px-3.5 py-2 rounded-xl bg-gold text-forest-deep font-bold text-xs sm:text-sm shadow-sm inline-flex items-center gap-1.5">
+                <UserCheck className="w-4 h-4" /> Individual Registration
+              </span>
             </div>
           </div>
         </motion.div>
@@ -125,11 +109,7 @@ export default function StudentProfilePage() {
               icon: Dumbbell,
               label: 'Priority Sport',
               value: getSportName(studentProfile?.selectedSport, sports),
-              sub: sportData
-                ? sportData.participationModel === 'individual' || sportData.teamCapacity === 1
-                  ? 'Individual participation'
-                  : `${sportData.teamCapacity} per squad`
-                : 'Unselected',
+              sub: sportData ? 'Individual participation' : 'Unselected',
             },
             {
               icon: Calendar,
@@ -139,7 +119,7 @@ export default function StudentProfilePage() {
                 : '—',
               sub: studentProfile?.purchasedGoods?.length
                 ? formatGoodsSummary(studentProfile.purchasedGoods)
-                : 'No goods locked yet',
+                : 'Select Veg / Non-Veg Meal',
             },
           ].map((tile) => (
             <div key={tile.label} className="stat-card shadow-sm">
@@ -157,7 +137,7 @@ export default function StudentProfilePage() {
           ))}
         </div>
 
-        {(!studentProfile?.teamId || extraEntries.length > 0) && (
+        {(studentProfile || extraEntries.length > 0) && (
           <div className="card border-stone flex flex-wrap items-center justify-between gap-4 shadow-sm">
             <div className="space-y-1">
               <div className="text-xs font-bold uppercase tracking-wider text-forest">

@@ -84,35 +84,11 @@ interface ServerCatalogItem {
 }
 
 const SERVER_GOODS_CATALOG: Record<string, ServerCatalogItem> = {
-  'uba-jersey': {
-    id: 'uba-jersey',
-    name: 'Official RETRO 26 Jersey',
-    variants: ['S', 'M', 'L', 'XL', 'XXL'],
-    maxQuantity: 1,
-  },
-  'sport-kit-pack': {
-    id: 'sport-kit-pack',
-    name: 'Sport Discipline Equipment Kit',
-    variants: ['Standard', 'Pro Kit'],
-    maxQuantity: 2,
-  },
   'athlete-meal-pass': {
     id: 'athlete-meal-pass',
-    name: 'Athlete Meal & Hydration Pack',
-    variants: ['Vegetarian', 'Non-Vegetarian'],
-    maxQuantity: 2,
-  },
-  'lanyard-wristband': {
-    id: 'lanyard-wristband',
-    name: 'ID Lanyard & Wristband Set',
-    variants: ['Standard'],
-    maxQuantity: 3,
-  },
-  'track-shorts': {
-    id: 'track-shorts',
-    name: 'Athletic Track Shorts',
-    variants: ['S', 'M', 'L', 'XL', 'XXL'],
-    maxQuantity: 3,
+    name: 'Meal',
+    variants: ['Veg', 'Non-Veg'],
+    maxQuantity: 1,
   },
 };
 

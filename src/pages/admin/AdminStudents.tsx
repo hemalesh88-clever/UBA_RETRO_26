@@ -5,14 +5,13 @@ import {
   adminUpdateStudent,
   getAllSportsAdmin,
   getAllStudents,
-  getTeamsByStatus,
 } from '../../lib/firestore';
 import {
   OFFICIAL_GOODS_CATALOG,
   formatGoodsSummary,
   type PurchasedGoodItem,
 } from '../../data/officialGoods';
-import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
+import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
@@ -34,12 +33,11 @@ export default function AdminStudents() {
   const { user } = useAppStore();
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
-  const [teams, setTeams] = useState<TeamData[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [search, setSearch] = useState('');
   const [filterSport, setFilterSport] = useState('all');
-  const [filterTeam, setFilterTeam] = useState<'all' | 'assigned' | 'unassigned'>('all');
+  const [filterMeal, setFilterMeal] = useState<'all' | 'veg' | 'nonveg' | 'pending'>('all');
   const [sortBy, setSortBy] = useState<'date' | 'name' | 'roll'>('date');
   const [page, setPage] = useState(1);
 
@@ -59,14 +57,12 @@ export default function AdminStudents() {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [sRes, spRes, tRes] = await Promise.all([
+      const [sRes, spRes] = await Promise.all([
         getAllStudents(2000, undefined, true),
         getAllSportsAdmin(),
-        getTeamsByStatus(undefined, true),
       ]);
       setStudents(sRes.students);
       setSports(spRes);
-      setTeams(tRes);
     } catch {
       toast.error('Failed to load student records');
     } finally {
@@ -76,12 +72,11 @@ export default function AdminStudents() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAllStudents(2000), getAllSportsAdmin(), getTeamsByStatus()])
-      .then(([sRes, spRes, tRes]) => {
+    Promise.all([getAllStudents(2000), getAllSportsAdmin()])
+      .then(([sRes, spRes]) => {
         if (!active) return;
         setStudents(sRes.students);
         setSports(spRes);
-        setTeams(tRes);
       })
       .catch(() => {
         if (active) toast.error('Failed to load student records');
@@ -93,12 +88,6 @@ export default function AdminStudents() {
       active = false;
     };
   }, []);
-
-  const teamMap = useMemo(() => {
-    const map = new Map<string, TeamData>();
-    teams.forEach((t) => map.set(t.id, t));
-    return map;
-  }, [teams]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -112,16 +101,22 @@ export default function AdminStudents() {
           (s.department || '').toLowerCase().includes(q) ||
           s.rollNumber.toLowerCase().includes(q);
         const matchSport = filterSport === 'all' || s.selectedSport === filterSport;
-        const matchTeam =
-          filterTeam === 'all' || (filterTeam === 'assigned' ? Boolean(s.teamId) : !s.teamId);
-        return matchSearch && matchSport && matchTeam;
+        const mealVar = s.purchasedGoods?.[0]?.variant || '';
+        const matchMeal =
+          filterMeal === 'all' ||
+          (filterMeal === 'veg'
+            ? mealVar === 'Veg' || mealVar === 'Vegetarian'
+            : filterMeal === 'nonveg'
+              ? mealVar === 'Non-Veg' || mealVar === 'Non-Vegetarian'
+              : !s.studentQrCredentialId);
+        return matchSearch && matchSport && matchMeal;
       })
       .sort((a, b) => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
         if (sortBy === 'roll') return a.rollNumber.localeCompare(b.rollNumber);
         return new Date(b.registrationDate).getTime() - new Date(a.registrationDate).getTime();
       });
-  }, [students, search, filterSport, filterTeam, sortBy]);
+  }, [students, search, filterSport, filterMeal, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -214,7 +209,7 @@ export default function AdminStudents() {
       selectedStudent.status === 'active' &&
       editForm.status === 'inactive' &&
       !window.confirm(
-        `Deactivate student account for ${selectedStudent.name} (${selectedStudent.rollNumber})? They will be blocked from team or QR operations.`
+        `Deactivate student account for ${selectedStudent.name} (${selectedStudent.rollNumber})? They will be blocked from QR E-Pass operations.`
       )
     ) {
       return;
@@ -257,8 +252,8 @@ export default function AdminStudents() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
             { label: 'Total Students', value: students.length, color: 'text-forest' },
-            { label: 'In Teams', value: students.filter((s) => Boolean(s.teamId)).length, color: 'text-success' },
-            { label: 'Unassigned', value: students.filter((s) => !s.teamId).length, color: 'text-gold-ink' },
+            { label: 'QR E-Pass Active', value: students.filter((s) => Boolean(s.studentQrCredentialId)).length, color: 'text-success' },
+            { label: 'Meals Delivered', value: students.filter((s) => s.goodsDelivered === true).length, color: 'text-gold-ink' },
             { label: 'Matching View', value: filtered.length, color: 'text-charcoal' },
           ].map((stat) => (
             <div key={stat.label} className="rounded-2xl">
@@ -306,17 +301,18 @@ export default function AdminStudents() {
 
             <div className="col-span-1 lg:col-span-2">
               <select
-                value={filterTeam}
+                value={filterMeal}
                 onChange={(e) => {
-                  setFilterTeam(e.target.value as 'all' | 'assigned' | 'unassigned');
+                  setFilterMeal(e.target.value as 'all' | 'veg' | 'nonveg' | 'pending');
                   setPage(1);
                 }}
-                aria-label="Filter students by team state"
+                aria-label="Filter students by meal status"
                 className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
               >
-                <option value="all">All Team States</option>
-                <option value="assigned">Assigned to Team</option>
-                <option value="unassigned">Unassigned Only</option>
+                <option value="all">All Meal States</option>
+                <option value="veg">Veg Meal</option>
+                <option value="nonveg">Non-Veg Meal</option>
+                <option value="pending">Pending QR</option>
               </select>
             </div>
 
@@ -345,9 +341,7 @@ export default function AdminStudents() {
           ) : paginated.length === 0 ? (
             <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">No students match your filters</div>
           ) : (
-            paginated.map((s) => {
-              const team = s.teamId ? teamMap.get(s.teamId) : undefined;
-              return (
+            paginated.map((s) => (
                 <div key={s.uid} className="card p-3 flex flex-col justify-between gap-2 min-w-0">
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-start justify-between gap-1.5">
@@ -367,15 +361,16 @@ export default function AdminStudents() {
                   </div>
                   <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-stone text-[10px]">
                     <span className="font-mono text-charcoal-muted truncate">{s.mobile}</span>
-                    {team ? (
-                      <span className="badge badge-green text-[9px] truncate max-w-[82px]">{team.name}</span>
+                    {s.studentQrCredentialId ? (
+                      <span className="badge badge-green text-[9px] truncate max-w-[92px]">
+                        {s.purchasedGoods?.[0]?.variant || 'QR Active'}
+                      </span>
                     ) : (
-                      <span className="badge badge-stone text-[9px]">Unassigned</span>
+                      <span className="badge badge-stone text-[9px]">Pending</span>
                     )}
                   </div>
                 </div>
-              );
-            })
+              ))
           )}
         </div>
 
@@ -387,9 +382,9 @@ export default function AdminStudents() {
                 <tr>
                   <th className="table-header">Student</th>
                   <th className="table-header">Mobile</th>
-                  <th className="table-header">Class & Roll</th>
+                  <th className="table-header">Class &amp; Roll</th>
                   <th className="table-header">Sport</th>
-                  <th className="table-header">Team & Role</th>
+                  <th className="table-header">Meal &amp; E-Pass</th>
                   <th className="table-header">Status</th>
                   <th className="table-header">Registered</th>
                   <th className="table-header text-right">Edit</th>
@@ -409,9 +404,7 @@ export default function AdminStudents() {
                     </td>
                   </tr>
                 ) : (
-                  paginated.map((s) => {
-                    const team = s.teamId ? teamMap.get(s.teamId) : undefined;
-                    return (
+                  paginated.map((s) => (
                       <tr key={s.uid} className="table-row">
                         <td className="table-cell">
                           <div className="font-semibold text-charcoal">{s.name}</div>
@@ -424,15 +417,17 @@ export default function AdminStudents() {
                         </td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
                         <td className="table-cell">
-                          {team ? (
+                          {s.studentQrCredentialId ? (
                             <div>
-                              <div className="text-charcoal text-xs font-medium">{team.name}</div>
-                              <div className="text-[11px] text-forest font-semibold capitalize">
-                                {s.teamRole} · {team.code}
+                              <div className="text-charcoal text-xs font-medium">
+                                {formatGoodsSummary(s.purchasedGoods)}
+                              </div>
+                              <div className="text-[11px] text-forest font-semibold">
+                                {s.goodsDelivered ? 'Delivered' : 'QR Active'}
                               </div>
                             </div>
                           ) : (
-                            <span className="badge badge-stone">Unassigned</span>
+                            <span className="badge badge-stone">Pending QR</span>
                           )}
                         </td>
                         <td className="table-cell">
@@ -455,8 +450,7 @@ export default function AdminStudents() {
                           </button>
                         </td>
                       </tr>
-                    );
-                  })
+                    ))
                 )}
               </tbody>
             </table>

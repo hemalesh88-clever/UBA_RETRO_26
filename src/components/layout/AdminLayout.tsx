@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
-  Trophy,
   QrCode,
   Settings,
   FileBarChart,
@@ -24,7 +23,6 @@ import { scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
-import toast from 'react-hot-toast';
 
 interface NavItem {
   path: string;
@@ -43,7 +41,6 @@ const navGroups: Array<{ section: string; items: NavItem[] }> = [
     items: [
       { path: '/admin/sports', icon: Dumbbell, label: 'Sports' },
       { path: '/admin/students', icon: Users, label: 'Students' },
-      { path: '/admin/teams', icon: Trophy, label: 'Teams' },
       { path: '/admin/scanner', icon: QrCode, label: 'QR Scanner' },
     ],
   },
@@ -156,7 +153,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setProfileOpen(false);
     clearLocalSessionId(user?.uid);
     await signOut(auth);
-    toast.success('Signed out successfully');
     navigate('/');
   };
 

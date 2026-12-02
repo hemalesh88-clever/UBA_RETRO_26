@@ -13,20 +13,20 @@ import {
 
 interface AdminOverviewChartsProps {
   studentsBySportChart: Array<{ name: string; students: number }>;
-  teamStatusChart: Array<{ name: string; value: number; color: string }>;
-  completionPct: number;
-  fullTeams: number;
-  incompleteTeams: number;
-  closedTeams: number;
+  mealDistributionChart: Array<{ name: string; value: number; color: string }>;
+  qrCompletionPct: number;
+  vegCount: number;
+  nonVegCount: number;
+  pendingCount: number;
 }
 
 export default function AdminOverviewCharts({
   studentsBySportChart,
-  teamStatusChart,
-  completionPct,
-  fullTeams,
-  incompleteTeams,
-  closedTeams,
+  mealDistributionChart,
+  qrCompletionPct,
+  vegCount,
+  nonVegCount,
+  pendingCount,
 }: AdminOverviewChartsProps) {
   return (
     <div className="grid lg:grid-cols-12 gap-6">
@@ -36,7 +36,7 @@ export default function AdminOverviewCharts({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-forest font-display text-lg uppercase">Students by Sport</h2>
-              <p className="text-charcoal-muted text-xs">Distribution across configured categories</p>
+              <p className="text-charcoal-muted text-xs">Individual registrations across active sports</p>
             </div>
             <Link to="/admin/sports" className="text-xs text-forest font-semibold hover:underline">
               Manage Sports →
@@ -76,19 +76,19 @@ export default function AdminOverviewCharts({
         </div>
       </div>
 
-      {/* Team Completion Donut */}
+      {/* Meal & Virtual E-Pass Distribution Donut */}
       <div className="lg:col-span-4 rounded-2xl">
         <div className="card h-full flex flex-col justify-between">
           <div>
-            <h2 className="text-forest font-display text-lg uppercase">Team Completion</h2>
-            <p className="text-charcoal-muted text-xs">Full QR-ready teams vs incomplete squads</p>
+            <h2 className="text-forest font-display text-lg uppercase">Meal &amp; QR E-Pass Split</h2>
+            <p className="text-charcoal-muted text-xs">Veg vs Non-Veg meal orders &amp; pending E-Passes</p>
           </div>
           <div className="h-56 w-full flex items-center justify-center relative">
-            {teamStatusChart.length > 0 ? (
+            {mealDistributionChart.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={teamStatusChart}
+                    data={mealDistributionChart}
                     dataKey="value"
                     nameKey="name"
                     cx="50%"
@@ -97,7 +97,7 @@ export default function AdminOverviewCharts({
                     outerRadius={82}
                     paddingAngle={4}
                   >
-                    {teamStatusChart.map((entry) => (
+                    {mealDistributionChart.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
@@ -112,25 +112,25 @@ export default function AdminOverviewCharts({
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="text-charcoal-muted text-sm">No teams created yet</div>
+              <div className="text-charcoal-muted text-sm">No students registered yet</div>
             )}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <div className="font-display text-3xl font-bold text-forest">{completionPct}%</div>
-              <div className="text-[10px] text-charcoal-muted uppercase tracking-wider">Full</div>
+              <div className="font-display text-3xl font-bold text-forest">{qrCompletionPct}%</div>
+              <div className="text-[10px] text-charcoal-muted uppercase tracking-wider">QR Ready</div>
             </div>
           </div>
           <div className="space-y-1.5 text-xs pt-2 border-t border-stone">
             <div className="flex justify-between">
-              <span className="text-success font-medium">● Full (QR Eligible)</span>
-              <span className="text-charcoal font-semibold">{fullTeams}</span>
+              <span className="text-success font-medium">● Veg Meal (QR Active)</span>
+              <span className="text-charcoal font-semibold">{vegCount}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-forest font-medium">● Incomplete</span>
-              <span className="text-charcoal font-semibold">{incompleteTeams}</span>
+              <span className="text-forest font-medium">● Non-Veg Meal (QR Active)</span>
+              <span className="text-charcoal font-semibold">{nonVegCount}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-gold-ink font-medium">● Closed</span>
-              <span className="text-charcoal font-semibold">{closedTeams}</span>
+              <span className="text-gold-ink font-medium">● Order Pending</span>
+              <span className="text-charcoal font-semibold">{pendingCount}</span>
             </div>
           </div>
         </div>

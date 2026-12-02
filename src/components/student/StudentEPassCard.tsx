@@ -1,15 +1,15 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import QRCode from 'react-qr-code';
 import {
   ArrowRight,
   CheckCircle2,
   CreditCard,
-  ShoppingBag,
+  QrCode,
   Sparkles,
-  Users,
+  UserCheck,
+  Utensils,
 } from 'lucide-react';
-import { subscribeTeam } from '../../lib/firestore';
 import {
   formatDateTime,
   formatStudentAcademic,
@@ -18,40 +18,28 @@ import {
   getSportById,
   getSportName,
 } from '../../utils/helpers';
-import { useAppStore, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
+import { useAppStore, type SportData, type StudentProfile } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
 
 interface StudentEPassCardProps {
   student: StudentProfile | null;
   sports: SportData[];
-  team?: TeamData | null;
   variant?: 'dashboard' | 'profile';
   onGenerateClick?: () => void;
 }
 
 /**
- * Concise Virtual Championship E-Pass card combining student identity, squad summary,
- * and confirmed official goods purchases. Shown on both Student Dashboard and My Profile.
+ * Individual Virtual Championship E-Pass card combining participant identity,
+ * chosen sport, Meal preference (Veg / Non-Veg), and embedded QR code.
  */
 export default function StudentEPassCard({
   student,
   sports,
-  team: teamProp,
   variant = 'dashboard',
   onGenerateClick,
 }: StudentEPassCardProps) {
   const { eventSettings } = useAppStore();
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
-  const [fetchedTeam, setFetchedTeam] = useState<TeamData | null>(null);
-  const teamIdToFetch = teamProp === undefined ? student?.teamId || null : null;
-
-  useEffect(() => {
-    if (!teamIdToFetch) return;
-    return subscribeTeam(teamIdToFetch, setFetchedTeam);
-  }, [teamIdToFetch]);
-
-  const resolvedTeam =
-    teamProp !== undefined ? teamProp : teamIdToFetch ? fetchedTeam : null;
 
   if (!student) return null;
 
@@ -59,13 +47,21 @@ export default function StudentEPassCard({
   const hasEPass = Boolean(
     student.studentQrCredentialId && student.studentQrHash && purchased.length > 0
   );
-  const totalUnits = purchased.reduce((sum, g) => sum + (Number(g.quantity) || 1), 0);
   const sportData = getSportById(student.selectedSport, sports);
   const sportLabel = getSportName(student.selectedSport, sports);
-  const isIndividual = sportData?.participationModel === 'individual' || sportData?.teamCapacity === 1;
   const passId = hasEPass
     ? formatStudentPassId(student.rollNumber, student.studentQrCredentialId)
     : null;
+  const qrPayload = hasEPass
+    ? JSON.stringify({
+        ver: 2,
+        kind: 'student',
+        credId: student.studentQrCredentialId,
+        uid: student.uid,
+        hash: student.studentQrHash,
+      })
+    : '';
+  const mealOrder = purchased.find((g) => g.id === 'athlete-meal-pass') || purchased[0];
 
   return (
     <motion.div
@@ -73,12 +69,12 @@ export default function StudentEPassCard({
       animate={{ opacity: 1, y: 0 }}
       className="relative overflow-hidden rounded-2xl bg-cream-surface text-charcoal border-2 border-forest/45 shadow-xl shadow-charcoal/15"
     >
-      {/* Unified Header: Event Name + RIT Logo + Pass Label + Status */}
+      {/* Unified Header: Event Name + Pass Label + Status */}
       <div className="bg-forest border-b border-gold/40 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <BrandLogos variant="pass" />
           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold inline-flex items-center gap-1.5 bg-white/10 border border-gold/40 px-2.5 py-1 rounded-full">
-            <CreditCard className="w-3 h-3" /> Participant E-Pass
+            <CreditCard className="w-3 h-3" /> Virtual E-Pass
           </span>
         </div>
 
@@ -97,22 +93,49 @@ export default function StudentEPassCard({
             </>
           ) : student.goodsDelivered ? (
             <>
-              <CheckCircle2 className="w-3.5 h-3.5" /> Order Delivered
+              <CheckCircle2 className="w-3.5 h-3.5" /> Meal Delivered
             </>
           ) : (
             <>
-              <CheckCircle2 className="w-3 h-3 text-success" /> Active Pass
+              <CheckCircle2 className="w-3 h-3 text-success" /> Active E-Pass
             </>
           )}
         </span>
       </div>
 
-      {/* Beige Body (Matches Contrast of Other Passes): Identity Summary + Order */}
+      {/* Beige Body: Participant Identity + Live QR + Sport & Meal Summary */}
       <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-        {/* Participant Identity Summary */}
-        <div className="lg:col-span-6 space-y-3 min-w-0">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-forest text-gold border-2 border-gold/60 font-display text-2xl font-bold flex items-center justify-center flex-shrink-0 shadow-sm">
+        {/* Embedded Live QR Code inside Virtual E-Pass */}
+        <div className="lg:col-span-3 flex flex-col items-center justify-center">
+          {hasEPass ? (
+            <div className="p-3 bg-white rounded-2xl border border-stone shadow-sm">
+              <QRCode
+                value={qrPayload}
+                size={120}
+                level="H"
+                bgColor="#FFFFFF"
+                fgColor="#173F32"
+              />
+            </div>
+          ) : (
+            <div className="w-32 h-32 rounded-2xl bg-cream border-2 border-dashed border-stone-dark flex flex-col items-center justify-center text-center p-3 text-charcoal-muted">
+              <QrCode className="w-8 h-8 text-forest/45 mb-1.5" />
+              <span className="text-[11px] font-medium leading-tight">
+                QR unlocks after Meal choice
+              </span>
+            </div>
+          )}
+          {passId && (
+            <div className="mt-2 font-mono text-[11px] font-bold text-forest bg-cream px-2.5 py-0.5 rounded-lg border border-stone">
+              {passId}
+            </div>
+          )}
+        </div>
+
+        {/* Participant Identity & Chosen Sport */}
+        <div className="lg:col-span-5 space-y-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-2xl bg-forest text-gold border-2 border-gold/60 font-display text-xl font-bold flex items-center justify-center flex-shrink-0 shadow-sm">
               {(student.name || 'S').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
@@ -122,8 +145,8 @@ export default function StudentEPassCard({
               <div className="font-display text-xl sm:text-2xl font-bold text-forest uppercase truncate">
                 {student.name}
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-charcoal-muted">
-                <span className="font-mono font-bold text-forest">Roll No: {student.rollNumber}</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-charcoal-muted">
+                <span className="font-mono font-bold text-forest">Roll: {student.rollNumber}</span>
                 <span className="truncate">{formatStudentAcademic(student)}</span>
               </div>
             </div>
@@ -131,43 +154,41 @@ export default function StudentEPassCard({
 
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl bg-cream border border-stone px-3 py-2">
-              <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">Registered Sport</div>
+              <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">Chosen Sport</div>
               <div className="font-semibold text-forest truncate mt-0.5">{sportLabel}</div>
             </div>
             <div className="rounded-xl bg-cream border border-stone px-3 py-2">
               <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">Participation</div>
               <div className="font-semibold text-charcoal truncate mt-0.5 inline-flex items-center gap-1 max-w-full">
-                <Users className="w-3 h-3 text-forest flex-shrink-0" />
-                <span className="truncate">
-                  {resolvedTeam
-                    ? `${resolvedTeam.name} (${resolvedTeam.code})`
-                    : isIndividual
-                      ? 'Individual Entry'
-                      : student.teamId
-                        ? 'In Squad'
-                        : 'Not in Squad Yet'}
-                </span>
+                <UserCheck className="w-3 h-3 text-success flex-shrink-0" />
+                <span className="truncate">Individual</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Simple Order Summary Box */}
-        <div className="lg:col-span-6 rounded-xl bg-cream border border-stone p-3.5 sm:p-4 space-y-2.5">
+        {/* Sport + Meal Order Box */}
+        <div className="lg:col-span-4 rounded-xl bg-cream border border-stone p-3.5 sm:p-4 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-forest inline-flex items-center gap-1.5">
-              <ShoppingBag className="w-3.5 h-3.5 text-gold-ink" /> Order
+              <Utensils className="w-3.5 h-3.5 text-gold-ink" /> Order Summary
             </span>
             {hasEPass && (
-              <span className="text-[11px] font-mono text-charcoal-muted">
-                {purchased.length} item{purchased.length === 1 ? '' : 's'} · {totalUnits} unit{totalUnits === 1 ? '' : 's'}
-              </span>
+              <span className="badge badge-green text-[10px]">Confirmed</span>
             )}
           </div>
 
           {hasEPass ? (
             <>
               <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-cream-surface border border-stone text-xs">
+                  <span className="font-semibold text-charcoal truncate">
+                    {sportData?.name || sportLabel || 'Registered Sport'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-forest flex-shrink-0">
+                    Individual
+                  </span>
+                </div>
                 {purchased.map((g) => (
                   <div
                     key={`${g.id}-${g.variant}`}
@@ -176,7 +197,9 @@ export default function StudentEPassCard({
                     <div className="min-w-0 truncate">
                       <span className="font-semibold text-charcoal">{g.name}</span>
                       {g.variant && g.variant !== 'Standard' && (
-                        <span className="ml-1.5 text-[11px] text-charcoal-muted">({g.variant})</span>
+                        <span className="ml-1.5 text-[11px] font-bold text-gold-ink">
+                          ({g.variant})
+                        </span>
                       )}
                     </div>
                     <span className="font-mono font-bold text-forest flex-shrink-0">×{g.quantity}</span>
@@ -185,8 +208,8 @@ export default function StudentEPassCard({
               </div>
 
               <div className="pt-2 border-t border-stone flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted">
-                <span className="font-mono font-semibold text-forest">
-                  Pass ID: {passId}
+                <span className="font-semibold text-forest">
+                  {mealOrder?.variant || 'Veg'}
                 </span>
                 <span>
                   {student.goodsPurchaseRef
@@ -203,20 +226,20 @@ export default function StudentEPassCard({
                     to="/profile"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-forest hover:text-gold-ink transition-colors"
                   >
-                    Open My QR Passes <ArrowRight className="w-3.5 h-3.5" />
+                    Download / Manage in Profile <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               )}
             </>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-1">
+            <div className="space-y-2.5 py-0.5">
               <p className="text-xs text-charcoal-muted leading-relaxed">
-                Select your kit and items in My Profile and tap <strong>Generate QR</strong> to create your pickup order pass.
+                Select your Meal option (<strong>Veg</strong> or <strong>Non-Veg</strong>) and tap <strong>Generate QR</strong> to unlock your Virtual E-Pass.
               </p>
               {variant === 'dashboard' ? (
                 <Link
                   to="/profile"
-                  className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl flex-shrink-0 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl w-full transition-colors"
                 >
                   Open My Profile <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
@@ -224,9 +247,9 @@ export default function StudentEPassCard({
                 <button
                   type="button"
                   onClick={onGenerateClick}
-                  className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl flex-shrink-0 transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl w-full transition-colors"
                 >
-                  Select Order Items <ArrowRight className="w-3.5 h-3.5" />
+                  Select Meal &amp; Generate QR <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>

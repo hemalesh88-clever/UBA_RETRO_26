@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, UserCheck } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
 import PortalStage3D from '../three/PortalStage3D';
 import { type SportData, useAppStore } from '../../store/appStore';
@@ -129,7 +129,7 @@ export function AuthSplitLayout() {
                       ) : activeShowcaseSport ? (
                         <>
                           {activeShowcaseSport.name}{' '}
-                          <span className="text-gold">Roster</span>
+                          <span className="text-gold">Entry</span>
                         </>
                       ) : (
                         <>
@@ -140,20 +140,16 @@ export function AuthSplitLayout() {
 
                     <p className="text-cream/85 text-sm leading-relaxed max-w-sm">
                       {isLogin
-                        ? 'Access your team dashboard, manage join requests, and open your QR gate pass.'
+                        ? 'Access your personal dashboard, choose your sport & meal option, and open your Virtual QR E-Pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : 'Complete your personal & academic profile, then choose your sport and build your team inside your dashboard.'}
+                        : 'Complete your personal & academic profile, select your sport, and unlock your Virtual QR E-Pass.'}
                     </p>
 
                     {activeShowcaseSport && (
                       <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-deep/75 border border-gold/45 text-xs font-semibold text-cream">
-                        <Users className="w-3.5 h-3.5 text-gold" />
-                        <span>
-                          {activeShowcaseSport.teamCapacity === 1
-                            ? 'Solo (1 Player)'
-                            : `Team of ${activeShowcaseSport.teamCapacity}`}
-                        </span>
+                        <UserCheck className="w-3.5 h-3.5 text-gold" />
+                        <span>Individual Registration</span>
                       </div>
                     )}
                   </motion.div>

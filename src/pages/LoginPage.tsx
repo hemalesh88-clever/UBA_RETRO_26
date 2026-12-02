@@ -67,11 +67,11 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailPasswordEnabled) {
-      toast.error('Email/password login is currently disabled. Please use College Google Sign-In.');
+      setAuthConfigError('Email/password login is currently disabled. Please use College Google Sign-In.');
       return;
     }
     if (!email.trim() || !password) {
-      toast.error('Please enter your email and password');
+      setAuthConfigError('Please enter your email and password.');
       return;
     }
     setLoading(true);
@@ -121,9 +121,9 @@ export default function LoginPage() {
         msg.includes('wrong-password') ||
         msg.includes('user-not-found')
       ) {
-        toast.error('Invalid email or password');
+        setAuthConfigError('Invalid email or password.');
       } else {
-        toast.error('Sign in failed. Please check your credentials.');
+        setAuthConfigError('Sign in failed. Please check your credentials.');
       }
     } finally {
       setLoading(false);
@@ -249,7 +249,7 @@ export default function LoginPage() {
               <span>{savedAccounts.length} on this browser</span>
             </div>
             <p className="text-[11px] text-charcoal-muted leading-snug">
-              Quick-switch here · Full profile, teams &amp; QR pass sync live across all devices
+              Quick-switch here · Full profile, Meal &amp; Virtual QR E-Pass sync live across all devices
             </p>
             <div className="space-y-1.5">
               {savedAccounts.map((saved) => (

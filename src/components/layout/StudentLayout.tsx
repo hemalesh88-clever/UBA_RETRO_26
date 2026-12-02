@@ -4,8 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   Dumbbell,
-  UserPlus,
-  Users,
   Settings,
   LogOut,
   Menu,
@@ -22,7 +20,6 @@ import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../ut
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
-import toast from 'react-hot-toast';
 
 interface NavItem {
   path: string;
@@ -37,17 +34,13 @@ const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
     items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', end: true }],
   },
   {
-    section: 'Arena & Squads',
-    items: [
-      { path: '/sports', icon: Dumbbell, label: 'Discover Sports' },
-      { path: '/squads', icon: UserPlus, label: 'Join / Create Squad' },
-      { path: '/my-team', icon: Users, label: 'My Team' },
-    ],
+    section: 'Sports & Entry',
+    items: [{ path: '/sports', icon: Dumbbell, label: 'Discover Sports' }],
   },
   {
     section: 'Pass & Account',
     items: [
-      { path: '/profile', icon: UserCircle2, label: 'My Profile' },
+      { path: '/profile', icon: UserCircle2, label: 'My Profile & E-Pass' },
       { path: '/settings', icon: Settings, label: 'Settings' },
     ],
   },
@@ -64,16 +57,8 @@ function StudentSidebarContent({
   onNavigate,
   navIdPrefix,
 }: StudentSidebarProps) {
-  const isActive = (path: string, end?: boolean) => {
-    if (path === '/squads') {
-      return (
-        currentPath.startsWith('/squads') ||
-        currentPath.startsWith('/join-team') ||
-        currentPath.startsWith('/create-team')
-      );
-    }
-    return end ? currentPath === path : currentPath.startsWith(path);
-  };
+  const isActive = (path: string, end?: boolean) =>
+    end ? currentPath === path : currentPath.startsWith(path);
 
   return (
     <>
@@ -161,7 +146,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
     setProfileOpen(false);
     clearLocalSessionId(user?.uid);
     await signOut(auth);
-    toast.success('Signed out successfully');
     navigate('/');
   };
 
@@ -175,7 +159,10 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       >
         Skip to main content
       </a>
-      <PortalStage3D accent={studentProfile?.teamId ? 'emerald' : 'amber'} showCanvas={false} />
+      <PortalStage3D
+        accent={studentProfile?.studentQrCredentialId ? 'emerald' : 'amber'}
+        showCanvas={false}
+      />
 
       {/* Desktop Fixed Sidebar — Deep Forest Green (Admin UI parity) */}
       <aside className="hidden md:flex flex-col w-60 bg-forest text-cream border-r border-forest-pressed fixed inset-y-0 left-0 z-30 shadow-xl shadow-charcoal/15">

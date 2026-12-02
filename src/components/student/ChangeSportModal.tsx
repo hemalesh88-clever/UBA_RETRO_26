@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Dumbbell, Loader2, Users, X } from 'lucide-react';
-import toast from 'react-hot-toast';
+import { Check, Dumbbell, Loader2, UserCheck, X } from 'lucide-react';
 import { changeStudentSport } from '../../lib/firestore';
 import type { SportData, StudentProfile } from '../../store/appStore';
 import {
@@ -33,6 +32,7 @@ function ChangeSportModalForm({
     resolvedInitial === student.selectedSport ? student.extraFields || {} : {}
   );
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const selectedSport = activeSports.find((s) => s.id === selectedId) || null;
@@ -51,12 +51,14 @@ function ChangeSportModalForm({
       setExtraFields(student.extraFields || {});
     }
     setExtraErrors({});
+    setFormError(null);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (!selectedId) {
-      toast.error('Please select a sport');
+      setFormError('Please select a sport');
       return;
     }
 
@@ -89,10 +91,9 @@ function ChangeSportModalForm({
         }
       }
       await changeStudentSport(student.uid, selectedId, filteredExtra);
-      toast.success(`Priority sport updated to ${selectedSport?.name || selectedId}!`);
       onClose();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Unable to change sport');
+      setFormError(err instanceof Error ? err.message : 'Unable to change sport');
     } finally {
       setSaving(false);
     }
@@ -120,7 +121,7 @@ function ChangeSportModalForm({
                   <Dumbbell className="w-5 h-5 text-forest" /> Change Priority Sport
                 </h2>
                 <p className="text-charcoal-muted text-xs mt-0.5">
-                  Switch to any active sport before creating or joining a squad.
+                  Choose any active championship event for your individual registration.
                 </p>
               </div>
               <button
@@ -132,6 +133,12 @@ function ChangeSportModalForm({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {formError && (
+              <div role="alert" className="mb-3 p-2.5 rounded-xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs font-medium">
+                {formError}
+              </div>
+            )}
 
             <form onSubmit={handleSave} className="space-y-4">
               <div className="space-y-4">
@@ -182,10 +189,8 @@ function ChangeSportModalForm({
                                   {sport.name}
                                 </div>
                                 <div className="text-gold text-[11px] font-medium flex items-center gap-1">
-                                  <Users className="w-3 h-3" />
-                                  {sport.teamCapacity === 1
-                                    ? 'Solo (1 Player)'
-                                    : `Team of ${sport.teamCapacity}`}
+                                  <UserCheck className="w-3 h-3" />
+                                  Individual
                                 </div>
                               </div>
                               {isActive && (
@@ -205,9 +210,7 @@ function ChangeSportModalForm({
                 <div className="p-3 rounded-xl bg-cream border border-stone text-xs text-charcoal-muted space-y-1">
                   <div>
                     <span className="text-forest font-semibold">Participation Mode: </span>
-                    {selectedSport.participationModel === 'individual' || selectedSport.teamCapacity === 1
-                      ? 'Individual Participation (no multi-player team required)'
-                      : `Team Event (Squad of ${selectedSport.teamCapacity} players)`}
+                    Individual Participation
                   </div>
                   {selectedSport.equipmentRequirements && (
                     <div>

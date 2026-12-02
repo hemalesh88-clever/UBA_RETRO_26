@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { WifiOff } from 'lucide-react';
-import toast, { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
   claimSingleSession,
@@ -24,13 +23,8 @@ import {
   discoverNameFromGoogleUser,
   upsertSavedAccount,
 } from './lib/savedAccounts';
-import {
-  DEFAULT_AUTHORIZED_DOMAINS,
-  useAppStore,
-  INITIAL_EVENT_SETTINGS,
-  INITIAL_SPORTS,
-} from './store/appStore';
-import { formatAuthorizedDomainsLabel, scrollPortalToTop, validateAuthorizedEmail } from './utils/helpers';
+import { useAppStore, INITIAL_EVENT_SETTINGS, INITIAL_SPORTS } from './store/appStore';
+import { scrollPortalToTop, validateAuthorizedEmail } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
@@ -44,12 +38,9 @@ const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
 const StudentSports = lazy(() => import('./pages/student/StudentSports'));
 const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
-const SquadHub = lazy(() => import('./pages/student/SquadHub'));
-const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
 const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
-const AdminTeams = lazy(() => import('./pages/admin/AdminTeams'));
 const AdminQRScanner = lazy(() => import('./pages/admin/AdminQRScanner'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminProfileSettings = lazy(() => import('./pages/admin/AdminProfileSettings'));
@@ -107,7 +98,6 @@ export default function App() {
     const handleOffline = () => setIsOffline(true);
     const handleOnline = () => {
       setIsOffline(false);
-      toast.success('Back online — live sync resumed');
     };
     const detachAudioWarmup = attachSilentAudioWarmup();
     window.addEventListener('offline', handleOffline);
@@ -141,7 +131,6 @@ export default function App() {
       const res = await consumeGoogleRedirectResult();
       if (!active) return;
       if (res.errorMessage) {
-        toast.error(res.errorMessage, { duration: 7000 });
         return;
       }
       if (!res.credential?.user) return;
@@ -197,19 +186,8 @@ export default function App() {
             // Ignore storage errors
           }
         }
-        if (outcome.firestoreWarning) {
-          toast.error(outcome.firestoreWarning, { duration: 6000 });
-        } else if (outcome.adminStatus) {
-          toast.success('Signed in as Administrator');
-        } else if (outcome.profile) {
-          toast.success('Signed in with Google');
-        } else {
-          toast.success('New Google account discovered & saved! Complete your details to continue.');
-        }
-      } catch (err: unknown) {
-        if (err instanceof Error && err.message) {
-          toast.error(err.message, { duration: 6000 });
-        }
+      } catch {
+        // Redirect auth errors are surfaced cleanly when user re-attempts sign-in
       }
     };
 
@@ -245,7 +223,7 @@ export default function App() {
           const settings = useAppStore.getState().eventSettings;
           const liveDomains = settings?.authorizedDomains?.length
             ? settings.authorizedDomains
-            : DEFAULT_AUTHORIZED_DOMAINS;
+            : ['ritchennai.edu.in'];
 
           if (!adminStatus && !validateAuthorizedEmail(currentUser.email || '', liveDomains)) {
             clearLocalSessionId(currentUser.uid);
@@ -255,10 +233,6 @@ export default function App() {
             setStudentProfile(null);
             setIsAdmin(false);
             setIsLoading(false);
-            toast.error(
-              `Only official college accounts (${formatAuthorizedDomainsLabel(liveDomains)}) are permitted.`,
-              { duration: 6000 }
-            );
             return;
           }
 
@@ -276,9 +250,6 @@ export default function App() {
             setUser(null);
             setStudentProfile(null);
             setIsAdmin(false);
-            toast.error('Signed out because your account logged in on another device.', {
-              duration: 7000,
-            });
           };
 
           unsubSession = subscribeSingleSession(currentUser.uid, handleSessionConflict);
@@ -344,19 +315,6 @@ export default function App() {
         </div>
       )}
       <IntroOverlay />
-      <Toaster
-        position="top-right"
-        toastOptions={{
-          style: {
-            background: '#FAF4E6',
-            color: '#26352D',
-            border: '1px solid #C69A45',
-            boxShadow: '0 10px 25px -5px rgba(23, 63, 50, 0.14)',
-          },
-          success: { iconTheme: { primary: '#1F6B43', secondary: '#FAF4E6' } },
-          error: { iconTheme: { primary: '#A64B35', secondary: '#FAF4E6' } },
-        }}
-      />
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           {/* Public — instant render without auth blocking */}
@@ -405,42 +363,11 @@ export default function App() {
               </ProtectedStudentRoute>
             }
           />
-          <Route
-            path="/squads"
-            element={
-              <ProtectedStudentRoute>
-                <SquadHub />
-              </ProtectedStudentRoute>
-            }
-          />
-          <Route
-            path="/create-team"
-            element={
-              <ProtectedStudentRoute>
-                <SquadHub />
-              </ProtectedStudentRoute>
-            }
-          />
-          <Route
-            path="/join-team"
-            element={
-              <ProtectedStudentRoute>
-                <SquadHub />
-              </ProtectedStudentRoute>
-            }
-          />
-          <Route
-            path="/my-team"
-            element={
-              <ProtectedStudentRoute>
-                <MyTeamPage />
-              </ProtectedStudentRoute>
-            }
-          />
-          <Route
-            path="/team-qr"
-            element={<Navigate to="/profile" replace />}
-          />
+          <Route path="/squads" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/create-team" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/join-team" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/my-team" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/team-qr" element={<Navigate to="/profile" replace />} />
 
           {/* Admin Portal */}
           <Route path="/admin/login" element={<Navigate to="/login" replace />} />
@@ -468,14 +395,7 @@ export default function App() {
               </ProtectedAdminRoute>
             }
           />
-          <Route
-            path="/admin/teams"
-            element={
-              <ProtectedAdminRoute>
-                <AdminTeams />
-              </ProtectedAdminRoute>
-            }
-          />
+          <Route path="/admin/teams" element={<Navigate to="/admin" replace />} />
           <Route
             path="/admin/scanner"
             element={

@@ -18,7 +18,6 @@ import {
   Calendar,
   ShieldCheck,
   CheckCircle2,
-  UserCheck,
   Rotate3d,
   ChevronDown,
   BookOpen,
@@ -116,7 +115,6 @@ export default function LandingPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeJourneyStep, setActiveJourneyStep] = useState(0);
   const [activeScheduleIdx, setActiveScheduleIdx] = useState(0);
-  const [passMode, setPassMode] = useState<'team' | 'solo'>('team');
   const [passFlipped, setPassFlipped] = useState(false);
 
   const { scrollYProgress } = useScroll();
@@ -159,9 +157,7 @@ export default function LandingPage() {
           ? s.category !== 'indoor'
           : arenaFilter === 'indoor'
             ? s.category === 'indoor'
-            : arenaFilter === 'solo'
-              ? s.teamCapacity === 1
-              : true;
+            : true;
       const matchQuery =
         !q ||
         s.name.toLowerCase().includes(q) ||
@@ -185,10 +181,10 @@ export default function LandingPage() {
     },
     {
       icon: Users,
-      title: 'Team Management',
-      desc: 'Create a squad or join with a team code. Leaders approve join and leave requests.',
+      title: 'Individual Sign-In',
+      desc: 'Each student registers individually with verified @ritchennai.edu.in login.',
       detail:
-        'Unassigned students can switch sports anytime. Once in a team, the leader approves roster changes.',
+        'Pick or switch your official sport anytime inside your personal dashboard.',
       ctaLabel: 'Register Now',
       ctaTo: '/register',
       accent: 'text-forest bg-forest/10 border-forest/25',
@@ -197,11 +193,11 @@ export default function LandingPage() {
     },
     {
       icon: QrCode,
-      title: 'QR Gate Pass',
-      desc: 'Full rosters and 1-player solo entries unlock a verified QR pass for entry.',
+      title: 'Virtual QR E-Pass',
+      desc: 'Every registered student unlocks a verified Virtual QR E-Pass with Meal preference.',
       detail:
-        'Each QR pass contains a verified credential ID without personal details and revokes automatically if the roster changes.',
-      ctaLabel: 'View Gate Pass',
+        'Includes a tamper-proof SHA-256 credential tied to your profile, chosen sport, and Veg/Non-Veg Meal selection.',
+      ctaLabel: 'View E-Pass',
       ctaHref: '#rewards',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
       glow: 'rgba(198, 154, 69, 0.18)',
@@ -209,10 +205,10 @@ export default function LandingPage() {
     },
     {
       icon: Utensils,
-      title: 'Complimentary Meals',
-      desc: 'Free vegetarian and non-vegetarian meals on event day for registered players.',
+      title: 'Veg & Non-Veg Meals',
+      desc: 'Free vegetarian and non-vegetarian meals on event day for registered students.',
       detail:
-        'Every student with an active registration receives complimentary veg and non-veg meals at the venue.',
+        'Choose your Veg or Non-Veg Meal inside My Profile and tap Generate QR to lock your pass.',
       ctaLabel: 'Student Login',
       ctaTo: '/login',
       accent: 'text-success bg-success/10 border-success/30',
@@ -225,17 +221,17 @@ export default function LandingPage() {
     {
       step: '01',
       title: 'Register with RIT Email',
-      desc: 'Sign up with your @ritchennai.edu.in account, 13-digit roll number, and one sport.',
+      desc: 'Sign up individually with your @ritchennai.edu.in account and 13-digit roll number.',
     },
     {
       step: '02',
-      title: 'Create or Join a Team',
-      desc: 'Create a team for a UBA-XXXXXX invite code, or request to join an open team.',
+      title: 'Choose Sport & Meal Option',
+      desc: 'Pick your priority sport and choose your complimentary Veg or Non-Veg Meal.',
     },
     {
       step: '03',
-      title: 'Unlock Your QR Pass',
-      desc: 'Download your entry QR pass once your team is full (or right away for solo events).',
+      title: 'Generate Virtual QR E-Pass',
+      desc: 'Download your Virtual QR E-Pass immediately inside your Dashboard and My Profile.',
     },
   ];
 
@@ -243,7 +239,6 @@ export default function LandingPage() {
     { id: 'all', label: 'All Sports', count: activeSports.length },
     { id: 'outdoor', label: 'Outdoor Sports', count: activeSports.filter((s) => s.category !== 'indoor').length },
     { id: 'indoor', label: 'Indoor Sports', count: activeSports.filter((s) => s.category === 'indoor').length },
-    { id: 'solo', label: 'Solo (1 Player)', count: activeSports.filter((s) => s.teamCapacity === 1).length },
   ];
 
   const selectedPillar = highlightCards[activePillarIndex] || highlightCards[0];
@@ -806,12 +801,8 @@ export default function LandingPage() {
                           <h3 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase leading-none">
                             {activeSport.name}
                           </h3>
-                          <span
-                            className={`badge ${activeSport.teamCapacity === 1 ? 'badge-green' : 'badge-gold'} text-xs`}
-                          >
-                            {activeSport.teamCapacity === 1
-                              ? 'Solo Entry (1 Player)'
-                              : `Squad of ${activeSport.teamCapacity} Players`}
+                          <span className="badge badge-green text-xs">
+                            Individual Registration
                           </span>
                         </div>
                         <button
@@ -839,20 +830,18 @@ export default function LandingPage() {
                         </div>
                         <div className="p-3 rounded-2xl bg-cream border border-stone">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
-                            Roster &amp; QR Unlock
+                            Entry &amp; QR E-Pass
                           </div>
                           <p className="text-xs text-charcoal font-medium leading-snug">
-                            {activeSport.teamCapacity === 1
-                              ? 'Individual entry — QR gate pass unlocks immediately on registration.'
-                              : `Leader invites up to ${activeSport.teamCapacity - 1} teammates; full squad unlocks QR pass.`}
+                            Individual registration — Virtual QR E-Pass unlocks immediately once you choose your Meal.
                           </p>
                         </div>
                         <div className="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-cream border border-stone">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
-                            Included Benefits
+                            Included Meal
                           </div>
                           <p className="text-xs text-charcoal font-medium leading-snug">
-                            Eligible for team-wise ₹25L kit grants + complimentary event-day meals.
+                            Complimentary Veg or Non-Veg event-day meal included on your pass.
                           </p>
                         </div>
                       </div>
@@ -918,7 +907,7 @@ export default function LandingPage() {
                 How Participation Works
               </div>
               <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-forest uppercase leading-tight mb-5">
-                Built for Every <span className="text-gold-ink">Team &amp; Athlete</span>
+                Built for Every <span className="text-gold-ink">Student Athlete</span>
               </h2>
 
               {/* Interactive Step-by-Step Journey (2 cards per row on mobile & tablet) */}
@@ -978,24 +967,9 @@ export default function LandingPage() {
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-white/15">
                       <BrandLogos variant="pass" />
                       <div className="flex items-center gap-2">
-                        <div className="inline-flex bg-forest-deep/90 border border-white/15 rounded-xl p-0.5 text-[11px] font-semibold">
-                          <button
-                            type="button"
-                            onClick={() => setPassMode('team')}
-                            className={`px-2.5 py-1 rounded-lg transition-colors ${passMode === 'team' ? 'bg-gold text-forest-deep font-bold' : 'text-cream/80 hover:text-white'
-                              }`}
-                          >
-                            Team Squad
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPassMode('solo')}
-                            className={`px-2.5 py-1 rounded-lg transition-colors ${passMode === 'solo' ? 'bg-cream text-forest font-bold' : 'text-cream/80 hover:text-white'
-                              }`}
-                          >
-                            Solo (1)
-                          </button>
-                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-gold text-forest-deep text-[11px] font-bold">
+                          Virtual E-Pass
+                        </span>
                         <button
                           type="button"
                           onClick={() => setPassFlipped(true)}
@@ -1014,43 +988,39 @@ export default function LandingPage() {
                           {eventTitle} · Stage {journeySteps[activeJourneyStep]?.step || '01'}
                         </span>
                         <span className="text-[11px] font-semibold text-cream/80">
-                          {passMode === 'team' ? 'Team Pass' : 'Solo Pass'}
+                          Individual Pass
                         </span>
                       </div>
                       <h3 className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase leading-tight">
-                        {journeySteps[activeJourneyStep]?.title || 'QR Gate Pass'}
+                        {journeySteps[activeJourneyStep]?.title || 'Virtual QR E-Pass'}
                       </h3>
 
                       <div className="mt-4 p-4 rounded-2xl bg-forest-deep/85 border border-white/15 flex items-center justify-between gap-4">
                         <div className="min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-cream/75">
-                            {passMode === 'team' ? 'Cricket · Football · Basketball' : 'Swimming · Yoga'}
+                            Athletics · Cricket · Badminton · 15 Sports
                           </div>
                           <div className="text-cream font-display text-lg uppercase mt-0.5 truncate">
-                            {passMode === 'team' ? 'Leader-Approved Team' : 'Instant Solo Pass'}
+                            Individual QR E-Pass
                           </div>
                           <div className="inline-flex items-center gap-1.5 text-[11px] text-gold font-semibold mt-1">
                             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                            <span>
-                              {passMode === 'team'
-                                ? 'Unlocks When Team Is Full'
-                                : 'Unlocks Immediately'}
-                            </span>
+                            <span>Generates Immediately With Meal Choice</span>
                           </div>
                         </div>
                         <div className="w-14 h-14 rounded-xl bg-cream text-forest flex items-center justify-center flex-shrink-0 shadow-lg">
-                          {passMode === 'team' ? <QrCode className="w-9 h-9" /> : <UserCheck className="w-8 h-8 text-forest" />}
+                          <QrCode className="w-9 h-9" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 mt-3.5 text-xs">
                         <div className="p-3 rounded-xl bg-forest-deep/70 border border-gold/30">
-                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Equipment</div>
-                          <div className="text-gold font-semibold mt-0.5">₹25L Pool</div>
+                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Registration</div>
+                          <div className="text-gold font-semibold mt-0.5">Individual Login</div>
                         </div>
                         <div className="p-3 rounded-xl bg-forest-deep/70 border border-gold/30">
-                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Meals</div>
-                          <div className="text-cream font-semibold mt-0.5">Free Veg / Non-Veg</div>
+                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Meal Pass</div>
+                          <div className="text-cream font-semibold mt-0.5">Veg / Non-Veg</div>
                         </div>
                       </div>
 
@@ -1090,10 +1060,10 @@ export default function LandingPage() {
 
                     <div className="space-y-2.5 text-left my-auto py-3">
                       {[
-                        { label: 'Format', value: 'Non-PII QR Token', tone: 'text-cream' },
-                        { label: 'Approvals', value: 'Team Leader Control', tone: 'text-gold' },
-                        { label: 'Sport Change', value: 'Allowed Before Joining', tone: 'text-cream' },
-                        { label: 'Verification', value: 'Live Gate Check-In', tone: 'text-gold' },
+                        { label: 'Format', value: 'SHA-256 QR Token', tone: 'text-cream' },
+                        { label: 'Entry Type', value: 'Individual Student', tone: 'text-gold' },
+                        { label: 'Sport Change', value: 'Supported Anytime', tone: 'text-cream' },
+                        { label: 'Meal Pass', value: 'Veg / Non-Veg Included', tone: 'text-gold' },
                       ].map((spec) => (
                         <div key={spec.label} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-forest-deep/85 border border-white/15 text-xs">
                           <span className="text-cream/75">{spec.label}</span>
@@ -1134,19 +1104,19 @@ export default function LandingPage() {
               {[
                 {
                   q: 'Can I switch my sport after registering?',
-                  a: 'Yes, until you create or join a team. You can switch sports anytime from your Student Dashboard or Create/Join Team page.',
+                  a: 'Yes! You can switch your selected sport anytime from your Student Dashboard or Discover Sports page.',
                 },
                 {
-                  q: 'When does my team QR pass unlock?',
-                  a: 'Solo entries unlock their QR pass right after registration. Multi-player team passes unlock once all roster slots are filled.',
+                  q: 'When does my Virtual QR E-Pass unlock?',
+                  a: 'Immediately after selecting your sport and confirming your Veg or Non-Veg Meal preference inside My Profile.',
                 },
                 {
-                  q: 'How do join and leave requests work?',
-                  a: 'Use the team list or a UBA-XXXXXX code to request to join. Your Team Leader approves join and leave requests.',
+                  q: 'Is registration individual for each student?',
+                  a: 'Yes. Every student registers individually with their college email and receives their own Virtual QR E-Pass.',
                 },
                 {
-                  q: 'Are meals and equipment included for registered players?',
-                  a: 'Yes. Registered participants receive complimentary veg or non-veg meals and team-wise equipment support from the ₹25L pool.',
+                  q: 'What does my Official Meal Order include?',
+                  a: 'Registered participants choose between complimentary Veg or Non-Veg Meal options included directly on their QR E-Pass.',
                 },
               ].map((faq, idx) => {
                 const open = openFaqIndex === idx;

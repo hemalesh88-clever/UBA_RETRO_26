@@ -59,13 +59,8 @@ export default function BrandLogos({
   if (variant === 'pass') {
     return (
       <div className="inline-flex items-center gap-2.5 min-w-0">
-        <img
-          src="/logos/rit-logo.png"
-          alt="Rajalakshmi Institute of Technology"
-          className="h-6 sm:h-7 w-auto object-contain flex-shrink-0"
-        />
-        {showEventTitle && (
-          <div className="flex items-baseline gap-1 pl-2.5 border-l border-white/25 leading-none min-w-0">
+        {showEventTitle ? (
+          <div className="flex items-baseline gap-1 leading-none min-w-0">
             <span className="font-display font-bold text-cream text-sm sm:text-base tracking-wider uppercase truncate">
               {firstWord}
             </span>
@@ -75,7 +70,7 @@ export default function BrandLogos({
               </span>
             )}
           </div>
-        )}
+        ) : null}
       </div>
     );
   }

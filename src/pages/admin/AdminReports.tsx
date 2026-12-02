@@ -6,19 +6,14 @@ import {
   FileText,
   Download,
   Users,
-  CheckCircle,
-  Clock,
-  UserX,
   Dumbbell,
-  Crown,
-  ClipboardList,
   Loader2,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
   AlertCircle,
   Trophy,
-  ShoppingBag,
+  Utensils,
   SlidersHorizontal,
   Layers,
   Shield,
@@ -30,7 +25,6 @@ import {
   getAllSportsAdmin,
   getAuditLogsPage,
   getStudentsPage,
-  getTeamsByStatus,
 } from '../../lib/firestore';
 import { formatGoodsSummary } from '../../data/officialGoods';
 import {
@@ -43,7 +37,6 @@ import {
   type AuditLogRecord,
   type SportData,
   type StudentProfile,
-  type TeamData,
 } from '../../store/appStore';
 import {
   formatDate,
@@ -55,15 +48,10 @@ import {
 } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
-type ReportLevelKey = 'overview' | 'teams' | 'students' | 'audit';
+type ReportLevelKey = 'overview' | 'students' | 'audit';
 type ReportKey =
   | 'sport_summary'
-  | 'full_teams'
-  | 'incomplete_teams'
-  | 'team_leaders'
-  | 'team_member_details'
   | 'all_participants'
-  | 'unassigned_students'
   | 'sport_participants'
   | 'student_goods_qr'
   | 'audit_trail';
@@ -77,44 +65,15 @@ interface ReportDefinition {
 }
 
 const REPORT_DEFINITIONS: ReportDefinition[] = [
-  // Level 1: Event & Discipline Level
+  // Level 1: Event & Sport Level
   {
     key: 'sport_summary',
     level: 'overview',
-    label: 'Discipline Summary',
-    desc: 'Registrations, full teams, arrival check-ins & goods per sport',
+    label: 'Sport & Meal Summary',
+    desc: 'Individual registrations, Veg/Non-Veg meal counts & E-Passes per sport',
     icon: Trophy,
   },
-  // Level 2: Team & Squad Level
-  {
-    key: 'full_teams',
-    level: 'teams',
-    label: 'Full Teams (QR Ready)',
-    desc: 'Completed squads eligible for gate check-in',
-    icon: CheckCircle,
-  },
-  {
-    key: 'incomplete_teams',
-    level: 'teams',
-    label: 'Incomplete Squads',
-    desc: 'Teams needing additional members',
-    icon: Clock,
-  },
-  {
-    key: 'team_leaders',
-    level: 'teams',
-    label: 'Team Leaders',
-    desc: 'Captains and direct contact details',
-    icon: Crown,
-  },
-  {
-    key: 'team_member_details',
-    level: 'teams',
-    label: 'Full Team Rosters',
-    desc: 'Team-to-member expanded directory',
-    icon: ClipboardList,
-  },
-  // Level 3: Student & Goods Level
+  // Level 2: Student & Meal Pass Level
   {
     key: 'all_participants',
     level: 'students',
@@ -125,30 +84,23 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
   {
     key: 'student_goods_qr',
     level: 'students',
-    label: 'Goods & QR Passes',
-    desc: 'Student purchases, locked hashes & handover state',
-    icon: ShoppingBag,
-  },
-  {
-    key: 'unassigned_students',
-    level: 'students',
-    label: 'Unassigned Students',
-    desc: 'Registered participants not yet in a squad',
-    icon: UserX,
+    label: 'Meal Orders & QR E-Passes',
+    desc: 'Veg/Non-Veg meal choices, E-Pass hashes & delivery state',
+    icon: Utensils,
   },
   {
     key: 'sport_participants',
     level: 'students',
-    label: 'Sport-Wise Players',
+    label: 'Sport-Wise Students',
     desc: 'Individual player breakdown with custom sport fields',
     icon: Dumbbell,
   },
-  // Level 4: Governance & Immutable Audit Trail
+  // Level 3: Governance & Immutable Audit Trail
   {
     key: 'audit_trail',
     level: 'audit',
     label: 'Immutable Audit Trail',
-    desc: 'Append-only log of QR verifications, goods handovers, corrections & admin edits',
+    desc: 'Append-only log of QR verifications, meal handovers, corrections & admin edits',
     icon: Shield,
   },
 ];
@@ -158,23 +110,17 @@ const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; sub
     key: 'overview',
     badge: 'Level 1',
     title: 'Event & Sport Summary',
-    subtitle: 'High-level discipline totals & readiness',
-  },
-  {
-    key: 'teams',
-    badge: 'Level 2',
-    title: 'Team & Squad Operations',
-    subtitle: 'Full teams, rosters, leaders & check-in',
+    subtitle: 'Registrations, E-Passes & Veg/Non-Veg meals per sport',
   },
   {
     key: 'students',
-    badge: 'Level 3',
-    title: 'Students & Purchased Goods',
-    subtitle: 'Individual participants, locked goods & QR state',
+    badge: 'Level 2',
+    title: 'Students & Meal E-Passes',
+    subtitle: 'Individual participants, Meal preferences & QR status',
   },
   {
     key: 'audit',
-    badge: 'Level 4',
+    badge: 'Level 3',
     title: 'Audit Trail',
     subtitle: 'Append-only admin & QR verification logs',
   },
@@ -191,7 +137,6 @@ export default function AdminReports() {
   const [hasMoreStudents, setHasMoreStudents] = useState(false);
   const [loadingMoreStudents, setLoadingMoreStudents] = useState(false);
 
-  const [teams, setTeams] = useState<TeamData[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [auditCursor, setAuditCursor] = useState<QueryDocumentSnapshot | undefined>(undefined);
@@ -218,9 +163,8 @@ export default function AdminReports() {
   const [pdfProgress, setPdfProgress] = useState(0);
 
   const loadReportsData = useCallback(async () => {
-    const [sRes, tRes, spRes, aRes] = await Promise.all([
+    const [sRes, spRes, aRes] = await Promise.all([
       getStudentsPage({ pageSize: 500 }),
-      getTeamsByStatus(undefined, true),
       getAllSportsAdmin(),
       getAuditLogsPage(100, undefined, auditActionFilter),
     ]);
@@ -228,7 +172,6 @@ export default function AdminReports() {
       students: sRes.students,
       studentCursor: sRes.docs[sRes.docs.length - 1],
       hasMoreStudents: sRes.hasMore,
-      teams: tRes,
       sports: spRes,
       auditLogs: aRes.logs,
       auditCursor: aRes.docs[aRes.docs.length - 1],
@@ -280,7 +223,6 @@ export default function AdminReports() {
       setStudents(res.students);
       setStudentCursor(res.studentCursor);
       setHasMoreStudents(res.hasMoreStudents);
-      setTeams(res.teams);
       setSports(res.sports);
       setAuditLogs(res.auditLogs);
       setAuditCursor(res.auditCursor);
@@ -302,7 +244,6 @@ export default function AdminReports() {
         setStudents(res.students);
         setStudentCursor(res.studentCursor);
         setHasMoreStudents(res.hasMoreStudents);
-        setTeams(res.teams);
         setSports(res.sports);
         setAuditLogs(res.auditLogs);
         setAuditCursor(res.auditCursor);
@@ -323,18 +264,6 @@ export default function AdminReports() {
     };
   }, [loadReportsData]);
 
-  const studentMap = useMemo(() => {
-    const m = new Map<string, StudentProfile>();
-    students.forEach((s) => m.set(s.uid, s));
-    return m;
-  }, [students]);
-
-  const teamMap = useMemo(() => {
-    const m = new Map<string, TeamData>();
-    teams.forEach((t) => m.set(t.id, t));
-    return m;
-  }, [teams]);
-
   const buildRowsForReport = useCallback(
     (reportKey: ReportKey): Record<string, unknown>[] => {
       const getCategoryForSport = (sportId: string) =>
@@ -354,136 +283,48 @@ export default function AdminReports() {
             .filter((sp) => {
               if (!matchesSport(sp.id)) return false;
               const regCount = students.filter((s) => s.selectedSport === sp.id).length;
-              const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
-              return sp.active !== false || regCount > 0 || sportTeams.length > 0;
+              return sp.active !== false || regCount > 0;
             })
             .map((sp) => {
               const sportStudents = students.filter((s) => s.selectedSport === sp.id);
-              const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
-              const fullCount = sportTeams.filter((t) => t.status === 'full').length;
-              const checkedInCount = sportTeams.filter((t) => t.checkedIn).length;
               const goodsLockedCount = sportStudents.filter((s) => Boolean(s.studentQrCredentialId)).length;
+              const vegCount = sportStudents.filter((s) =>
+                s.purchasedGoods?.some((g) => g.variant === 'Veg' || g.variant === 'Vegetarian')
+              ).length;
+              const nonVegCount = sportStudents.filter((s) =>
+                s.purchasedGoods?.some((g) => g.variant === 'Non-Veg' || g.variant === 'Non-Vegetarian')
+              ).length;
+              const deliveredCount = sportStudents.filter((s) => s.goodsDelivered === true).length;
               return {
                 Category: getSportCategoryLabel(sp.category),
                 Sport: sp.name,
-                Capacity: sp.teamCapacity,
                 Registrations: sportStudents.length,
-                'Active Teams': sportTeams.length,
-                'Full Teams': fullCount,
-                'Checked-In Teams': checkedInCount,
-                'Goods QR Issued': goodsLockedCount,
+                'E-Passes Issued': goodsLockedCount,
+                'Veg Meals': vegCount,
+                'Non-Veg Meals': nonVegCount,
+                'Meals Delivered': deliveredCount,
                 Status: sp.active !== false ? 'Active' : 'Inactive',
               };
             });
         }
 
-        case 'full_teams':
-          return teams
-            .filter((t) => t.status === 'full' && matchesSport(t.sportId))
-            .map((t) => {
-              const leader = studentMap.get(t.leaderId);
-              return {
-                'Team Name': t.name,
-                'Team Code': t.code,
-                Category: getCategoryForSport(t.sportId),
-                Sport: getSportName(t.sportId, sports),
-                'Team Leader': leader?.name || t.leaderName || '—',
-                'Leader Mobile': leader?.mobile || '—',
-                'Leader Email': leader?.email || '—',
-                Members: `${t.memberCount}/${t.capacity}`,
-                'Checked In': t.checkedIn ? 'Yes' : 'No',
-                'QR Credential': t.qrCredentialId || '—',
-                'Created Date': formatDate(t.createdAt),
-              };
-            });
-
-        case 'incomplete_teams':
-          return teams
-            .filter((t) => t.status === 'incomplete' && matchesSport(t.sportId))
-            .map((t) => {
-              const leader = studentMap.get(t.leaderId);
-              return {
-                'Team Name': t.name,
-                'Team Code': t.code,
-                Category: getCategoryForSport(t.sportId),
-                Sport: getSportName(t.sportId, sports),
-                'Team Leader': leader?.name || t.leaderName || '—',
-                'Leader Mobile': leader?.mobile || '—',
-                'Current Members': t.memberCount,
-                Capacity: t.capacity,
-                'Slots Open': Math.max(0, t.capacity - t.memberCount),
-                'Created Date': formatDate(t.createdAt),
-              };
-            });
-
-        case 'team_leaders':
-          return teams
-            .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
-            .map((t) => {
-              const leader = studentMap.get(t.leaderId);
-              return {
-                'Leader Name': leader?.name || t.leaderName || '—',
-                'Roll Number': leader?.rollNumber || '—',
-                Mobile: leader?.mobile || '—',
-                Email: leader?.email || '—',
-                Academic: formatStudentAcademic(leader),
-                'Team Name': t.name,
-                'Team Code': t.code,
-                Sport: getSportName(t.sportId, sports),
-                Progress: `${t.memberCount}/${t.capacity}`,
-                'Team Status': t.status,
-              };
-            });
-
-        case 'team_member_details': {
-          const rows: Record<string, unknown>[] = [];
-          teams
-            .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
-            .forEach((t) => {
-              t.memberIds.forEach((uid) => {
-                const s = studentMap.get(uid);
-                if (!s) return;
-                rows.push({
-                  'Team Name': t.name,
-                  'Team Code': t.code,
-                  Sport: getSportName(t.sportId, sports),
-                  'Team Status': t.status,
-                  'Member Name': s.name,
-                  Role: uid === t.leaderId ? 'Leader' : 'Member',
-                  'Roll Number': s.rollNumber,
-                  Academic: formatStudentAcademic(s),
-                  Mobile: s.mobile,
-                  Email: s.email,
-                  'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
-                });
-              });
-            });
-          return rows;
-        }
-
         case 'all_participants':
           return students
             .filter((s) => matchesSport(s.selectedSport))
-            .map((s) => {
-              const t = s.teamId ? teamMap.get(s.teamId) : undefined;
-              return {
-                'Student Name': s.name,
-                'Roll Number': s.rollNumber,
-                Department: s.department || '—',
-                Class: s.className,
-                Section: s.section,
-                Mobile: s.mobile,
-                Email: s.email,
-                Category: getCategoryForSport(s.selectedSport),
-                Sport: getSportName(s.selectedSport, sports),
-                'Team Name': t?.name || 'Unassigned',
-                'Team Code': t?.code || '—',
-                'Team Role': s.teamRole || '—',
-                'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
-                'Goods Delivered': s.goodsDelivered ? 'Yes' : 'No',
-                'Registered Date': formatDate(s.registrationDate),
-              };
-            });
+            .map((s) => ({
+              'Student Name': s.name,
+              'Roll Number': s.rollNumber,
+              Department: s.department || '—',
+              Class: s.className,
+              Section: s.section,
+              Mobile: s.mobile,
+              Email: s.email,
+              Category: getCategoryForSport(s.selectedSport),
+              Sport: getSportName(s.selectedSport, sports),
+              'Meal Order': formatGoodsSummary(s.purchasedGoods),
+              'Meal Delivered': s.goodsDelivered ? 'Yes' : 'No',
+              'Registered Date': formatDate(s.registrationDate),
+            }));
 
         case 'student_goods_qr':
           return students
@@ -494,9 +335,9 @@ export default function AdminReports() {
               Academic: formatStudentAcademic(s),
               Mobile: s.mobile,
               Sport: getSportName(s.selectedSport, sports),
-              'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
-              'Purchase Ref': s.goodsPurchaseRef || '—',
-              'Student QR ID': s.studentQrCredentialId || 'Not Issued',
+              'Meal Preference': formatGoodsSummary(s.purchasedGoods),
+              'Order Ref': s.goodsPurchaseRef || '—',
+              'E-Pass QR ID': s.studentQrCredentialId || 'Not Issued',
               'Delivery Status': !s.studentQrCredentialId
                 ? 'QR Pending'
                 : s.goodsDelivered
@@ -505,44 +346,24 @@ export default function AdminReports() {
               'Locked At': s.goodsLockedAt ? formatDateTime(s.goodsLockedAt) : '—',
             }));
 
-        case 'unassigned_students':
-          return students
-            .filter((s) => !s.teamId && matchesSport(s.selectedSport))
-            .map((s) => ({
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Department: s.department || '—',
-              Class: s.className,
-              Section: s.section,
-              Mobile: s.mobile,
-              Email: s.email,
-              Sport: getSportName(s.selectedSport, sports),
-              'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
-              'Registered Date': formatDate(s.registrationDate),
-            }));
-
         case 'sport_participants':
           return students
             .filter((s) => matchesSport(s.selectedSport))
-            .map((s) => {
-              const t = s.teamId ? teamMap.get(s.teamId) : undefined;
-              return {
-                Category: getCategoryForSport(s.selectedSport),
-                Sport: getSportName(s.selectedSport, sports),
-                'Student Name': s.name,
-                'Roll Number': s.rollNumber,
-                Academic: formatStudentAcademic(s),
-                Mobile: s.mobile,
-                Email: s.email,
-                'Team Name': t?.name || 'Unassigned',
-                'Team Role': s.teamRole || '—',
-                'Extra Info': s.extraFields
-                  ? Object.entries(s.extraFields)
-                      .map(([k, v]) => `${k}: ${v}`)
-                      .join('; ')
-                  : '—',
-              };
-            });
+            .map((s) => ({
+              Category: getCategoryForSport(s.selectedSport),
+              Sport: getSportName(s.selectedSport, sports),
+              'Student Name': s.name,
+              'Roll Number': s.rollNumber,
+              Academic: formatStudentAcademic(s),
+              Mobile: s.mobile,
+              Email: s.email,
+              'Meal Order': formatGoodsSummary(s.purchasedGoods),
+              'Extra Info': s.extraFields
+                ? Object.entries(s.extraFields)
+                    .map(([k, v]) => `${k}: ${v}`)
+                    .join('; ')
+                : '—',
+            }));
 
         case 'audit_trail':
           return auditLogs
@@ -556,7 +377,7 @@ export default function AdminReports() {
             }));
       }
     },
-    [categoryFilter, sportFilter, sports, students, teams, auditLogs, auditActionFilter, studentMap, teamMap]
+    [categoryFilter, sportFilter, sports, students, auditLogs, auditActionFilter]
   );
 
   const filterRowsBySearch = useCallback(
@@ -753,8 +574,8 @@ export default function AdminReports() {
           </button>
         </div>
 
-        {/* 4 Structured Report Levels — Each Level Has Direct Download Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {/* 3 Structured Report Levels — Each Level Has Direct Download Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           {LEVEL_META.map((lvl) => {
             const isCurrent = activeLevel === lvl.key;
             const defaultReportForLevel =
@@ -875,7 +696,7 @@ export default function AdminReports() {
                   setSearchQuery(val);
                   setPage(1);
                 }}
-                placeholder="Search records by name, roll, team, goods, code..."
+                placeholder="Search records by name, roll, meal, QR ID..."
                 ariaLabel="Search reports"
               />
             </div>
@@ -891,12 +712,10 @@ export default function AdminReports() {
                   className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
                 >
                   <option value="all">All Audit Actions</option>
-                  <option value="VERIFY_TEAM_QR">Team QR Verification</option>
-                  <option value="VERIFY_STUDENT_GOODS_QR">Goods QR Verification</option>
-                  <option value="DELIVER_STUDENT_GOODS">Goods Handover</option>
-                  <option value="CORRECT_STUDENT_GOODS_QR">Goods Correction</option>
+                  <option value="VERIFY_STUDENT_GOODS_QR">E-Pass QR Verification</option>
+                  <option value="DELIVER_STUDENT_GOODS">Meal Handover</option>
+                  <option value="CORRECT_STUDENT_GOODS_QR">Meal Order Correction</option>
                   <option value="UPDATE_STUDENT">Student Updates</option>
-                  <option value="UPDATE_TEAM">Team Updates</option>
                   <option value="UPDATE_EVENT_SETTINGS">Event Settings</option>
                 </select>
               ) : (
