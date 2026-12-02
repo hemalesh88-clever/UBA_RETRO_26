@@ -521,7 +521,7 @@ export default function LandingPage() {
             data-testid="overview-pillars-container"
             className="rounded-3xl bg-cream-surface overflow-hidden shadow-sm"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4">
               {highlightCards.map((card, idx) => {
                 const selected = activePillarIndex === idx;
                 return (
@@ -530,20 +530,20 @@ export default function LandingPage() {
                     type="button"
                     onClick={() => setActivePillarIndex(idx)}
                     aria-pressed={selected}
-                    className={`w-full text-left p-5 transition-colors flex flex-col justify-between ${
+                    className={`w-full text-left p-3.5 sm:p-5 transition-colors flex flex-col justify-between ${
                       selected
                         ? 'bg-cream-elevated'
                         : 'bg-cream-surface hover:bg-cream'
                     }`}
                   >
                     <div>
-                      <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-3 ${card.accent}`}>
-                        <card.icon className="w-5 h-5" />
+                      <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center mb-2.5 sm:mb-3 ${card.accent}`}>
+                        <card.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
-                      <h3 className="text-forest font-display text-xl uppercase tracking-wide mb-1">
+                      <h3 className="text-forest font-display text-base sm:text-xl uppercase tracking-wide leading-tight mb-1">
                         {card.title}
                       </h3>
-                      <p className="text-charcoal-muted text-xs sm:text-sm leading-relaxed">
+                      <p className="text-charcoal-muted text-[11px] sm:text-sm leading-snug sm:leading-relaxed">
                         {card.desc}
                       </p>
                     </div>
@@ -635,107 +635,82 @@ export default function LandingPage() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.2 }}
-                className="pt-5 grid sm:grid-cols-3 gap-4"
+                className="pt-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4"
               >
-                {activeGuideTab === 'workflow' &&
-                  [
-                    {
-                      step: '01 · Verify College Email',
-                      body: 'Register with your @ritchennai.edu.in account and 13-digit roll number.',
-                    },
-                    {
-                      step: '02 · Choose One Sport',
-                      body: `Pick one sport from ${activeSports.length} events. Unassigned players can switch sports before joining a team.`,
-                    },
-                    {
-                      step: '03 · Form Team & Get QR',
-                      body: 'Create a team for a UBA-XXXXXX invite code or request to join one. Full teams unlock QR entry.',
-                    },
-                  ].map((item) => (
-                    <div key={item.step} className="p-4 rounded-2xl bg-cream border border-stone">
-                      <div className="text-xs font-bold uppercase tracking-wider text-forest mb-1.5">
-                        {item.step}
-                      </div>
-                      <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
-                        {item.body}
-                      </p>
+                {(
+                  {
+                    workflow: [
+                      {
+                        step: '01 · Verify College Email',
+                        body: 'Register with your @ritchennai.edu.in account and 13-digit roll number.',
+                      },
+                      {
+                        step: '02 · Choose One Sport',
+                        body: `Pick one sport from ${activeSports.length} events. Unassigned players can switch sports before joining a team.`,
+                      },
+                      {
+                        step: '03 · Form Team & Get QR',
+                        body: 'Create a team for a UBA-XXXXXX invite code or request to join one. Full teams unlock QR entry.',
+                      },
+                    ],
+                    rules: [
+                      {
+                        step: 'One Sport Per Student',
+                        body: 'Each student participates in one sport at a time for fair scheduling and kit allocation.',
+                      },
+                      {
+                        step: 'Leader Approvals',
+                        body: 'Team leaders approve every join or leave request and manage incomplete rosters.',
+                      },
+                      {
+                        step: 'Unique Student Records',
+                        body: 'Each college email, mobile number, and 13-digit roll number can register only once.',
+                      },
+                    ],
+                    qr: [
+                      {
+                        step: 'Private QR Payload',
+                        body: 'Passes encode only a credential ID and version — phone numbers and emails stay private.',
+                      },
+                      {
+                        step: 'Automatic Revocation',
+                        body: 'If a team member leaves or is removed, old QR passes expire until the roster fills again.',
+                      },
+                      {
+                        step: 'Live Gate Check-In',
+                        body: 'Organizers scan team QR passes at the venue gate to record attendance in real time.',
+                      },
+                    ],
+                    uba: [
+                      {
+                        step: 'Unnat Bharat Abhiyan · RIT',
+                        body: 'Hosted by the UBA Club at Rajalakshmi Institute of Technology, Chennai.',
+                      },
+                      {
+                        step: '₹25L Equipment Pool',
+                        body: 'Eligible teams receive sport-specific kits from the ₹25 Lakhs equipment budget.',
+                      },
+                      {
+                        step: 'Complimentary Meals',
+                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered players.',
+                      },
+                    ],
+                  }[activeGuideTab]
+                ).map((item, idx) => (
+                  <div
+                    key={item.step}
+                    className={`p-3 sm:p-4 rounded-2xl bg-cream border border-stone ${
+                      idx === 2 ? 'col-span-2 sm:col-span-1' : ''
+                    }`}
+                  >
+                    <div className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-forest mb-1 sm:mb-1.5">
+                      {item.step}
                     </div>
-                  ))}
-
-                {activeGuideTab === 'rules' &&
-                  [
-                    {
-                      step: 'One Sport Per Student',
-                      body: 'Each student participates in one sport at a time for fair scheduling and kit allocation.',
-                    },
-                    {
-                      step: 'Leader Approvals',
-                      body: 'Team leaders approve every join or leave request and manage incomplete rosters.',
-                    },
-                    {
-                      step: 'Unique Student Records',
-                      body: 'Each college email, mobile number, and 13-digit roll number can register only once.',
-                    },
-                  ].map((item) => (
-                    <div key={item.step} className="p-4 rounded-2xl bg-cream border border-stone">
-                      <div className="text-xs font-bold uppercase tracking-wider text-forest mb-1.5">
-                        {item.step}
-                      </div>
-                      <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
-                        {item.body}
-                      </p>
-                    </div>
-                  ))}
-
-                {activeGuideTab === 'qr' &&
-                  [
-                    {
-                      step: 'Private QR Payload',
-                      body: 'Passes encode only a credential ID and version — phone numbers and emails stay private.',
-                    },
-                    {
-                      step: 'Automatic Revocation',
-                      body: 'If a team member leaves or is removed, old QR passes expire until the roster fills again.',
-                    },
-                    {
-                      step: 'Live Gate Check-In',
-                      body: 'Organizers scan team QR passes at the venue gate to record attendance in real time.',
-                    },
-                  ].map((item) => (
-                    <div key={item.step} className="p-4 rounded-2xl bg-cream border border-stone">
-                      <div className="text-xs font-bold uppercase tracking-wider text-forest mb-1.5">
-                        {item.step}
-                      </div>
-                      <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
-                        {item.body}
-                      </p>
-                    </div>
-                  ))}
-
-                {activeGuideTab === 'uba' &&
-                  [
-                    {
-                      step: 'Unnat Bharat Abhiyan · RIT',
-                      body: 'Hosted by the UBA Club at Rajalakshmi Institute of Technology, Chennai.',
-                    },
-                    {
-                      step: '₹25L Equipment Pool',
-                      body: 'Eligible teams receive sport-specific kits from the ₹25 Lakhs equipment budget.',
-                    },
-                    {
-                      step: 'Complimentary Meals',
-                      body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered players.',
-                    },
-                  ].map((item) => (
-                    <div key={item.step} className="p-4 rounded-2xl bg-cream border border-stone">
-                      <div className="text-xs font-bold uppercase tracking-wider text-forest mb-1.5">
-                        {item.step}
-                      </div>
-                      <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
-                        {item.body}
-                      </p>
-                    </div>
-                  ))}
+                    <p className="text-[11px] sm:text-sm text-charcoal-muted leading-snug sm:leading-relaxed">
+                      {item.body}
+                    </p>
+                  </div>
+                ))}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -965,8 +940,8 @@ export default function LandingPage() {
                 Built for Every <span className="text-gold-ink">Team &amp; Athlete</span>
               </h2>
 
-              {/* Interactive Step-by-Step Journey */}
-              <div className="space-y-3">
+              {/* Interactive Step-by-Step Journey (2 cards per row on mobile & tablet) */}
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 sm:gap-3">
                 {journeySteps.map((item, idx) => {
                   const active = activeJourneyStep === idx;
                   return (
@@ -974,24 +949,24 @@ export default function LandingPage() {
                       key={item.step}
                       type="button"
                       onClick={() => setActiveJourneyStep(idx)}
-                      className={`w-full text-left flex items-start gap-4 p-4 rounded-2xl border transition-colors ${active
+                      className={`${idx === 2 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left flex items-start gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-colors ${active
                         ? 'bg-cream-elevated border-forest ring-1 ring-gold/60 shadow-md'
                         : 'bg-cream-surface border-stone hover:border-forest/50'
                         }`}
                     >
                       <div
-                        className={`w-10 h-10 rounded-xl border flex items-center justify-center font-display font-bold text-sm flex-shrink-0 ${active
+                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center font-display font-bold text-xs sm:text-sm flex-shrink-0 ${active
                           ? 'bg-forest text-cream border-forest'
                           : 'bg-cream text-gold-ink border-gold/45'
                           }`}
                       >
                         {item.step}
                       </div>
-                      <div>
-                        <div className="text-forest font-semibold text-sm sm:text-base">
+                      <div className="min-w-0">
+                        <div className="text-forest font-semibold text-xs sm:text-base leading-tight">
                           {item.title}
                         </div>
-                        <p className="text-charcoal-muted text-xs sm:text-sm mt-1 leading-relaxed">
+                        <p className="text-charcoal-muted text-[11px] sm:text-sm mt-1 leading-snug sm:leading-relaxed">
                           {item.desc}
                         </p>
                       </div>
@@ -1174,7 +1149,7 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {[
                 {
                   q: 'Can I switch my sport after registering?',
@@ -1206,13 +1181,13 @@ export default function LandingPage() {
                       type="button"
                       aria-expanded={open}
                       onClick={() => setOpenFaqIndex(open ? null : idx)}
-                      className="w-full px-4 py-3.5 text-left flex items-center justify-between gap-3"
+                      className="w-full px-3 sm:px-4 py-3 sm:py-3.5 text-left flex items-start sm:items-center justify-between gap-2 sm:gap-3"
                     >
-                      <span className="text-xs sm:text-sm font-semibold text-forest">
+                      <span className="text-[11px] sm:text-sm font-semibold text-forest leading-snug">
                         {faq.q}
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-gold-ink flex-shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 text-gold-ink flex-shrink-0 mt-0.5 sm:mt-0 transition-transform duration-200 ${open ? 'rotate-180' : ''
                           }`}
                       />
                     </button>
@@ -1225,7 +1200,7 @@ export default function LandingPage() {
                           transition={{ duration: 0.2 }}
                           className="overflow-hidden"
                         >
-                          <p className="px-4 pb-3.5 text-xs text-charcoal-muted leading-relaxed border-t border-stone/60 pt-2.5">
+                          <p className="px-3 sm:px-4 pb-3 sm:pb-3.5 text-[11px] sm:text-xs text-charcoal-muted leading-relaxed border-t border-stone/60 pt-2 sm:pt-2.5">
                             {faq.a}
                           </p>
                         </motion.div>
@@ -1252,7 +1227,7 @@ export default function LandingPage() {
                 Tap any block to inspect reporting times, QR gate check-in windows, and match milestones.
               </p>
 
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
                 {[
                   {
                     time: '07:30 AM',
@@ -1291,14 +1266,14 @@ export default function LandingPage() {
                       key={slot.time}
                       type="button"
                       onClick={() => setActiveScheduleIdx(idx)}
-                      className={`w-full text-left p-4 rounded-2xl border-2 transition-all flex items-start gap-4 ${
+                      className={`${idx === 4 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left p-3 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-2.5 sm:gap-4 ${
                         selected
                           ? 'bg-cream-elevated border-forest shadow-md ring-2 ring-gold/40'
                           : 'bg-cream border-stone hover:border-forest/45'
                       }`}
                     >
                       <span
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold flex-shrink-0 ${
+                        className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-mono font-bold flex-shrink-0 ${
                           selected
                             ? 'bg-forest text-cream'
                             : 'bg-cream-elevated text-gold-ink border border-gold/40'
@@ -1307,10 +1282,10 @@ export default function LandingPage() {
                         {slot.time}
                       </span>
                       <div className="min-w-0">
-                        <div className="font-display text-lg text-forest uppercase leading-tight">
+                        <div className="font-display text-sm sm:text-lg text-forest uppercase leading-tight">
                           {slot.title}
                         </div>
-                        <p className="text-xs sm:text-sm text-charcoal-muted mt-1 leading-relaxed">
+                        <p className="text-[11px] sm:text-sm text-charcoal-muted mt-1 leading-snug sm:leading-relaxed">
                           {slot.detail}
                         </p>
                       </div>
