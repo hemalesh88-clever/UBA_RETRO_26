@@ -473,8 +473,8 @@ service cloud.firestore {
                item.quantity >= 1 && item.quantity <= 2 &&
                (!('variant' in item) || item.variant in ['Standard', 'Pro Kit'])) ||
               (item.id == 'athlete-meal-pass' &&
-               item.quantity >= 1 && item.quantity <= 2 &&
-               (!('variant' in item) || item.variant in ['Vegetarian', 'Non-Vegetarian'])) ||
+               item.quantity == 1 &&
+               (!('variant' in item) || item.variant in ['Veg', 'Non-Veg', 'Vegetarian', 'Non-Vegetarian'])) ||
               (item.id == 'lanyard-wristband' &&
                item.quantity >= 1 && item.quantity <= 3 &&
                (!('variant' in item) || item.variant in ['Standard'])) ||

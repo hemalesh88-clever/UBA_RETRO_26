@@ -11,6 +11,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import {
+  buildStudentQrPayload,
   formatDateTime,
   formatStudentAcademic,
   formatStudentPassId,
@@ -52,15 +53,7 @@ export default function StudentEPassCard({
   const passId = hasEPass
     ? formatStudentPassId(student.rollNumber, student.studentQrCredentialId)
     : null;
-  const qrPayload = hasEPass
-    ? JSON.stringify({
-        ver: 2,
-        kind: 'student',
-        credId: student.studentQrCredentialId,
-        uid: student.uid,
-        hash: student.studentQrHash,
-      })
-    : '';
+  const qrPayload = hasEPass ? buildStudentQrPayload(student) : '';
   const mealOrder = purchased.find((g) => g.id === 'athlete-meal-pass') || purchased[0];
 
   return (

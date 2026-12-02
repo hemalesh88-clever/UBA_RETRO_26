@@ -4,6 +4,7 @@ import {
   formatStudentAcademic,
   formatStudentPassId,
   formatTeamPassId,
+  buildStudentQrPayload,
   getDisplayEventTitle,
   getPublicActiveSports,
   getSportFallbackImage,
@@ -133,8 +134,23 @@ describe('CSV formula injection neutralization', () => {
 });
 
 describe('readable QR pass ID formatters', () => {
-  it('formats consistent student order pass IDs and team gate pass IDs', () => {
+  it('formats consistent student order pass IDs and identical unique student QR payloads', () => {
     expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('RETRO-ORD-4001-F999');
     expect(formatTeamPassId('UBA-7K9M2P', 'cred_team_01')).toBe('RETRO-GATE-7K9M2P');
+
+    const studentA = {
+      uid: 'uid_alice_01',
+      studentQrCredentialId: 'cred_alice_01',
+      studentQrHash: 'a'.repeat(64),
+    };
+    const studentB = {
+      uid: 'uid_bob_02',
+      studentQrCredentialId: 'cred_bob_02',
+      studentQrHash: 'b'.repeat(64),
+    };
+    // Both Virtual E-Pass and Participant & Meal Pass receive identical QR payload for same profile
+    expect(buildStudentQrPayload(studentA)).toBe(buildStudentQrPayload({ ...studentA }));
+    // Distinct profiles always receive unique QR payloads
+    expect(buildStudentQrPayload(studentA)).not.toBe(buildStudentQrPayload(studentB));
   });
 });

@@ -349,6 +349,29 @@ export function formatStudentPassId(
 }
 
 /**
+ * Builds the canonical unique QR payload shared identically across both the
+ * Virtual E-Pass and the Participant & Meal Pass for a single student profile.
+ */
+export function buildStudentQrPayload(
+  student?: {
+    uid?: string | null;
+    studentQrCredentialId?: string | null;
+    studentQrHash?: string | null;
+  } | null
+): string {
+  if (!student?.uid || !student?.studentQrCredentialId || !student?.studentQrHash) {
+    return '';
+  }
+  return JSON.stringify({
+    ver: 2,
+    kind: 'student',
+    credId: student.studentQrCredentialId,
+    uid: student.uid,
+    hash: student.studentQrHash,
+  });
+}
+
+/**
  * Formats a clean human-readable Gate Pass ID for Team / Arena Entry QR cards.
  */
 export function formatTeamPassId(

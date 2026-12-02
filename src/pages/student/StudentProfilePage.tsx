@@ -178,7 +178,7 @@ export default function StudentProfilePage() {
         </div>
       </div>
 
-      {studentProfile && !studentProfile.teamId && (
+      {studentProfile && (
         <ChangeSportModal
           open={changeSportOpen}
           onClose={() => setChangeSportOpen(false)}

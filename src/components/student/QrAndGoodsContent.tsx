@@ -8,6 +8,7 @@ import {
 } from '../../data/officialGoods';
 import { useAppStore } from '../../store/appStore';
 import {
+  buildStudentQrPayload,
   formatDateTime,
   formatStudentAcademic,
   formatStudentPassId,
@@ -111,15 +112,7 @@ export default function QrAndGoodsContent() {
   );
 
   const personalQrPayload =
-    hasPersonalQr && studentProfile
-      ? JSON.stringify({
-          ver: 2,
-          kind: 'student',
-          credId: studentProfile.studentQrCredentialId,
-          uid: studentProfile.uid,
-          hash: studentProfile.studentQrHash,
-        })
-      : '';
+    hasPersonalQr && studentProfile ? buildStudentQrPayload(studentProfile) : '';
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
