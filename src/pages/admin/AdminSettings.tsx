@@ -1,15 +1,11 @@
 import { useEffect, useState } from 'react';
 import {
   DEFAULT_EVENT_SETTINGS,
-  getAdminUsers,
-  getAuditLogs,
   getEventSettings,
   updateEventSettings,
 } from '../../lib/firestore';
 import {
   useAppStore,
-  type AdminUserRecord,
-  type AuditLogRecord,
   type EventSettings,
 } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
@@ -19,13 +15,11 @@ import {
   Loader2,
   Plus,
   X,
-  Shield,
   Globe,
-  History,
   Sparkles,
   CheckCircle,
 } from 'lucide-react';
-import { formatDateTime, getDisplayEventTitle } from '../../utils/helpers';
+import { getDisplayEventTitle } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 export default function AdminSettings() {
@@ -35,17 +29,13 @@ export default function AdminSettings() {
   const [saving, setSaving] = useState(false);
 
   const [newDomain, setNewDomain] = useState('');
-  const [admins, setAdmins] = useState<AdminUserRecord[]>([]);
-  const [logs, setLogs] = useState<AuditLogRecord[]>([]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getEventSettings(), getAdminUsers(), getAuditLogs(30)])
-      .then(([settings, adminList, logList]) => {
+    getEventSettings()
+      .then((settings) => {
         if (!active) return;
         setForm(settings);
-        setAdmins(adminList);
-        setLogs(logList);
       })
       .catch(() => {
         if (active) toast.error('Failed to load settings');
@@ -68,8 +58,6 @@ export default function AdminSettings() {
       await updateEventSettings(form, user?.uid);
       setEventSettings(form);
       toast.success('Event settings saved and published!');
-      const logList = await getAuditLogs(30);
-      setLogs(logList);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save settings');
     } finally {
@@ -116,10 +104,10 @@ export default function AdminSettings() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-              Event Settings & Governance
+              Event Settings
             </h1>
             <p className="text-charcoal-muted text-sm">
-              Manage official event title, countdown target, WhatsApp link, domains, and admin access
+              Configure public event title, kickoff countdown, contact links, allowed domains, and registration switches
             </p>
           </div>
           <button type="button" onClick={handleSave} disabled={saving} className="btn-primary text-sm px-6 py-3">
@@ -352,63 +340,6 @@ export default function AdminSettings() {
               </div>
             ))}
           </div>
-        </div>
-
-        {/* Authorized Administrators (Owner-Provisioned Read-Only View) */}
-        <div className="card">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-            <h2 className="text-forest font-display text-xl uppercase flex items-center gap-2">
-              <Shield className="w-5 h-5 text-forest" /> Authorized Administrators
-            </h2>
-            <span className="badge badge-gold">Owner-Controlled Access</span>
-          </div>
-          <p className="text-charcoal-muted text-xs mb-4">
-            Admin privileges are strictly provisioned and revoked by the project owner via Firebase Console / Admin SDK. In-app admin creation is disabled.
-          </p>
-
-          <div className="space-y-2">
-            {admins.map((a) => (
-              <div
-                key={a.uid}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-cream border border-stone text-xs"
-              >
-                <div className="min-w-0">
-                  <div className="text-charcoal font-semibold truncate">{a.email}</div>
-                  <div className="text-charcoal-muted font-mono text-[11px] truncate">UID: {a.uid}</div>
-                </div>
-                <span className={`badge flex-shrink-0 ${a.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
-                  {a.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Audit Logs */}
-        <div className="card">
-          <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
-            <History className="w-5 h-5 text-gold-ink" /> Recent Administrative Audit Logs
-          </h2>
-          {logs.length === 0 ? (
-            <div className="text-charcoal-muted text-sm py-6 text-center">No audit events recorded yet</div>
-          ) : (
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {logs.map((log) => (
-                <div
-                  key={log.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-cream border border-stone text-xs"
-                >
-                  <div>
-                    <span className="badge badge-forest mr-2">{log.action}</span>
-                    <span className="text-charcoal font-medium">{log.summary}</span>
-                  </div>
-                  <div className="text-charcoal-muted whitespace-nowrap">
-                    {formatDateTime(log.timestamp)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       </div>
     </AdminLayout>

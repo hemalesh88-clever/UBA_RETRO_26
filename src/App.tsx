@@ -41,6 +41,7 @@ const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
 const AdminTeams = lazy(() => import('./pages/admin/AdminTeams'));
 const AdminQRScanner = lazy(() => import('./pages/admin/AdminQRScanner'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+const AdminProfileSettings = lazy(() => import('./pages/admin/AdminProfileSettings'));
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const AccessDenied = lazy(() => import('./pages/AccessDenied'));
@@ -341,6 +342,14 @@ export default function App() {
             element={
               <ProtectedAdminRoute>
                 <AdminSettings />
+              </ProtectedAdminRoute>
+            }
+          />
+          <Route
+            path="/admin/profile"
+            element={
+              <ProtectedAdminRoute>
+                <AdminProfileSettings />
               </ProtectedAdminRoute>
             }
           />

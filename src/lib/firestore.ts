@@ -31,7 +31,12 @@ import {
   type EventSettings,
   type AdminUserRecord,
   type AuditLogRecord,
+  type PurchasedGoodItem,
 } from '../store/appStore';
+import {
+  computeStudentGoodsHash,
+  normalizePurchasedGoods,
+} from '../data/officialGoods';
 import {
   EXCLUDED_LEGACY_SPORT_IDS,
   OFFICIAL_ACTIVE_SPORT_IDS,
@@ -205,15 +210,24 @@ export async function createStudentProfileAtomically(
 
 // ─── Students ────────────────────────────────────────────────────────────────
 
+function mapStudentDoc(id: string, data: Record<string, unknown>): StudentProfile {
+  return {
+    ...data,
+    uid: id,
+    registrationDate: (data.registrationDate as Timestamp)?.toDate?.() || new Date(),
+    goodsLockedAt: (data.goodsLockedAt as Timestamp)?.toDate?.() || null,
+    goodsDeliveredAt: (data.goodsDeliveredAt as Timestamp)?.toDate?.() || null,
+    goodsDelivered: data.goodsDelivered === true,
+    purchasedGoods: Array.isArray(data.purchasedGoods)
+      ? (data.purchasedGoods as PurchasedGoodItem[])
+      : undefined,
+  } as StudentProfile;
+}
+
 export async function getStudentProfile(uid: string): Promise<StudentProfile | null> {
   const snap = await getDoc(doc(db, 'students', uid));
   if (!snap.exists()) return null;
-  const data = snap.data();
-  return {
-    ...data,
-    uid: snap.id,
-    registrationDate: (data.registrationDate as Timestamp)?.toDate() || new Date(),
-  } as StudentProfile;
+  return mapStudentDoc(snap.id, snap.data());
 }
 
 export function subscribeStudentProfile(
@@ -227,18 +241,118 @@ export function subscribeStudentProfile(
         cb(null);
         return;
       }
-      const data = snap.data();
-      cb({
-        ...data,
-        uid: snap.id,
-        registrationDate: (data.registrationDate as Timestamp)?.toDate() || new Date(),
-      } as StudentProfile);
+      cb(mapStudentDoc(snap.id, snap.data()));
     },
     (error) => {
       console.warn('Student profile listener failed:', error);
       cb(null);
     }
   );
+}
+
+export async function issueImmutableStudentGoodsQR(
+  uid: string,
+  rawGoods: PurchasedGoodItem[],
+  purchaseRef = ''
+): Promise<{ credentialId: string; hash: string }> {
+  const goods = normalizePurchasedGoods(rawGoods);
+  if (goods.length === 0) {
+    throw new Error('Select at least one good or kit item before issuing your QR pass.');
+  }
+
+  const cleanRef = purchaseRef.trim().slice(0, 80);
+  const currentStudent = await getStudentProfile(uid);
+  if (!currentStudent) throw new Error('Student profile not found.');
+  if (currentStudent.studentQrCredentialId) {
+    throw new Error('Your unique Student + Goods QR Pass is already issued and permanently locked.');
+  }
+
+  const token = nanoid(32);
+  const goodsHash = await computeStudentGoodsHash({
+    uid: currentStudent.uid,
+    rollNumber: currentStudent.rollNumber,
+    email: currentStudent.email,
+    selectedSport: currentStudent.selectedSport,
+    goods,
+    token,
+  });
+
+  const credId = await runTxWithRetry(async (tx) => {
+    const studentRef = doc(db, 'students', uid);
+    const sSnap = await tx.get(studentRef);
+    if (!sSnap.exists()) throw new Error('Student profile not found.');
+    const sData = sSnap.data();
+    if (sData.status !== 'active') throw new Error('Your student account is not active.');
+    if (sData.studentQrCredentialId) {
+      throw new Error('Student QR Pass is already locked and cannot be regenerated or modified.');
+    }
+
+    const qrRef = doc(collection(db, 'qrCredentials'));
+    tx.set(qrRef, {
+      kind: 'student',
+      studentId: uid,
+      rollNumber: sData.rollNumber,
+      selectedSport: sData.selectedSport,
+      goodsSnapshot: goods,
+      goodsHash,
+      purchaseRef: cleanRef,
+      token,
+      status: 'active',
+      createdAt: serverTimestamp(),
+      revokedAt: null,
+      goodsDelivered: false,
+    });
+
+    tx.update(studentRef, {
+      purchasedGoods: goods,
+      goodsPurchaseRef: cleanRef,
+      goodsLockedAt: serverTimestamp(),
+      studentQrCredentialId: qrRef.id,
+      studentQrHash: goodsHash,
+    });
+
+    return qrRef.id;
+  });
+
+  return { credentialId: credId, hash: goodsHash };
+}
+
+export async function confirmStudentGoodsDelivery(
+  credId: string,
+  actorId?: string
+): Promise<{ deliveredAt: Date }> {
+  const resolvedActor = auth.currentUser?.uid || actorId || '';
+  const studentId = await runTxWithRetry(async (tx) => {
+    const credRef = doc(db, 'qrCredentials', credId);
+    const credSnap = await tx.get(credRef);
+    if (!credSnap.exists()) throw new Error('Student QR credential not found.');
+    const cred = credSnap.data();
+    if (cred.kind !== 'student') throw new Error('Not a student goods credential.');
+    const targetStudentId = String(cred.studentId);
+    const studentRef = doc(db, 'students', targetStudentId);
+    await tx.get(studentRef);
+
+    tx.update(credRef, {
+      goodsDelivered: true,
+      deliveredAt: serverTimestamp(),
+      deliveredBy: resolvedActor,
+    });
+    tx.update(studentRef, {
+      goodsDelivered: true,
+      goodsDeliveredAt: serverTimestamp(),
+    });
+    return targetStudentId;
+  });
+
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      'DELIVER_STUDENT_GOODS',
+      `students/${studentId}`,
+      `Confirmed purchased goods handover for credential ${credId}`
+    );
+  }
+  return { deliveredAt: new Date() };
 }
 
 export async function getAllStudents(
@@ -263,11 +377,7 @@ export async function getAllStudents(
     const snap = await getDocs(q);
     return {
       docs: snap.docs,
-      students: snap.docs.map((d) => ({
-        ...d.data(),
-        uid: d.id,
-        registrationDate: (d.data().registrationDate as Timestamp)?.toDate() || new Date(),
-      })) as StudentProfile[],
+      students: snap.docs.map((d) => mapStudentDoc(d.id, d.data())),
     };
   }
 
@@ -297,11 +407,7 @@ export async function getAllStudents(
 
   return {
     docs: allDocs,
-    students: allDocs.map((d) => ({
-      ...d.data(),
-      uid: d.id,
-      registrationDate: (d.data().registrationDate as Timestamp)?.toDate() || new Date(),
-    })) as StudentProfile[],
+    students: allDocs.map((d) => mapStudentDoc(d.id, d.data())),
   };
 }
 
@@ -1666,16 +1772,87 @@ export async function verifyQRToken(
   actorId?: string
 ): Promise<{
   valid: boolean;
+  verificationKind?: 'team' | 'student';
   statusType: 'valid' | 'revoked' | 'invalid';
   team?: TeamData;
   members?: StudentProfile[];
+  student?: StudentProfile;
+  purchasedGoods?: PurchasedGoodItem[];
+  purchaseRef?: string;
+  goodsDelivered?: boolean;
+  deliveredAt?: Date | null;
+  crossMatch?: {
+    profileMatch: boolean;
+    hashMatch: boolean;
+    goodsMatch: boolean;
+  };
   credentialId?: string;
   issuedAt?: Date;
   alreadyCheckedIn?: boolean;
   checkedInAt?: Date | null;
   message: string;
 }> {
-  if (useCloudFunctions) {
+  const trimmed = String(rawInput || '').trim();
+  if (!trimmed) {
+    return {
+      valid: false,
+      statusType: 'invalid',
+      message: 'QR payload, credential ID, team code, or 13-digit roll number required.',
+    };
+  }
+
+  let credId = trimmed;
+  let payloadTeamId: string | null = null;
+  let payloadUid: string | null = null;
+  let payloadHash: string | null = null;
+  let payloadKind: 'team' | 'student' | null = null;
+
+  try {
+    const parsed = JSON.parse(trimmed) as {
+      credId?: unknown;
+      teamId?: unknown;
+      uid?: unknown;
+      hash?: unknown;
+      kind?: unknown;
+    };
+    if (parsed && typeof parsed.credId === 'string') credId = parsed.credId.trim();
+    if (parsed && typeof parsed.teamId === 'string') payloadTeamId = parsed.teamId.trim();
+    if (parsed && typeof parsed.uid === 'string') payloadUid = parsed.uid.trim();
+    if (parsed && typeof parsed.hash === 'string') payloadHash = parsed.hash.trim();
+    if (parsed && (parsed.kind === 'student' || parsed.kind === 'team')) payloadKind = parsed.kind;
+  } catch {
+    // Allow direct credential ID, UBA-XXXXXX team code, or 13-digit roll number
+  }
+
+  const isRollLookup = /^\d{13}$/.test(credId);
+  if (isRollLookup) {
+    const rollSnap = await getDocs(
+      query(collection(db, 'students'), where('rollNumber', '==', credId), limit(1))
+    );
+    if (rollSnap.empty) {
+      return { valid: false, statusType: 'invalid', message: `No student found with roll number ${credId}.` };
+    }
+    const foundStudent = mapStudentDoc(rollSnap.docs[0].id, rollSnap.docs[0].data());
+    if (!foundStudent.studentQrCredentialId) {
+      return {
+        valid: false,
+        verificationKind: 'student',
+        statusType: 'invalid',
+        student: foundStudent,
+        purchasedGoods: foundStudent.purchasedGoods,
+        message: `${foundStudent.name} (${foundStudent.rollNumber}) has not issued a Goods QR Pass yet.`,
+      };
+    }
+    credId = foundStudent.studentQrCredentialId;
+    payloadKind = 'student';
+  }
+
+  if (
+    useCloudFunctions &&
+    payloadKind !== 'student' &&
+    !isRollLookup &&
+    (credId.toUpperCase().startsWith('UBA-') || Boolean(payloadTeamId))
+  ) {
     const res = await callServerFn<
       { rawInput: string },
       {
@@ -1697,6 +1874,7 @@ export async function verifyQRToken(
 
     return {
       valid: res.valid,
+      verificationKind: 'team',
       statusType: res.statusType,
       team: res.team ? deserializeServerTeam(res.team) : undefined,
       members: res.members ? res.members.map(deserializeServerStudent) : undefined,
@@ -1706,25 +1884,6 @@ export async function verifyQRToken(
       checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
       message: res.message,
     };
-  }
-
-  const trimmed = String(rawInput || '').trim();
-  if (!trimmed) {
-    return {
-      valid: false,
-      statusType: 'invalid',
-      message: 'QR payload, credential ID, or team code required.',
-    };
-  }
-
-  let credId = trimmed;
-  let payloadTeamId: string | null = null;
-  try {
-    const parsed = JSON.parse(trimmed) as { credId?: unknown; teamId?: unknown };
-    if (parsed && typeof parsed.credId === 'string') credId = parsed.credId.trim();
-    if (parsed && typeof parsed.teamId === 'string') payloadTeamId = parsed.teamId.trim();
-  } catch {
-    // Allow direct credential ID or UBA team code input
   }
 
   if (credId.toUpperCase().startsWith('UBA-')) {
@@ -1738,6 +1897,7 @@ export async function verifyQRToken(
     if (!tTeam.qrCredentialId) {
       return {
         valid: false,
+        verificationKind: 'team',
         statusType: 'invalid',
         team: tTeam,
         message: `Team "${tTeam.name}" is ${tTeam.status} (${tTeam.memberCount}/${tTeam.capacity}) and has no active QR credential.`,
@@ -1755,11 +1915,102 @@ export async function verifyQRToken(
     return { valid: false, statusType: 'invalid', message: 'QR credential does not exist.' };
   }
   const cred = credSnap.data();
-  if (payloadTeamId && payloadTeamId !== cred.teamId) {
-    return { valid: false, statusType: 'invalid', message: 'QR payload team mismatch.' };
+  const resolvedActor = auth.currentUser?.uid || actorId || '';
+
+  // ── Student Profile + Purchased Goods Cross-Match Verification ──────────────
+  if (cred.kind === 'student' || payloadKind === 'student') {
+    const targetStudentId = String(cred.studentId || payloadUid || '');
+    if (!targetStudentId) {
+      return { valid: false, verificationKind: 'student', statusType: 'invalid', message: 'Malformed student credential.' };
+    }
+    const student = await getStudentProfile(targetStudentId);
+    if (!student) {
+      return { valid: false, verificationKind: 'student', statusType: 'invalid', message: 'Associated student profile not found.' };
+    }
+
+    const credGoods = normalizePurchasedGoods(
+      Array.isArray(cred.goodsSnapshot) ? (cred.goodsSnapshot as PurchasedGoodItem[]) : []
+    );
+    const profileGoods = normalizePurchasedGoods(student.purchasedGoods || []);
+    const expectedHash = await computeStudentGoodsHash({
+      uid: student.uid,
+      rollNumber: student.rollNumber,
+      email: student.email,
+      selectedSport: student.selectedSport,
+      goods: credGoods,
+      token: String(cred.token || ''),
+    });
+
+    const profileMatch =
+      (!payloadUid || payloadUid === student.uid) &&
+      cred.studentId === student.uid &&
+      student.studentQrCredentialId === credId &&
+      cred.rollNumber === student.rollNumber &&
+      cred.selectedSport === student.selectedSport &&
+      student.status === 'active';
+
+    const hashMatch =
+      expectedHash === cred.goodsHash &&
+      student.studentQrHash === cred.goodsHash &&
+      (!payloadHash || payloadHash === cred.goodsHash);
+
+    const goodsMatch = JSON.stringify(credGoods) === JSON.stringify(profileGoods) && credGoods.length > 0;
+    const isCredentialActive = cred.status === 'active';
+    const allMatched = profileMatch && hashMatch && goodsMatch && isCredentialActive;
+
+    if (!allMatched) {
+      return {
+        valid: false,
+        verificationKind: 'student',
+        statusType: !isCredentialActive ? 'revoked' : 'invalid',
+        credentialId: credId,
+        student,
+        purchasedGoods: credGoods,
+        purchaseRef: String(cred.purchaseRef || student.goodsPurchaseRef || ''),
+        goodsDelivered: cred.goodsDelivered === true,
+        deliveredAt: (cred.deliveredAt as Timestamp)?.toDate?.() || null,
+        crossMatch: { profileMatch, hashMatch, goodsMatch },
+        message: !isCredentialActive
+          ? 'Student QR credential is revoked.'
+          : 'Cross-match integrity failure: QR payload does not match saved student profile or purchased goods.',
+      };
+    }
+
+    if (resolvedActor) {
+      await logAudit(
+        resolvedActor,
+        'VERIFY_STUDENT_GOODS_QR',
+        `students/${student.uid}`,
+        `Cross-matched student QR ${credId} (${student.rollNumber}) · ${credGoods.length} goods item(s)`
+      );
+    }
+
+    const delivered = cred.goodsDelivered === true;
+    return {
+      valid: true,
+      verificationKind: 'student',
+      statusType: 'valid',
+      credentialId: credId,
+      issuedAt: (cred.createdAt as Timestamp)?.toDate?.() || new Date(),
+      student,
+      purchasedGoods: credGoods,
+      purchaseRef: String(cred.purchaseRef || student.goodsPurchaseRef || ''),
+      goodsDelivered: delivered,
+      deliveredAt: (cred.deliveredAt as Timestamp)?.toDate?.() || null,
+      crossMatch: { profileMatch, hashMatch, goodsMatch },
+      alreadyCheckedIn: delivered,
+      checkedInAt: (cred.deliveredAt as Timestamp)?.toDate?.() || null,
+      message: delivered
+        ? `Cross-match verified for ${student.name} — goods already handed over earlier.`
+        : `Cross-match verified: profile, cryptographic hash & ${credGoods.length} purchased item(s) match.`,
+    };
   }
 
-  const resolvedActor = auth.currentUser?.uid || actorId || '';
+  // ── Full Team Pass Verification ───────────────────────────────────────────
+  if (payloadTeamId && payloadTeamId !== cred.teamId) {
+    return { valid: false, verificationKind: 'team', statusType: 'invalid', message: 'QR payload team mismatch.' };
+  }
+
   const txOutcome = await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', String(cred.teamId));
     const teamSnap = await tx.get(teamRef);
@@ -1790,12 +2041,13 @@ export async function verifyQRToken(
   });
 
   if (txOutcome.kind === 'missing') {
-    return { valid: false, statusType: 'invalid', message: 'Associated team not found.' };
+    return { valid: false, verificationKind: 'team', statusType: 'invalid', message: 'Associated team not found.' };
   }
 
   if (txOutcome.kind === 'revoked') {
     return {
       valid: false,
+      verificationKind: 'team',
       statusType: 'revoked',
       credentialId: credId,
       team: txOutcome.team,
@@ -1828,6 +2080,7 @@ export async function verifyQRToken(
 
   return {
     valid: true,
+    verificationKind: 'team',
     statusType: 'valid',
     credentialId: credId,
     issuedAt: (cred.createdAt as Timestamp)?.toDate?.() || new Date(),
@@ -1966,11 +2219,7 @@ export async function getAuditLogs(max = 50): Promise<AuditLogRecord[]> {
 export async function getStudentsByTeamId(teamId: string): Promise<StudentProfile[]> {
   const q = query(collection(db, 'students'), where('teamId', '==', teamId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    ...d.data(),
-    uid: d.id,
-    registrationDate: (d.data().registrationDate as Timestamp)?.toDate() || new Date(),
-  })) as StudentProfile[];
+  return snap.docs.map((d) => mapStudentDoc(d.id, d.data()));
 }
 
 export async function getTeamMembersByIds(memberIds: string[]): Promise<StudentProfile[]> {
@@ -1983,19 +2232,11 @@ export async function getTeamMembersByIds(memberIds: string[]): Promise<StudentP
 export async function getUnassignedStudents(): Promise<StudentProfile[]> {
   const q = query(collection(db, 'students'), where('teamId', '==', null));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    ...d.data(),
-    uid: d.id,
-    registrationDate: (d.data().registrationDate as Timestamp)?.toDate() || new Date(),
-  })) as StudentProfile[];
+  return snap.docs.map((d) => mapStudentDoc(d.id, d.data()));
 }
 
 export async function getStudentsBySport(sportId: string): Promise<StudentProfile[]> {
   const q = query(collection(db, 'students'), where('selectedSport', '==', sportId));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    ...d.data(),
-    uid: d.id,
-    registrationDate: (d.data().registrationDate as Timestamp)?.toDate() || new Date(),
-  })) as StudentProfile[];
+  return snap.docs.map((d) => mapStudentDoc(d.id, d.data()));
 }

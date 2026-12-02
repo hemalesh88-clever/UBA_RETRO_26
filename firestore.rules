@@ -398,11 +398,30 @@ service cloud.firestore {
              isValidExtraFieldEntry(extra, keys, 9);
     }
 
+    function isValidPurchasedGoodMap(item) {
+      return item is map &&
+             item.keys().hasOnly(['id', 'name', 'quantity', 'variant']) &&
+             item.keys().hasAll(['id', 'name', 'quantity']) &&
+             item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+             item.name is string && item.name.size() >= 1 && item.name.size() <= 80 &&
+             item.quantity is int && item.quantity >= 1 && item.quantity <= 10;
+    }
+
+    function isValidPurchasedGoodsList(items) {
+      return items is list &&
+             items.size() >= 1 &&
+             items.size() <= 12 &&
+             isValidPurchasedGoodMap(items[0]);
+    }
+
     function isValidStudent(data, docUid) {
       return hasOnlyAllowedFields([
                'uid', 'name', 'mobile', 'email', 'className', 'department', 'section',
                'rollNumber', 'selectedSport', 'teamId', 'teamRole',
-               'registrationDate', 'status', 'extraFields'
+               'registrationDate', 'status', 'extraFields',
+               'purchasedGoods', 'goodsPurchaseRef', 'goodsLockedAt',
+               'studentQrCredentialId', 'studentQrHash',
+               'goodsDelivered', 'goodsDeliveredAt'
              ]) &&
              hasRequiredFields([
                'uid', 'name', 'mobile', 'email', 'className', 'section',
@@ -425,7 +444,14 @@ service cloud.firestore {
                data.teamRole is string && data.teamRole in ['leader', 'member'])) &&
              data.registrationDate is timestamp &&
              data.status is string && data.status in ['active', 'inactive'] &&
-             (!('extraFields' in data) || (data.extraFields is map && isValidExtraFieldsMap(data.extraFields)));
+             (!('extraFields' in data) || (data.extraFields is map && isValidExtraFieldsMap(data.extraFields))) &&
+             (!('purchasedGoods' in data) || isValidPurchasedGoodsList(data.purchasedGoods)) &&
+             isValidOptionalString('goodsPurchaseRef', 0, 80) &&
+             (!('goodsLockedAt' in data) || data.goodsLockedAt == null || data.goodsLockedAt is timestamp) &&
+             (!('studentQrCredentialId' in data) || data.studentQrCredentialId == null || isValidDocId(data.studentQrCredentialId)) &&
+             (!('studentQrHash' in data) || data.studentQrHash == null || (data.studentQrHash is string && data.studentQrHash.matches("^[a-f0-9]{64}$"))) &&
+             (!('goodsDelivered' in data) || data.goodsDelivered is bool) &&
+             (!('goodsDeliveredAt' in data) || data.goodsDeliveredAt == null || data.goodsDeliveredAt is timestamp);
     }
 
     function matchesCleanDomain(emailDomain, clean) {
@@ -563,9 +589,39 @@ service cloud.firestore {
              resource.data.status == 'active' &&
              resource.data.teamId == null &&
              resource.data.teamRole == null &&
+             (!('studentQrCredentialId' in resource.data) || resource.data.studentQrCredentialId == null) &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selectedSport', 'extraFields']) &&
              isValidDocId(request.resource.data.selectedSport) &&
              isSportActiveIfSeeded(request.resource.data.selectedSport);
+    }
+
+    function isStudentQrDocCreatedAfter(credId, uid, hash) {
+      let qrPath = /databases/$(database)/documents/qrCredentials/$(credId);
+      return existsAfter(qrPath) &&
+             getAfter(qrPath).data.kind == 'student' &&
+             getAfter(qrPath).data.studentId == uid &&
+             getAfter(qrPath).data.goodsHash == hash &&
+             getAfter(qrPath).data.status == 'active';
+    }
+
+    function isValidStudentGoodsLockUpdate(uid) {
+      return request.auth.uid == uid &&
+             resource.data.status == 'active' &&
+             (!('studentQrCredentialId' in resource.data) || resource.data.studentQrCredentialId == null) &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               'purchasedGoods', 'goodsPurchaseRef', 'goodsLockedAt',
+               'studentQrCredentialId', 'studentQrHash'
+             ]) &&
+             'purchasedGoods' in request.resource.data &&
+             isValidDocId(request.resource.data.studentQrCredentialId) &&
+             request.resource.data.studentQrHash is string &&
+             request.resource.data.studentQrHash.matches("^[a-f0-9]{64}$") &&
+             isRecent(request.resource.data.goodsLockedAt) &&
+             isStudentQrDocCreatedAfter(
+               request.resource.data.studentQrCredentialId,
+               uid,
+               request.resource.data.studentQrHash
+             );
     }
 
     function isStudentCreatingTeamAsLeaderAfter(teamId, uid, studentSport) {
@@ -861,19 +917,68 @@ service cloud.firestore {
     }
 
     function isValidQrCredential(data) {
-      return hasOnlyAllowedFields(['teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
-             hasRequiredFields(['teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
-             isValidDocId(data.teamId) &&
-             validStringLength('token', 16, 128) &&
-             data.status is string && data.status in ['active', 'revoked'] &&
-             data.createdAt is timestamp &&
-             ((data.status == 'active' && data.revokedAt == null) ||
-              (data.status == 'revoked' && data.revokedAt is timestamp));
+      return (!('kind' in data) || data.kind == 'team')
+               ? (hasOnlyAllowedFields(['kind', 'teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
+                  hasRequiredFields(['teamId', 'token', 'status', 'createdAt', 'revokedAt']) &&
+                  isValidDocId(data.teamId) &&
+                  validStringLength('token', 16, 128) &&
+                  data.status is string && data.status in ['active', 'revoked'] &&
+                  data.createdAt is timestamp &&
+                  ((data.status == 'active' && data.revokedAt == null) ||
+                   (data.status == 'revoked' && data.revokedAt is timestamp)))
+               : (data.kind == 'student' &&
+                  hasOnlyAllowedFields([
+                    'kind', 'studentId', 'rollNumber', 'selectedSport',
+                    'goodsSnapshot', 'goodsHash', 'purchaseRef', 'token',
+                    'status', 'createdAt', 'revokedAt',
+                    'goodsDelivered', 'deliveredAt', 'deliveredBy'
+                  ]) &&
+                  hasRequiredFields([
+                    'kind', 'studentId', 'rollNumber', 'selectedSport',
+                    'goodsSnapshot', 'goodsHash', 'token',
+                    'status', 'createdAt', 'revokedAt', 'goodsDelivered'
+                  ]) &&
+                  isValidDocId(data.studentId) &&
+                  validStringLength('rollNumber', 1, 64) &&
+                  isValidDocId(data.selectedSport) &&
+                  isValidPurchasedGoodsList(data.goodsSnapshot) &&
+                  data.goodsSnapshot.size() >= 1 &&
+                  data.goodsHash is string && data.goodsHash.matches("^[a-f0-9]{64}$") &&
+                  isValidOptionalString('purchaseRef', 0, 80) &&
+                  validStringLength('token', 16, 128) &&
+                  data.status is string && data.status in ['active', 'revoked'] &&
+                  data.createdAt is timestamp &&
+                  ((data.status == 'active' && data.revokedAt == null) ||
+                   (data.status == 'revoked' && data.revokedAt is timestamp)) &&
+                  data.goodsDelivered is bool &&
+                  (!('deliveredAt' in data) || data.deliveredAt == null || data.deliveredAt is timestamp) &&
+                  (!('deliveredBy' in data) || data.deliveredBy == null || isValidDocId(data.deliveredBy)));
     }
 
     function isTeamMember(teamId) {
       let teamPath = /databases/$(database)/documents/teams/$(teamId);
       return exists(teamPath) && request.auth.uid in get(teamPath).data.memberIds;
+    }
+
+    function isValidPersonalStudentQrCreate(credId) {
+      let data = request.resource.data;
+      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      let sData = get(studentPath).data;
+      let sAfter = getAfter(studentPath).data;
+      return data.kind == 'student' &&
+             data.studentId == request.auth.uid &&
+             data.status == 'active' &&
+             data.revokedAt == null &&
+             data.goodsDelivered == false &&
+             isRecent(data.createdAt) &&
+             exists(studentPath) &&
+             sData.status == 'active' &&
+             (!('studentQrCredentialId' in sData) || sData.studentQrCredentialId == null) &&
+             sData.rollNumber == data.rollNumber &&
+             sData.selectedSport == data.selectedSport &&
+             existsAfter(studentPath) &&
+             sAfter.studentQrCredentialId == credId &&
+             sAfter.studentQrHash == data.goodsHash;
     }
 
     function isValidStudentQrCreate(teamId, credId) {
@@ -891,6 +996,7 @@ service cloud.firestore {
     function isValidStudentQrRevoke(teamId) {
       let teamPath = /databases/$(database)/documents/teams/$(teamId);
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt']) &&
+             (!('kind' in resource.data) || resource.data.kind == 'team') &&
              resource.data.status == 'active' &&
              request.resource.data.status == 'revoked' &&
              isRecent(request.resource.data.revokedAt) &&
@@ -1095,6 +1201,7 @@ service cloud.firestore {
                         isValidRollNumber(request.resource.data.rollNumber)) &&
                        (isValidStudentMembershipUpdate(uid) ||
                         isValidStudentSportUpdate(uid) ||
+                        isValidStudentGoodsLockUpdate(uid) ||
                         isActiveAdmin());
       allow delete: if isActiveAdmin();
     }
@@ -1112,22 +1219,29 @@ service cloud.firestore {
       allow delete: if isActiveAdmin();
     }
 
-    // 7. QR Credentials: Readable by team members and active admins; atomic creation/revocation with team state.
+    // 7. QR Credentials: Team passes & immutable personal student+goods passes.
     match /qrCredentials/{credId} {
       allow get: if isAuthenticated() &&
                     ((resource != null &&
-                      isValidDocId(resource.data.teamId) &&
-                      isTeamMember(resource.data.teamId)) ||
+                      ((!('kind' in resource.data) || resource.data.kind == 'team') &&
+                       isValidDocId(resource.data.teamId) &&
+                       isTeamMember(resource.data.teamId)) ||
+                      (resource.data.kind == 'student' &&
+                       resource.data.studentId == request.auth.uid)) ||
                      isActiveAdmin());
       allow list: if isActiveAdmin();
       allow create: if isAuthenticated() &&
                        isValidQrCredential(request.resource.data) &&
-                       (isValidStudentQrCreate(request.resource.data.teamId, credId) ||
+                       (((!('kind' in request.resource.data) || request.resource.data.kind == 'team') &&
+                         isValidStudentQrCreate(request.resource.data.teamId, credId)) ||
+                        (('kind' in request.resource.data && request.resource.data.kind == 'student') &&
+                         isValidPersonalStudentQrCreate(credId)) ||
                         isActiveAdmin());
       allow update: if isAuthenticated() &&
                        isValidQrCredential(request.resource.data) &&
-                       areImmutableFieldsUnchanged(['teamId', 'token', 'createdAt']) &&
-                       (isValidStudentQrRevoke(resource.data.teamId) ||
+                       (((!('kind' in resource.data) || resource.data.kind == 'team') &&
+                         areImmutableFieldsUnchanged(['kind', 'teamId', 'token', 'createdAt']) &&
+                         isValidStudentQrRevoke(resource.data.teamId)) ||
                         isActiveAdmin());
       allow delete: if isActiveAdmin();
     }

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import QrScanner from 'qr-scanner';
 import {
@@ -19,24 +20,39 @@ import {
   Trophy,
   Search,
   UserCheck,
+  ShoppingBag,
+  ShieldCheck,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
+  confirmStudentGoodsDelivery,
   setTeamCheckInStatus,
   subscribeAllTeams,
   verifyQRToken,
 } from '../../lib/firestore';
-import { useAppStore, type TeamData, type StudentProfile } from '../../store/appStore';
+import { formatGoodsSummary } from '../../data/officialGoods';
+import { useAppStore, type PurchasedGoodItem, type TeamData, type StudentProfile } from '../../store/appStore';
 import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 interface VerificationResult {
   valid: boolean;
+  verificationKind?: 'team' | 'student';
   statusType: 'valid' | 'revoked' | 'invalid';
   team?: TeamData;
   members?: StudentProfile[];
+  student?: StudentProfile;
+  purchasedGoods?: PurchasedGoodItem[];
+  purchaseRef?: string;
+  goodsDelivered?: boolean;
+  deliveredAt?: Date | null;
+  crossMatch?: {
+    profileMatch: boolean;
+    hashMatch: boolean;
+    goodsMatch: boolean;
+  };
   credentialId?: string;
   issuedAt?: Date;
   alreadyCheckedIn?: boolean;
@@ -48,6 +64,7 @@ interface ScanHistoryItem {
   id: string;
   scannedAt: Date;
   valid: boolean;
+  verificationKind?: 'team' | 'student';
   statusType: 'valid' | 'revoked' | 'invalid';
   teamName: string;
   teamCode: string;
@@ -58,11 +75,13 @@ interface ScanHistoryItem {
 type ScanStatus = 'idle' | 'starting' | 'scanning' | 'processing' | 'done' | 'error';
 
 export default function AdminQRScanner() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, sports } = useAppStore();
   const videoRef = useRef<HTMLVideoElement>(null);
   const scannerRef = useRef<QrScanner | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const processingLockRef = useRef(false);
+  const [deliveringGoods, setDeliveringGoods] = useState(false);
 
   const [status, setStatus] = useState<ScanStatus>('idle');
   const [result, setResult] = useState<VerificationResult | null>(null);
@@ -214,19 +233,48 @@ export default function AdminQRScanner() {
   const recordScanResult = useCallback((res: VerificationResult, raw: string) => {
     setResult(res);
     setStatus('done');
+    const displayLabel =
+      res.verificationKind === 'student'
+        ? res.student?.name || 'Student QR Pass'
+        : res.team?.name || 'Unknown Credential';
+    const displayCode =
+      res.verificationKind === 'student'
+        ? res.student?.rollNumber || raw.slice(0, 14)
+        : res.team?.code || raw.slice(0, 14);
     setHistory((prev) => [
       {
         id: `${Date.now()}-${Math.random()}`,
         scannedAt: new Date(),
         valid: res.valid,
+        verificationKind: res.verificationKind,
         statusType: res.statusType,
-        teamName: res.team?.name || 'Unknown Credential',
-        teamCode: res.team?.code || raw.slice(0, 14),
+        teamName: displayLabel,
+        teamCode: displayCode,
         alreadyCheckedIn: res.alreadyCheckedIn,
         message: res.message,
       },
       ...prev.slice(0, 9),
     ]);
+  }, []);
+
+  const announceVerificationToast = useCallback((verification: VerificationResult) => {
+    if (!verification.valid) {
+      toast.error(verification.message);
+      return;
+    }
+    if (verification.verificationKind === 'student') {
+      toast.success(
+        verification.goodsDelivered
+          ? `Cross-matched ${verification.student?.name} (Goods already delivered)`
+          : `Cross-matched ${verification.student?.name} · ${verification.purchasedGoods?.length || 0} item(s)`
+      );
+      return;
+    }
+    toast.success(
+      verification.alreadyCheckedIn
+        ? `${verification.team?.name} already checked in`
+        : `Checked in: ${verification.team?.name}`
+    );
   }, []);
 
   const processQRData = useCallback(
@@ -237,15 +285,7 @@ export default function AdminQRScanner() {
       try {
         const verification = await verifyQRToken(rawData, verifierUid);
         recordScanResult(verification, rawData);
-        if (verification.valid) {
-          toast.success(
-            verification.alreadyCheckedIn
-              ? `${verification.team?.name} already checked in`
-              : `Checked in: ${verification.team?.name}`
-          );
-        } else {
-          toast.error(verification.message);
-        }
+        announceVerificationToast(verification);
       } catch {
         const failRes: VerificationResult = {
           valid: false,
@@ -258,7 +298,7 @@ export default function AdminQRScanner() {
         processingLockRef.current = false;
       }
     },
-    [verifierUid, recordScanResult, stopCamera]
+    [verifierUid, recordScanResult, announceVerificationToast, stopCamera]
   );
 
   const startCameraWithTarget = useCallback(
@@ -279,13 +319,7 @@ export default function AdminQRScanner() {
 
       setStatus('starting');
 
-      try {
-        const hasCam = await QrScanner.hasCamera().catch(() => true);
-        if (!hasCam) {
-          throw new Error('No camera device found on this phone or laptop.');
-        }
-
-        // Ensure video attributes are configured before QrScanner attaches stream
+      const launchWithPreference = async (preferred?: string) => {
         videoEl.setAttribute('playsinline', 'true');
         videoEl.setAttribute('autoplay', 'true');
         videoEl.muted = true;
@@ -304,7 +338,7 @@ export default function AdminQRScanner() {
             }
           },
           {
-            preferredCamera: targetCamera,
+            ...(preferred ? { preferredCamera: preferred } : {}),
             highlightScanRegion: false,
             highlightCodeOutline: false,
             maxScansPerSecond: 8,
@@ -315,8 +349,18 @@ export default function AdminQRScanner() {
         scanner.setInversionMode('both');
         scannerRef.current = scanner;
         await scanner.start();
+        return scanner;
+      };
 
-        // Explicitly ensure mobile Chrome/Safari plays the unhidden video track cleanly
+      try {
+        let scanner: QrScanner;
+        try {
+          scanner = await launchWithPreference(targetCamera);
+        } catch {
+          stopCamera();
+          scanner = await launchWithPreference(undefined);
+        }
+
         setCameraActive(true);
         setStatus('scanning');
         if (videoEl.paused) {
@@ -355,6 +399,17 @@ export default function AdminQRScanner() {
   const startCamera = useCallback(() => {
     startCameraWithTarget(selectedCameraId || facingMode);
   }, [selectedCameraId, facingMode, startCameraWithTarget]);
+
+  const autostartTrigger = searchParams.get('autostart');
+  const autostartTs = searchParams.get('t');
+  useEffect(() => {
+    if (autostartTrigger !== '1') return;
+    const timer = window.setTimeout(() => {
+      startCamera();
+      setSearchParams({}, { replace: true });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [autostartTrigger, autostartTs, startCamera, setSearchParams]);
 
   const toggleTorch = async () => {
     if (!scannerRef.current || !hasTorch) return;
@@ -422,15 +477,7 @@ export default function AdminQRScanner() {
     try {
       const verification = await verifyQRToken(manualInput.trim(), verifierUid);
       recordScanResult(verification, manualInput.trim());
-      if (verification.valid) {
-        toast.success(
-          verification.alreadyCheckedIn
-            ? `${verification.team?.name} already checked in`
-            : `Checked in: ${verification.team?.name}`
-        );
-      } else {
-        toast.error(verification.message);
-      }
+      announceVerificationToast(verification);
     } catch {
       setResult({
         valid: false,
@@ -474,6 +521,30 @@ export default function AdminQRScanner() {
       toast.error(err instanceof Error ? err.message : 'Unable to update team check-in.');
     } finally {
       setBusyTeamId(null);
+    }
+  };
+
+  const handleConfirmStudentGoods = async (credId: string) => {
+    if (!verifierUid || deliveringGoods) return;
+    setDeliveringGoods(true);
+    try {
+      const { deliveredAt } = await confirmStudentGoodsDelivery(credId, verifierUid);
+      setResult((prev) =>
+        prev && prev.credentialId === credId
+          ? {
+              ...prev,
+              goodsDelivered: true,
+              deliveredAt,
+              alreadyCheckedIn: true,
+              message: `Cross-match confirmed & purchased goods marked delivered for ${prev.student?.name}.`,
+            }
+          : prev
+      );
+      toast.success('Purchased goods handover verified and recorded!');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to mark goods delivered.');
+    } finally {
+      setDeliveringGoods(false);
     }
   };
 
@@ -793,17 +864,17 @@ export default function AdminQRScanner() {
             <div className="card">
               <h2 className="text-forest font-semibold text-base mb-1.5 flex items-center gap-2">
                 <Shield className="w-4 h-4 text-forest" />
-                Manual Credential / Team Code Check
+                Manual Credential / Team Code / Roll Number Check
               </h2>
               <p className="text-charcoal-muted text-xs mb-4">
-                Enter a QR credential ID, raw QR JSON payload, or Team Code (e.g. UBA-XXXXXX).
+                Enter a QR credential ID, raw QR JSON payload, Team Code (UBA-XXXXXX), or 13-digit Student Roll Number.
               </p>
               <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row gap-3">
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   className="input-field flex-1 font-mono text-sm"
-                  placeholder="UBA-XXXXXX or Credential ID"
+                  placeholder="UBA-XXXXXX, 13-digit Roll Number, or Credential ID"
                 />
                 <button
                   type="submit"
@@ -811,7 +882,7 @@ export default function AdminQRScanner() {
                   className="btn-primary px-6 py-3 text-sm whitespace-nowrap"
                 >
                   {manualLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
-                  Verify Team
+                  Verify QR / Code
                 </button>
               </form>
             </div>
@@ -867,10 +938,12 @@ export default function AdminQRScanner() {
                           }`}
                         >
                           {result.valid
-                            ? 'VALID TEAM PASS'
+                            ? result.verificationKind === 'student'
+                              ? 'VERIFIED STUDENT & GOODS'
+                              : 'VALID TEAM PASS'
                             : result.statusType === 'revoked'
                             ? 'CREDENTIAL REVOKED'
-                            : 'INVALID CREDENTIAL'}
+                            : 'INVALID / MISMATCH'}
                         </div>
                         {result.valid && (
                           <span
@@ -880,18 +953,141 @@ export default function AdminQRScanner() {
                                 : 'bg-success/15 text-success border-success/35'
                             }`}
                           >
-                            {result.alreadyCheckedIn ? 'Already Checked In' : 'Check-In Recorded'}
+                            {result.verificationKind === 'student'
+                              ? result.goodsDelivered
+                                ? 'Goods Delivered'
+                                : 'Cross-Match OK'
+                              : result.alreadyCheckedIn
+                              ? 'Already Checked In'
+                              : 'Check-In Recorded'}
                           </span>
                         )}
                       </div>
                       <div className="text-charcoal text-xs mt-0.5">{result.message}</div>
                       {result.valid && result.checkedInAt && (
                         <div className="text-[11px] text-charcoal-muted mt-1">
-                          Arrived: {formatDateTime(result.checkedInAt)}
+                          {result.verificationKind === 'student' ? 'Delivered' : 'Arrived'}:{' '}
+                          {formatDateTime(result.checkedInAt)}
                         </div>
                       )}
                     </div>
                   </div>
+
+                  {/* ── Student Profile + Purchased Goods Cross-Match View ── */}
+                  {result.verificationKind === 'student' && result.student && (
+                    <div className="space-y-4">
+                      {result.crossMatch && (
+                        <div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+                          {[
+                            { label: 'Profile Match', ok: result.crossMatch.profileMatch },
+                            { label: 'SHA-256 Hash', ok: result.crossMatch.hashMatch },
+                            { label: 'Goods Match', ok: result.crossMatch.goodsMatch },
+                          ].map((chk) => (
+                            <div
+                              key={chk.label}
+                              className={`p-2 rounded-xl border font-semibold ${
+                                chk.ok
+                                  ? 'bg-success/10 border-success/30 text-success'
+                                  : 'bg-terracotta/10 border-terracotta/30 text-terracotta-dark'
+                              }`}
+                            >
+                              <div className="flex items-center justify-center gap-1">
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                {chk.ok ? 'MATCH' : 'FAIL'}
+                              </div>
+                              <div className="text-[10px] opacity-85 mt-0.5">{chk.label}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2.5 text-sm">
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Student Name</div>
+                          <div className="text-charcoal font-semibold truncate">{result.student.name}</div>
+                        </div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Roll Number</div>
+                          <div className="text-forest font-mono font-bold truncate">
+                            {result.student.rollNumber}
+                          </div>
+                        </div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Academic</div>
+                          <div className="text-charcoal text-xs font-medium truncate">
+                            {formatStudentAcademic(result.student)}
+                          </div>
+                        </div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Sport</div>
+                          <div className="text-forest font-semibold truncate">
+                            {getSportName(result.student.selectedSport, sports)}
+                          </div>
+                        </div>
+                        <div className="p-3 bg-cream border border-stone rounded-xl col-span-2">
+                          <div className="text-[10px] text-charcoal-muted uppercase">Contact &amp; Email</div>
+                          <div className="text-charcoal text-xs truncate">
+                            {result.student.mobile} · {result.student.email}
+                          </div>
+                        </div>
+                      </div>
+
+                      {result.purchasedGoods && result.purchasedGoods.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className="text-forest font-semibold text-xs uppercase tracking-wider flex items-center gap-1.5">
+                              <ShoppingBag className="w-4 h-4 text-gold-ink" /> Purchased Goods ({result.purchasedGoods.length})
+                            </span>
+                            {result.purchaseRef && (
+                              <span className="font-mono text-[11px] text-charcoal-muted">
+                                Ref: {result.purchaseRef}
+                              </span>
+                            )}
+                          </div>
+                          <div className="space-y-1.5">
+                            {result.purchasedGoods.map((item) => (
+                              <div
+                                key={`${item.id}-${item.variant}`}
+                                className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-cream border border-stone text-xs"
+                              >
+                                <div className="font-semibold text-charcoal">
+                                  {item.name}
+                                  {item.variant && item.variant !== 'Standard' ? (
+                                    <span className="ml-1.5 text-charcoal-muted font-normal">
+                                      ({item.variant})
+                                    </span>
+                                  ) : null}
+                                </div>
+                                <span className="font-mono font-bold text-forest">×{item.quantity}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {result.valid && result.credentialId && (
+                        <button
+                          type="button"
+                          disabled={deliveringGoods || result.goodsDelivered}
+                          onClick={() => handleConfirmStudentGoods(result.credentialId!)}
+                          className={`w-full py-2.5 text-xs font-bold rounded-xl border transition-colors flex items-center justify-center gap-2 ${
+                            result.goodsDelivered
+                              ? 'bg-success/15 border-success/40 text-success cursor-default'
+                              : 'bg-gold hover:bg-[#d6ab56] text-forest-deep border-gold shadow-sm'
+                          }`}
+                        >
+                          {deliveringGoods ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <CheckCircle className="w-4 h-4" />
+                          )}
+                          {result.goodsDelivered
+                            ? `Goods Handed Over (${result.deliveredAt ? formatDateTime(result.deliveredAt) : 'Verified'})`
+                            : 'Confirm Purchased Goods Handover'}
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                   {result.team && (
                     <div className="space-y-4">
@@ -967,6 +1163,11 @@ export default function AdminQRScanner() {
                                   <div className="text-charcoal-muted text-[11px] truncate">
                                     {formatStudentAcademic(m)} · {m.rollNumber} · {m.mobile}
                                   </div>
+                                  {m.purchasedGoods && m.purchasedGoods.length > 0 && (
+                                    <div className="text-[10px] text-forest font-medium truncate mt-0.5">
+                                      Goods: {formatGoodsSummary(m.purchasedGoods)}
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             ))}

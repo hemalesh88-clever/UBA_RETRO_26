@@ -79,7 +79,7 @@ export function playUiSound(variant: UiSoundVariant = 'soft'): void {
       harm.frequency.exponentialRampToValueAtTime(1318.5, t + 0.075);
 
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.34, t + 0.006);
+      gain.gain.linearRampToValueAtTime(0.06, t + 0.006);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.115);
 
       osc.connect(gain);
@@ -109,7 +109,7 @@ export function playUiSound(variant: UiSoundVariant = 'soft'): void {
       body.frequency.exponentialRampToValueAtTime(180, t + 0.045);
 
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.linearRampToValueAtTime(0.28, t + 0.005);
+      gain.gain.linearRampToValueAtTime(0.05, t + 0.005);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.085);
 
       osc.connect(gain);
@@ -132,7 +132,7 @@ export function playUiSound(variant: UiSoundVariant = 'soft'): void {
         osc.type = 'sine';
         osc.frequency.setValueAtTime(freq, start);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(0.26, start + 0.008);
+        gain.gain.linearRampToValueAtTime(0.065, start + 0.008);
         gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -157,7 +157,7 @@ export function playUiSound(variant: UiSoundVariant = 'soft'): void {
     click.frequency.exponentialRampToValueAtTime(620, t + 0.028);
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(0.3, t + 0.004);
+    gain.gain.linearRampToValueAtTime(0.045, t + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
 
     osc.connect(gain);

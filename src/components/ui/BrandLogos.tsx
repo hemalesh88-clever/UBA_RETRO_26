@@ -17,28 +17,17 @@ export default function BrandLogos({
 
   if (variant === 'sidebar') {
     return (
-      <div className="space-y-3">
-        <div className="flex items-center gap-2.5">
-          <UbaLogoEmblem
-            size={40}
-            className="w-10 h-10 rounded-full flex-shrink-0 border border-gold/55"
-          />
-          <div className="min-w-0">
-            <div className="font-display font-bold text-cream text-sm tracking-wider uppercase truncate">
-              {title}
-            </div>
-            <div className="text-[11px] text-gold font-semibold tracking-wide">
-              Admin Console
-            </div>
-          </div>
-        </div>
-        <div className="pt-2 border-t border-white/15">
-          <img
-            src="/logos/rit-logo.png"
-            alt="Rajalakshmi Institute of Technology"
-            className="h-7 w-auto object-contain opacity-95"
-          />
-        </div>
+      <div className="flex items-center gap-2.5 min-w-0">
+        <UbaLogoEmblem
+          size={36}
+          className="w-9 h-9 rounded-full flex-shrink-0 border border-gold/55"
+        />
+        <span className="h-5 w-px bg-white/20 flex-shrink-0" aria-hidden="true" />
+        <img
+          src="/logos/rit-logo.png"
+          alt="Rajalakshmi Institute of Technology"
+          className="h-7 w-auto object-contain flex-shrink-0 max-w-[140px]"
+        />
       </div>
     );
   }

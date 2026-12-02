@@ -6,8 +6,9 @@ import {
   type SportCategory,
   type SportData,
 } from '../data/officialSports';
+import type { PurchasedGoodItem } from '../data/officialGoods';
 
-export type { CustomSportField, SportCategory, SportData };
+export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData };
 
 export interface StudentProfile {
   uid: string;
@@ -24,6 +25,13 @@ export interface StudentProfile {
   registrationDate: Date;
   status: 'active' | 'inactive';
   extraFields?: Record<string, string>;
+  purchasedGoods?: PurchasedGoodItem[];
+  goodsPurchaseRef?: string;
+  goodsLockedAt?: Date | null;
+  studentQrCredentialId?: string | null;
+  studentQrHash?: string | null;
+  goodsDelivered?: boolean;
+  goodsDeliveredAt?: Date | null;
 }
 
 export const DEPARTMENT_OPTIONS = [

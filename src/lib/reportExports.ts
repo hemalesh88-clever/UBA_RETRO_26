@@ -106,10 +106,34 @@ function computeColumnWidths(
   return rawWidths.map((w) => (w / rawSum) * totalWidthMm);
 }
 
+async function loadRitLogoDataUrl(): Promise<{ dataUrl: string; ratio: number } | null> {
+  if (typeof window === 'undefined' || typeof Image === 'undefined') return null;
+  try {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('logo load failed'));
+      img.src = '/logos/rit-logo.png';
+    });
+    const w = img.naturalWidth || 240;
+    const h = img.naturalHeight || 80;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    return { dataUrl: canvas.toDataURL('image/png'), ratio: w / Math.max(1, h) };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Generates a vector A4 PDF report with institutional branding, summary strip,
- * automatic portrait/landscape orientation, multi-page repeated table headers,
- * wrapped cell text (no clipping/overlap), and Page X of Y footers.
+ * Generates a vector A4 PDF report with institutional RIT top-left branding,
+ * summary strip, automatic portrait/landscape orientation, multi-page repeated
+ * table headers, wrapped cell text (no clipping/overlap), and Page X of Y footers.
  */
 export async function exportReportPDF(
   rows: Record<string, unknown>[],
@@ -120,7 +144,7 @@ export async function exportReportPDF(
 ) {
   if (!rows.length) return null;
 
-  const { jsPDF } = await import('jspdf');
+  const [{ jsPDF }, ritLogo] = await Promise.all([import('jspdf'), loadRitLogoDataUrl()]);
   const headers = Object.keys(rows[0]);
   const orientation = headers.length > 6 ? 'landscape' : 'portrait';
   const doc = new jsPDF({
@@ -153,7 +177,7 @@ export async function exportReportPDF(
   const cellPadY = 1.9;
 
   const drawFirstPageHeader = (): number => {
-    // Printable Earth & Heritage institutional header (light cream surface, Forest Green accent strip, Antique Gold rule)
+    // Printable Earth & Heritage institutional header (light cream surface, Forest Green RIT logo badge, Antique Gold rule)
     doc.setFillColor(250, 244, 230); // #FAF4E6 Heritage Cream surface
     doc.rect(marginX, topMargin, printableWidth, 24, 'F');
     doc.setDrawColor(216, 208, 188); // #D8D0BC Stone Beige border
@@ -163,24 +187,35 @@ export async function exportReportPDF(
     doc.setFillColor(198, 154, 69); // #C69A45 Antique Gold underline
     doc.rect(marginX, topMargin + 24, printableWidth, 1.0, 'F');
 
+    let textLeftX = marginX + 5.5;
+    if (ritLogo) {
+      const logoH = 12;
+      const logoW = Math.min(36, Math.max(18, logoH * ritLogo.ratio));
+      const badgeW = logoW + 5;
+      doc.setFillColor(23, 63, 50); // #173F32 crisp dark container behind white RIT logo
+      doc.roundedRect(marginX + 4.5, topMargin + 3.5, badgeW, 17, 2, 2, 'F');
+      doc.addImage(ritLogo.dataUrl, 'PNG', marginX + 7, topMargin + 6, logoW, logoH);
+      textLeftX = marginX + badgeW + 9;
+    }
+
     doc.setTextColor(133, 97, 27); // #85611B Accessible Antique Bronze
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(
       (meta.institution || 'RETRO 26 · Rajalakshmi Institute of Technology').toUpperCase(),
-      marginX + 5.5,
-      topMargin + 6.5
+      textLeftX,
+      topMargin + 7.2
     );
 
     doc.setTextColor(23, 63, 50); // #173F32 Forest Green heading
-    doc.setFontSize(14);
-    doc.text(meta.title, marginX + 5.5, topMargin + 14);
+    doc.setFontSize(13.5);
+    doc.text(meta.title, textLeftX, topMargin + 14.5);
 
     doc.setTextColor(74, 93, 82); // #4A5D52 Muted Charcoal Green
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     const subText = meta.subtitle || 'Official Administration Report';
-    doc.text(subText, marginX + 5.5, topMargin + 20);
+    doc.text(subText, textLeftX, topMargin + 20.2);
 
     // Right-aligned metadata
     doc.setTextColor(38, 53, 45); // #26352D Charcoal Green

@@ -17,11 +17,14 @@ import {
   RefreshCw,
   AlertCircle,
   Trophy,
+  ShoppingBag,
+  SlidersHorizontal,
+  Layers,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 import { getAllSportsAdmin, getAllStudents, getTeamsByStatus } from '../../lib/firestore';
+import { formatGoodsSummary } from '../../data/officialGoods';
 import {
   exportReportCSV,
   exportReportPDF,
@@ -43,15 +46,115 @@ import {
 } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
+type ReportLevelKey = 'overview' | 'teams' | 'students';
 type ReportKey =
-  | 'all_participants'
+  | 'sport_summary'
   | 'full_teams'
   | 'incomplete_teams'
+  | 'team_leaders'
+  | 'team_member_details'
+  | 'all_participants'
   | 'unassigned_students'
   | 'sport_participants'
-  | 'sport_summary'
-  | 'team_leaders'
-  | 'team_member_details';
+  | 'student_goods_qr';
+
+interface ReportDefinition {
+  key: ReportKey;
+  level: ReportLevelKey;
+  label: string;
+  desc: string;
+  icon: typeof Users;
+}
+
+const REPORT_DEFINITIONS: ReportDefinition[] = [
+  // Level 1: Event & Discipline Level
+  {
+    key: 'sport_summary',
+    level: 'overview',
+    label: 'Discipline Summary',
+    desc: 'Registrations, full teams, arrival check-ins & goods per sport',
+    icon: Trophy,
+  },
+  // Level 2: Team & Squad Level
+  {
+    key: 'full_teams',
+    level: 'teams',
+    label: 'Full Teams (QR Ready)',
+    desc: 'Completed squads eligible for gate check-in',
+    icon: CheckCircle,
+  },
+  {
+    key: 'incomplete_teams',
+    level: 'teams',
+    label: 'Incomplete Squads',
+    desc: 'Teams needing additional members',
+    icon: Clock,
+  },
+  {
+    key: 'team_leaders',
+    level: 'teams',
+    label: 'Team Leaders',
+    desc: 'Captains and direct contact details',
+    icon: Crown,
+  },
+  {
+    key: 'team_member_details',
+    level: 'teams',
+    label: 'Full Team Rosters',
+    desc: 'Team-to-member expanded directory',
+    icon: ClipboardList,
+  },
+  // Level 3: Student & Goods Level
+  {
+    key: 'all_participants',
+    level: 'students',
+    label: 'All Students',
+    desc: 'Complete individual registration records',
+    icon: Users,
+  },
+  {
+    key: 'student_goods_qr',
+    level: 'students',
+    label: 'Goods & QR Passes',
+    desc: 'Student purchases, locked hashes & handover state',
+    icon: ShoppingBag,
+  },
+  {
+    key: 'unassigned_students',
+    level: 'students',
+    label: 'Unassigned Students',
+    desc: 'Registered participants not yet in a squad',
+    icon: UserX,
+  },
+  {
+    key: 'sport_participants',
+    level: 'students',
+    label: 'Sport-Wise Players',
+    desc: 'Individual player breakdown with custom sport fields',
+    icon: Dumbbell,
+  },
+];
+
+const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; subtitle: string }> = [
+  {
+    key: 'overview',
+    badge: 'Level 1',
+    title: 'Event & Sport Summary',
+    subtitle: 'High-level discipline totals & readiness',
+  },
+  {
+    key: 'teams',
+    badge: 'Level 2',
+    title: 'Team & Squad Operations',
+    subtitle: 'Full teams, rosters, leaders & check-in',
+  },
+  {
+    key: 'students',
+    badge: 'Level 3',
+    title: 'Students & Purchased Goods',
+    subtitle: 'Individual participants, locked goods & QR state',
+  },
+];
 
 const PAGE_SIZE = 25;
 
@@ -63,6 +166,7 @@ export default function AdminReports() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [activeLevel, setActiveLevel] = useState<ReportLevelKey>('students');
   const [selectedReport, setSelectedReport] = useState<ReportKey>('all_participants');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
   const [sportFilter, setSportFilter] = useState<string>('all');
@@ -70,21 +174,28 @@ export default function AdminReports() {
   const [page, setPage] = useState(1);
   const [generatedAt, setGeneratedAt] = useState<Date>(() => new Date());
 
-  const [exportingType, setExportingType] = useState<'csv' | 'xlsx' | 'pdf' | null>(null);
+  // Custom selected attributes per report key (persists cleanly while switching views)
+  const [customColumnsByReport, setCustomColumnsByReport] = useState<Record<string, string[]>>({});
+  const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState(0);
 
-  const loadData = useCallback(async () => {
+  const loadReportsData = useCallback(async () => {
+    const [sRes, tRes, spRes] = await Promise.all([
+      getAllStudents(5000),
+      getTeamsByStatus(undefined, true),
+      getAllSportsAdmin(),
+    ]);
+    return { students: sRes.students, teams: tRes, sports: spRes };
+  }, []);
+
+  const handleRefresh = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const [sRes, tRes, spRes] = await Promise.all([
-        getAllStudents(5000),
-        getTeamsByStatus(undefined, true),
-        getAllSportsAdmin(),
-      ]);
-      setStudents(sRes.students);
-      setTeams(tRes);
-      setSports(spRes);
+      const res = await loadReportsData();
+      setStudents(res.students);
+      setTeams(res.teams);
+      setSports(res.sports);
       setGeneratedAt(new Date());
     } catch {
       setLoadError('Unable to load report datasets. Check your connection and retry.');
@@ -92,21 +203,18 @@ export default function AdminReports() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadReportsData]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getAllStudents(5000),
-      getTeamsByStatus(undefined, true),
-      getAllSportsAdmin(),
-    ])
-      .then(([sRes, tRes, spRes]) => {
+    loadReportsData()
+      .then((res) => {
         if (!active) return;
-        setStudents(sRes.students);
-        setTeams(tRes);
-        setSports(spRes);
+        setStudents(res.students);
+        setTeams(res.teams);
+        setSports(res.sports);
         setGeneratedAt(new Date());
+        setLoadError(null);
       })
       .catch(() => {
         if (!active) return;
@@ -119,7 +227,7 @@ export default function AdminReports() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadReportsData]);
 
   const studentMap = useMemo(() => {
     const m = new Map<string, StudentProfile>();
@@ -133,417 +241,535 @@ export default function AdminReports() {
     return m;
   }, [teams]);
 
-  const baseReportData = useMemo((): Record<string, unknown>[] => {
-    const getCategoryForSport = (sportId: string) =>
-      getSportCategoryLabel(getSportById(sportId, sports)?.category);
+  const buildRowsForReport = useCallback(
+    (reportKey: ReportKey): Record<string, unknown>[] => {
+      const getCategoryForSport = (sportId: string) =>
+        getSportCategoryLabel(getSportById(sportId, sports)?.category);
 
-    const matchesSport = (sportId: string) => {
-      if (sportFilter !== 'all' && sportId !== sportFilter) return false;
-      if (categoryFilter === 'all') return true;
-      const cat = getSportById(sportId, sports)?.category;
-      return categoryFilter === 'indoor' ? cat === 'indoor' : cat !== 'indoor';
-    };
+      const matchesSport = (sportId: string) => {
+        if (sportFilter !== 'all' && sportId !== sportFilter) return false;
+        if (categoryFilter === 'all') return true;
+        const cat = getSportById(sportId, sports)?.category;
+        return categoryFilter === 'indoor' ? cat === 'indoor' : cat !== 'indoor';
+      };
 
-    switch (selectedReport) {
-      case 'all_participants':
-        return students
-          .filter((s) => matchesSport(s.selectedSport))
-          .map((s) => {
-            const t = s.teamId ? teamMap.get(s.teamId) : undefined;
-            return {
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Class: s.className,
-              Department: s.department || '—',
-              Section: s.section,
-              Mobile: s.mobile,
-              Email: s.email,
-              Category: getCategoryForSport(s.selectedSport),
-              Sport: getSportName(s.selectedSport, sports),
-              'Team Name': t?.name || 'Unassigned',
-              'Team Code': t?.code || '—',
-              'Team Role': s.teamRole || '—',
-              'Team Status': t?.status || 'unassigned',
-              'Account Status': s.status,
-              'Registered Date': formatDate(s.registrationDate),
-            };
-          });
+      switch (reportKey) {
+        case 'sport_summary': {
+          const orderedSports = [...sports].sort((a, b) => a.displayOrder - b.displayOrder);
+          return orderedSports
+            .filter((sp) => {
+              if (!matchesSport(sp.id)) return false;
+              const regCount = students.filter((s) => s.selectedSport === sp.id).length;
+              const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
+              return sp.active !== false || regCount > 0 || sportTeams.length > 0;
+            })
+            .map((sp) => {
+              const sportStudents = students.filter((s) => s.selectedSport === sp.id);
+              const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
+              const fullCount = sportTeams.filter((t) => t.status === 'full').length;
+              const checkedInCount = sportTeams.filter((t) => t.checkedIn).length;
+              const goodsLockedCount = sportStudents.filter((s) => Boolean(s.studentQrCredentialId)).length;
+              return {
+                Category: getSportCategoryLabel(sp.category),
+                Sport: sp.name,
+                Capacity: sp.teamCapacity,
+                Registrations: sportStudents.length,
+                'Active Teams': sportTeams.length,
+                'Full Teams': fullCount,
+                'Checked-In Teams': checkedInCount,
+                'Goods QR Issued': goodsLockedCount,
+                Status: sp.active !== false ? 'Active' : 'Inactive',
+              };
+            });
+        }
 
-      case 'full_teams':
-        return teams
-          .filter((t) => t.status === 'full' && matchesSport(t.sportId))
-          .map((t) => {
-            const leader = studentMap.get(t.leaderId);
-            return {
-              'Team Name': t.name,
-              'Team Code': t.code,
-              Category: getCategoryForSport(t.sportId),
-              Sport: getSportName(t.sportId, sports),
-              'Team Leader': leader?.name || t.leaderName || '—',
-              'Leader Mobile': leader?.mobile || '—',
-              'Leader Email': leader?.email || '—',
-              'Members Count': t.memberCount,
-              Capacity: t.capacity,
-              'Checked In': t.checkedIn ? 'Yes' : 'No',
-              'QR Credential ID': t.qrCredentialId || '—',
-              'Created Date': formatDate(t.createdAt),
-            };
-          });
-
-      case 'incomplete_teams':
-        return teams
-          .filter((t) => t.status === 'incomplete' && matchesSport(t.sportId))
-          .map((t) => {
-            const leader = studentMap.get(t.leaderId);
-            return {
-              'Team Name': t.name,
-              'Team Code': t.code,
-              Category: getCategoryForSport(t.sportId),
-              Sport: getSportName(t.sportId, sports),
-              'Team Leader': leader?.name || t.leaderName || '—',
-              'Leader Mobile': leader?.mobile || '—',
-              'Current Members': t.memberCount,
-              Capacity: t.capacity,
-              'Remaining Slots': Math.max(0, t.capacity - t.memberCount),
-              Status: 'incomplete',
-              'Created Date': formatDate(t.createdAt),
-            };
-          });
-
-      case 'unassigned_students':
-        return students
-          .filter((s) => !s.teamId && matchesSport(s.selectedSport))
-          .map((s) => ({
-            'Student Name': s.name,
-            'Roll Number': s.rollNumber,
-            Class: s.className,
-            Department: s.department || '—',
-            Section: s.section,
-            Mobile: s.mobile,
-            Email: s.email,
-            Category: getCategoryForSport(s.selectedSport),
-            'Selected Sport': getSportName(s.selectedSport, sports),
-            'Registered Date': formatDate(s.registrationDate),
-          }));
-
-      case 'sport_participants':
-        return students
-          .filter((s) => matchesSport(s.selectedSport))
-          .map((s) => {
-            const t = s.teamId ? teamMap.get(s.teamId) : undefined;
-            return {
-              Category: getCategoryForSport(s.selectedSport),
-              Sport: getSportName(s.selectedSport, sports),
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Class: s.className,
-              Department: s.department || '—',
-              Section: s.section,
-              Mobile: s.mobile,
-              Email: s.email,
-              'Team Name': t?.name || 'Unassigned',
-              'Team Role': s.teamRole || '—',
-              'Extra Info': s.extraFields
-                ? Object.entries(s.extraFields)
-                    .map(([k, v]) => `${k}: ${v}`)
-                    .join('; ')
-                : '—',
-            };
-          });
-
-      case 'sport_summary': {
-        const orderedSports = [...sports].sort((a, b) => a.displayOrder - b.displayOrder);
-        return orderedSports
-          .filter((sp) => {
-            if (!matchesSport(sp.id)) return false;
-            const regCount = students.filter((s) => s.selectedSport === sp.id).length;
-            const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
-            return sp.active !== false || regCount > 0 || sportTeams.length > 0;
-          })
-          .map((sp) => {
-            const regCount = students.filter((s) => s.selectedSport === sp.id).length;
-            const sportTeams = teams.filter((t) => t.sportId === sp.id && t.status !== 'disbanded');
-            const fullCount = sportTeams.filter((t) => t.status === 'full').length;
-            const checkedInCount = sportTeams.filter((t) => t.checkedIn).length;
-            return {
-              Order: sp.displayOrder,
-              Category: getSportCategoryLabel(sp.category),
-              Sport: sp.name,
-              Status: sp.active !== false ? 'Active' : 'Inactive (Historical)',
-              Capacity: sp.teamCapacity,
-              Registrations: regCount,
-              'Active Teams': sportTeams.length,
-              'Full Teams': fullCount,
-              'Checked-In Teams': checkedInCount,
-            };
-          });
-      }
-
-      case 'team_leaders':
-        return teams
-          .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
-          .map((t) => {
-            const leader = studentMap.get(t.leaderId);
-            return {
-              'Leader Name': leader?.name || t.leaderName || '—',
-              'Roll Number': leader?.rollNumber || '—',
-              Mobile: leader?.mobile || '—',
-              Email: leader?.email || '—',
-              Class: formatStudentAcademic(leader),
-              'Team Name': t.name,
-              'Team Code': t.code,
-              Category: getSportCategoryLabel(getSportById(t.sportId, sports)?.category),
-              Sport: getSportName(t.sportId, sports),
-              'Team Progress': `${t.memberCount}/${t.capacity}`,
-              'Team Status': t.status,
-            };
-          });
-
-      case 'team_member_details': {
-        const rows: Record<string, unknown>[] = [];
-        teams
-          .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
-          .forEach((t) => {
-            t.memberIds.forEach((uid) => {
-              const s = studentMap.get(uid);
-              if (!s) return;
-              rows.push({
+        case 'full_teams':
+          return teams
+            .filter((t) => t.status === 'full' && matchesSport(t.sportId))
+            .map((t) => {
+              const leader = studentMap.get(t.leaderId);
+              return {
                 'Team Name': t.name,
                 'Team Code': t.code,
-                Category: getSportCategoryLabel(getSportById(t.sportId, sports)?.category),
+                Category: getCategoryForSport(t.sportId),
                 Sport: getSportName(t.sportId, sports),
+                'Team Leader': leader?.name || t.leaderName || '—',
+                'Leader Mobile': leader?.mobile || '—',
+                'Leader Email': leader?.email || '—',
+                Members: `${t.memberCount}/${t.capacity}`,
+                'Checked In': t.checkedIn ? 'Yes' : 'No',
+                'QR Credential': t.qrCredentialId || '—',
+                'Created Date': formatDate(t.createdAt),
+              };
+            });
+
+        case 'incomplete_teams':
+          return teams
+            .filter((t) => t.status === 'incomplete' && matchesSport(t.sportId))
+            .map((t) => {
+              const leader = studentMap.get(t.leaderId);
+              return {
+                'Team Name': t.name,
+                'Team Code': t.code,
+                Category: getCategoryForSport(t.sportId),
+                Sport: getSportName(t.sportId, sports),
+                'Team Leader': leader?.name || t.leaderName || '—',
+                'Leader Mobile': leader?.mobile || '—',
+                'Current Members': t.memberCount,
+                Capacity: t.capacity,
+                'Slots Open': Math.max(0, t.capacity - t.memberCount),
+                'Created Date': formatDate(t.createdAt),
+              };
+            });
+
+        case 'team_leaders':
+          return teams
+            .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
+            .map((t) => {
+              const leader = studentMap.get(t.leaderId);
+              return {
+                'Leader Name': leader?.name || t.leaderName || '—',
+                'Roll Number': leader?.rollNumber || '—',
+                Mobile: leader?.mobile || '—',
+                Email: leader?.email || '—',
+                Academic: formatStudentAcademic(leader),
+                'Team Name': t.name,
+                'Team Code': t.code,
+                Sport: getSportName(t.sportId, sports),
+                Progress: `${t.memberCount}/${t.capacity}`,
                 'Team Status': t.status,
-                'Team Size': `${t.memberCount}/${t.capacity}`,
-                'Member Name': s.name,
-                Role: uid === t.leaderId ? 'Leader' : 'Member',
-                'Roll Number': s.rollNumber,
-                Class: formatStudentAcademic(s),
-                Mobile: s.mobile,
-                Email: s.email,
+              };
+            });
+
+        case 'team_member_details': {
+          const rows: Record<string, unknown>[] = [];
+          teams
+            .filter((t) => t.status !== 'disbanded' && matchesSport(t.sportId))
+            .forEach((t) => {
+              t.memberIds.forEach((uid) => {
+                const s = studentMap.get(uid);
+                if (!s) return;
+                rows.push({
+                  'Team Name': t.name,
+                  'Team Code': t.code,
+                  Sport: getSportName(t.sportId, sports),
+                  'Team Status': t.status,
+                  'Member Name': s.name,
+                  Role: uid === t.leaderId ? 'Leader' : 'Member',
+                  'Roll Number': s.rollNumber,
+                  Academic: formatStudentAcademic(s),
+                  Mobile: s.mobile,
+                  Email: s.email,
+                  'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
+                });
               });
             });
-          });
-        return rows;
+          return rows;
+        }
+
+        case 'all_participants':
+          return students
+            .filter((s) => matchesSport(s.selectedSport))
+            .map((s) => {
+              const t = s.teamId ? teamMap.get(s.teamId) : undefined;
+              return {
+                'Student Name': s.name,
+                'Roll Number': s.rollNumber,
+                Department: s.department || '—',
+                Class: s.className,
+                Section: s.section,
+                Mobile: s.mobile,
+                Email: s.email,
+                Category: getCategoryForSport(s.selectedSport),
+                Sport: getSportName(s.selectedSport, sports),
+                'Team Name': t?.name || 'Unassigned',
+                'Team Code': t?.code || '—',
+                'Team Role': s.teamRole || '—',
+                'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
+                'Goods Delivered': s.goodsDelivered ? 'Yes' : 'No',
+                'Registered Date': formatDate(s.registrationDate),
+              };
+            });
+
+        case 'student_goods_qr':
+          return students
+            .filter((s) => matchesSport(s.selectedSport))
+            .map((s) => ({
+              'Student Name': s.name,
+              'Roll Number': s.rollNumber,
+              Academic: formatStudentAcademic(s),
+              Mobile: s.mobile,
+              Sport: getSportName(s.selectedSport, sports),
+              'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
+              'Purchase Ref': s.goodsPurchaseRef || '—',
+              'Student QR ID': s.studentQrCredentialId || 'Not Issued',
+              'Delivery Status': !s.studentQrCredentialId
+                ? 'QR Pending'
+                : s.goodsDelivered
+                ? 'Delivered'
+                : 'Ready for Pickup',
+              'Locked At': s.goodsLockedAt ? formatDateTime(s.goodsLockedAt) : '—',
+            }));
+
+        case 'unassigned_students':
+          return students
+            .filter((s) => !s.teamId && matchesSport(s.selectedSport))
+            .map((s) => ({
+              'Student Name': s.name,
+              'Roll Number': s.rollNumber,
+              Department: s.department || '—',
+              Class: s.className,
+              Section: s.section,
+              Mobile: s.mobile,
+              Email: s.email,
+              Sport: getSportName(s.selectedSport, sports),
+              'Goods Purchased': formatGoodsSummary(s.purchasedGoods),
+              'Registered Date': formatDate(s.registrationDate),
+            }));
+
+        case 'sport_participants':
+          return students
+            .filter((s) => matchesSport(s.selectedSport))
+            .map((s) => {
+              const t = s.teamId ? teamMap.get(s.teamId) : undefined;
+              return {
+                Category: getCategoryForSport(s.selectedSport),
+                Sport: getSportName(s.selectedSport, sports),
+                'Student Name': s.name,
+                'Roll Number': s.rollNumber,
+                Academic: formatStudentAcademic(s),
+                Mobile: s.mobile,
+                Email: s.email,
+                'Team Name': t?.name || 'Unassigned',
+                'Team Role': s.teamRole || '—',
+                'Extra Info': s.extraFields
+                  ? Object.entries(s.extraFields)
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join('; ')
+                  : '—',
+              };
+            });
       }
-    }
-  }, [selectedReport, categoryFilter, sportFilter, students, teams, sports, studentMap, teamMap]);
+    },
+    [categoryFilter, sportFilter, sports, students, teams, studentMap, teamMap]
+  );
 
-  const reportData = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return baseReportData;
-    return baseReportData.filter((row) =>
-      Object.values(row).some((val) => String(val ?? '').toLowerCase().includes(q))
-    );
-  }, [baseReportData, searchQuery]);
+  const filterRowsBySearch = useCallback(
+    (rows: Record<string, unknown>[]) => {
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return rows;
+      return rows.filter((row) =>
+        Object.values(row).some((val) => String(val ?? '').toLowerCase().includes(q))
+      );
+    },
+    [searchQuery]
+  );
 
-  const reportCards: Array<{ key: ReportKey; label: string; desc: string; icon: typeof Users }> = [
-    { key: 'all_participants', label: 'Complete Participant List', desc: 'All registered students', icon: Users },
-    { key: 'full_teams', label: 'Full-Team List', desc: 'Completed QR-ready squads only', icon: CheckCircle },
-    { key: 'incomplete_teams', label: 'Incomplete-Team List', desc: 'Teams still needing members', icon: Clock },
-    { key: 'unassigned_students', label: 'Unassigned Students', desc: 'Students not yet in a team', icon: UserX },
-    { key: 'sport_participants', label: 'Sport-Wise Participants', desc: 'Filter or export by sport', icon: Dumbbell },
-    { key: 'sport_summary', label: 'Sport Summary', desc: 'Counts by sport & category', icon: Trophy },
-    { key: 'team_leaders', label: 'Team Leader List', desc: 'Squad captains & contact info', icon: Crown },
-    { key: 'team_member_details', label: 'Complete Team Member Details', desc: 'Full roster-to-member mapping', icon: ClipboardList },
-  ];
+  const projectAttributes = (
+    rows: Record<string, unknown>[],
+    reportKey: ReportKey
+  ): Record<string, unknown>[] => {
+    if (rows.length === 0) return rows;
+    const allKeys = Object.keys(rows[0]);
+    const custom = customColumnsByReport[reportKey];
+    const activeKeys =
+      custom && custom.length > 0 ? allKeys.filter((k) => custom.includes(k)) : allKeys;
+    const finalKeys = activeKeys.length > 0 ? activeKeys : allKeys;
+    return rows.map((row) => {
+      const projected: Record<string, unknown> = {};
+      for (const k of finalKeys) {
+        projected[k] = row[k];
+      }
+      return projected;
+    });
+  };
 
-  const activeReportMeta = reportCards.find((r) => r.key === selectedReport) || reportCards[0];
+  const activeReportMeta =
+    REPORT_DEFINITIONS.find((r) => r.key === selectedReport) || REPORT_DEFINITIONS[0];
+
+  const rawRows = useMemo(
+    () => filterRowsBySearch(buildRowsForReport(selectedReport)),
+    [filterRowsBySearch, buildRowsForReport, selectedReport]
+  );
+
+  const availableAttributes = useMemo(
+    () => (rawRows.length > 0 ? Object.keys(rawRows[0]) : []),
+    [rawRows]
+  );
+
+  const selectedAttributes = useMemo(() => {
+    const saved = customColumnsByReport[selectedReport];
+    if (!saved || saved.length === 0) return availableAttributes;
+    const valid = availableAttributes.filter((k) => saved.includes(k));
+    return valid.length > 0 ? valid : availableAttributes;
+  }, [availableAttributes, customColumnsByReport, selectedReport]);
+
+  const reportData = useMemo(
+    () => projectAttributes(rawRows, selectedReport),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rawRows, selectedReport, customColumnsByReport]
+  );
+
   const totalPages = Math.max(1, Math.ceil(reportData.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const paginatedRows = reportData.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-  const columns = reportData.length > 0 ? Object.keys(reportData[0]) : [];
 
-  const handleExportCSV = () => {
-    if (!reportData.length) {
-      toast.error('No records available in this report');
-      return;
-    }
-    setExportingType('csv');
-    try {
-      exportReportCSV(reportData, `uba-retro26-${selectedReport}`);
-      toast.success('CSV report downloaded');
-    } finally {
-      setExportingType(null);
+  const toggleAttribute = (attr: string) => {
+    const current = selectedAttributes;
+    if (current.includes(attr)) {
+      if (current.length <= 1) {
+        toast.error('At least one attribute must remain selected');
+        return;
+      }
+      setCustomColumnsByReport((prev) => ({
+        ...prev,
+        [selectedReport]: current.filter((a) => a !== attr),
+      }));
+    } else {
+      const ordered = availableAttributes.filter((a) => a === attr || current.includes(a));
+      setCustomColumnsByReport((prev) => ({
+        ...prev,
+        [selectedReport]: ordered,
+      }));
     }
   };
 
-  const handleExportXLSX = async () => {
-    if (!reportData.length) {
-      toast.error('No records available in this report');
-      return;
-    }
-    setExportingType('xlsx');
-    try {
-      await exportReportXLSX(
-        [{ name: activeReportMeta.label, data: reportData }],
-        `uba-retro26-${selectedReport}`
-      );
-      toast.success('Excel (.xlsx) report downloaded');
-    } catch {
-      toast.error('Unable to generate Excel file');
-    } finally {
-      setExportingType(null);
-    }
+  const selectAllAttributes = () => {
+    setCustomColumnsByReport((prev) => {
+      const copy = { ...prev };
+      delete copy[selectedReport];
+      return copy;
+    });
   };
 
-  const handleExportPDF = async () => {
-    if (!reportData.length) {
-      toast.error('No records available in this report');
+  const selectCompactAttributes = () => {
+    if (availableAttributes.length <= 5) return;
+    setCustomColumnsByReport((prev) => ({
+      ...prev,
+      [selectedReport]: availableAttributes.slice(0, 5),
+    }));
+  };
+
+  const runDownload = async (
+    format: 'csv' | 'xlsx' | 'pdf',
+    reportKey: ReportKey,
+    scopeLabel?: string
+  ) => {
+    const def = REPORT_DEFINITIONS.find((d) => d.key === reportKey) || activeReportMeta;
+    const rowsForKey = projectAttributes(
+      filterRowsBySearch(buildRowsForReport(reportKey)),
+      reportKey
+    );
+    if (!rowsForKey.length) {
+      toast.error(`No records in "${def.label}" matching current filters`);
       return;
     }
-    setExportingType('pdf');
-    setPdfProgress(5);
-    try {
-      const categoryName =
-        categoryFilter === 'all'
-          ? 'All Categories'
-          : categoryFilter === 'indoor'
-          ? 'Indoor Sports'
-          : 'Outdoor Sports';
-      const sportName =
-        sportFilter === 'all' ? 'All Sports' : getSportName(sportFilter, sports);
-      const filterParts = [`Category: ${categoryName}`, `Sport: ${sportName}`];
-      if (searchQuery.trim()) filterParts.push(`Search: "${searchQuery.trim()}"`);
 
-      await exportReportPDF(
-        reportData,
-        {
-          title: activeReportMeta.label,
-          subtitle: activeReportMeta.desc,
-          institution: `RETRO 26 · ${eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}`,
-          generatedAt,
-          filterSummary: filterParts.join('  |  '),
-        },
-        `uba-retro26-${selectedReport}`,
-        setPdfProgress
-      );
-      toast.success('A4 PDF report downloaded');
+    const opKey = `${reportKey}:${format}`;
+    setExportingKey(opKey);
+    if (format === 'pdf') setPdfProgress(5);
+
+    try {
+      const fileStem = `uba-retro26-${reportKey}`;
+      if (format === 'csv') {
+        exportReportCSV(rowsForKey, fileStem);
+        toast.success(`${def.label} CSV downloaded`);
+      } else if (format === 'xlsx') {
+        await exportReportXLSX([{ name: def.label, data: rowsForKey }], fileStem);
+        toast.success(`${def.label} Excel (.xlsx) downloaded`);
+      } else {
+        const categoryName =
+          categoryFilter === 'all'
+            ? 'All Categories'
+            : categoryFilter === 'indoor'
+            ? 'Indoor Sports'
+            : 'Outdoor Sports';
+        const sportName =
+          sportFilter === 'all' ? 'All Sports' : getSportName(sportFilter, sports);
+        const filterParts = [`Category: ${categoryName}`, `Sport: ${sportName}`];
+        if (searchQuery.trim()) filterParts.push(`Search: "${searchQuery.trim()}"`);
+
+        await exportReportPDF(
+          rowsForKey,
+          {
+            title: scopeLabel || def.label,
+            subtitle: def.desc,
+            institution: `RETRO 26 · ${eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}`,
+            generatedAt,
+            filterSummary: filterParts.join('  |  '),
+          },
+          fileStem,
+          setPdfProgress
+        );
+        toast.success(`${def.label} A4 PDF downloaded`);
+      }
     } catch {
-      toast.error('Unable to generate PDF document');
+      toast.error(`Unable to export ${format.toUpperCase()} report`);
     } finally {
-      setExportingType(null);
+      setExportingKey(null);
       setPdfProgress(0);
+    }
+  };
+
+  const levelReports = REPORT_DEFINITIONS.filter((r) => r.level === activeLevel);
+  const currentLevelMeta = LEVEL_META.find((l) => l.key === activeLevel) || LEVEL_META[0];
+
+  const handleSelectLevel = (lvl: ReportLevelKey) => {
+    setActiveLevel(lvl);
+    const first = REPORT_DEFINITIONS.find((r) => r.level === lvl);
+    if (first) {
+      setSelectedReport(first.key);
+      setPage(1);
     }
   };
 
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-              Reports &amp; Exports
-            </h1>
-            <p className="text-charcoal-muted text-sm">
-              Filter, preview, and export formatted A4 PDF, Excel (.xlsx), and CSV reports
-            </p>
+      <div className="space-y-5">
+        {/* Top-Left Institutional RIT Brand Header + Global Refresh */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cream-surface border border-stone rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="bg-forest px-3 py-2 rounded-xl border border-gold/40 flex-shrink-0 shadow-sm">
+              <img
+                src="/logos/rit-logo.png"
+                alt="Rajalakshmi Institute of Technology"
+                className="h-8 w-auto object-contain"
+              />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
+                Reports &amp; Exports
+              </h1>
+              <p className="text-charcoal-muted text-xs sm:text-sm mt-1 truncate">
+                Structured multi-level reporting with custom attribute selection &amp; branded A4 PDF output
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={loadData}
-              disabled={loading || exportingType !== null}
-              className="btn-secondary text-xs sm:text-sm py-2.5 px-3"
-              aria-label="Refresh report data"
-            >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              disabled={loading || exportingType !== null || reportData.length === 0}
-              className="btn-secondary text-xs sm:text-sm py-2.5 px-3.5"
-            >
-              <Download className="w-4 h-4" /> CSV
-            </button>
-            <button
-              type="button"
-              onClick={handleExportXLSX}
-              disabled={loading || exportingType !== null || reportData.length === 0}
-              className="btn-secondary text-xs sm:text-sm py-2.5 px-4 border-gold text-gold-ink hover:bg-gold/15"
-            >
-              {exportingType === 'xlsx' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileSpreadsheet className="w-4 h-4" />
-              )}
-              Excel (.xlsx)
-            </button>
-            <button
-              type="button"
-              onClick={handleExportPDF}
-              disabled={loading || exportingType !== null || reportData.length === 0}
-              className="btn-primary text-xs sm:text-sm py-2.5 px-4"
-            >
-              {exportingType === 'pdf' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <FileText className="w-4 h-4" />
-              )}
-              {exportingType === 'pdf' ? `PDF (${pdfProgress}%)` : 'Export A4 PDF'}
-            </button>
-          </div>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={loading || exportingKey !== null}
+            className="btn-secondary text-xs sm:text-sm py-2.5 px-4 self-start lg:self-auto"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh Data
+          </button>
         </div>
 
-        {/* Summary Metrics Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="stat-card py-3.5 px-4">
-            <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">Records in Report</div>
-            <div className="font-display text-2xl font-bold text-forest tabular-nums">
-              {loading ? '—' : reportData.length}
-            </div>
-          </div>
-          <div className="stat-card py-3.5 px-4">
-            <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">Total Registered</div>
-            <div className="font-display text-2xl font-bold text-charcoal tabular-nums">
-              {loading ? '—' : students.length}
-            </div>
-          </div>
-          <div className="stat-card py-3.5 px-4">
-            <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">Full QR-Ready Teams</div>
-            <div className="font-display text-2xl font-bold text-success tabular-nums">
-              {loading ? '—' : teams.filter((t) => t.status === 'full').length}
-            </div>
-          </div>
-          <div className="stat-card py-3.5 px-4">
-            <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">Dataset Synced</div>
-            <div className="text-sm font-semibold text-charcoal mt-1 truncate">
-              {formatDateTime(generatedAt)}
-            </div>
-          </div>
-        </div>
+        {/* 3 Structured Report Levels — Each Level Has Direct Download Bar */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+          {LEVEL_META.map((lvl) => {
+            const isCurrent = activeLevel === lvl.key;
+            const defaultReportForLevel =
+              isCurrent
+                ? selectedReport
+                : REPORT_DEFINITIONS.find((r) => r.level === lvl.key)?.key || 'sport_summary';
+            const lvlRowCount = filterRowsBySearch(buildRowsForReport(defaultReportForLevel)).length;
 
-        {/* Report Category Selector */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {reportCards.map((rc) => {
-            const active = selectedReport === rc.key;
             return (
-              <Tilt3DCard key={rc.key} maxTilt={3.5} className="rounded-2xl">
+              <div
+                key={lvl.key}
+                className={`rounded-2xl border p-4 transition-all flex flex-col justify-between gap-3 ${
+                  isCurrent
+                    ? 'bg-forest text-cream border-forest shadow-lg shadow-forest/15 ring-2 ring-gold/60'
+                    : 'bg-cream-surface border-stone hover:border-forest/50'
+                }`}
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedReport(rc.key);
-                    setPage(1);
-                  }}
-                  className={`w-full h-full text-left p-4 rounded-2xl border transition-colors ${
-                    active
-                      ? 'bg-forest text-cream border-forest shadow-md shadow-forest/15 ring-2 ring-gold/55'
-                      : 'bg-cream-surface border-stone hover:border-forest/50'
-                  }`}
+                  onClick={() => handleSelectLevel(lvl.key)}
+                  className="text-left w-full"
                 >
-                  <div className="flex items-center gap-2.5 mb-1.5">
-                    <rc.icon className={`w-4 h-4 flex-shrink-0 ${active ? 'text-gold' : 'text-forest'}`} />
-                    <span className={`font-semibold text-sm ${active ? 'text-cream' : 'text-forest'}`}>{rc.label}</span>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                        isCurrent ? 'bg-gold text-forest-deep' : 'bg-forest/10 text-forest'
+                      }`}
+                    >
+                      <Layers className="w-3 h-3" /> {lvl.badge}
+                    </span>
+                    <span
+                      className={`text-xs font-mono font-bold ${
+                        isCurrent ? 'text-gold' : 'text-charcoal-muted'
+                      }`}
+                    >
+                      {loading ? '—' : `${lvlRowCount} rows`}
+                    </span>
                   </div>
-                  <div className={`text-xs ${active ? 'text-cream/80' : 'text-charcoal-muted'}`}>{rc.desc}</div>
+                  <div className={`font-display text-lg uppercase font-bold ${isCurrent ? 'text-cream' : 'text-forest'}`}>
+                    {lvl.title}
+                  </div>
+                  <div className={`text-xs mt-0.5 ${isCurrent ? 'text-cream/80' : 'text-charcoal-muted'}`}>
+                    {lvl.subtitle}
+                  </div>
                 </button>
-              </Tilt3DCard>
+
+                {/* Per-Level Direct Download Controls */}
+                <div className={`pt-3 border-t flex items-center gap-1.5 ${isCurrent ? 'border-white/15' : 'border-stone'}`}>
+                  {(['csv', 'xlsx', 'pdf'] as const).map((fmt) => {
+                    const busy = exportingKey === `${defaultReportForLevel}:${fmt}`;
+                    return (
+                      <button
+                        key={fmt}
+                        type="button"
+                        disabled={loading || exportingKey !== null || lvlRowCount === 0}
+                        onClick={() => runDownload(fmt, defaultReportForLevel)}
+                        className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-45 ${
+                          fmt === 'pdf'
+                            ? isCurrent
+                              ? 'bg-gold text-forest-deep hover:bg-[#d6ab56]'
+                              : 'bg-forest text-cream hover:bg-forest-hover'
+                            : isCurrent
+                            ? 'bg-white/10 text-cream hover:bg-white/20 border border-white/15'
+                            : 'bg-cream border border-stone-dark text-forest hover:bg-stone/35'
+                        }`}
+                      >
+                        {busy ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : fmt === 'pdf' ? (
+                          <FileText className="w-3 h-3" />
+                        ) : fmt === 'xlsx' ? (
+                          <FileSpreadsheet className="w-3 h-3" />
+                        ) : (
+                          <Download className="w-3 h-3" />
+                        )}
+                        {fmt === 'pdf' && busy ? `${pdfProgress}%` : fmt}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
 
-        {/* Search, Category & Sport Filters */}
+        {/* Sub-Reports Inside Active Level */}
+        <div className="flex flex-wrap gap-2">
+          {levelReports.map((rep) => {
+            const active = selectedReport === rep.key;
+            return (
+              <button
+                key={rep.key}
+                type="button"
+                onClick={() => {
+                  setSelectedReport(rep.key);
+                  setPage(1);
+                }}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors ${
+                  active
+                    ? 'bg-forest text-cream border-forest shadow-sm'
+                    : 'bg-cream-surface text-charcoal border-stone hover:border-forest/50'
+                }`}
+              >
+                <rep.icon className={`w-3.5 h-3.5 ${active ? 'text-gold' : 'text-forest'}`} />
+                {rep.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search & Filters */}
         <div className="card p-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
@@ -554,9 +780,8 @@ export default function AdminReports() {
                 setSearchQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search records by name, roll number, team, code, email..."
-              aria-label="Search report records"
-              className="input-field pl-10 py-2.5 text-sm"
+              placeholder="Search records by name, roll number, team, goods, code, email..."
+              className="input-field pl-10 py-2 text-sm"
             />
           </div>
           <select
@@ -567,7 +792,7 @@ export default function AdminReports() {
               setPage(1);
             }}
             aria-label="Filter report by sport category"
-            className="input-field sm:w-48 py-2.5 text-sm"
+            className="input-field sm:w-44 py-2 text-sm"
           >
             <option value="all">All Categories</option>
             <option value="outdoor">Outdoor Sports</option>
@@ -580,92 +805,150 @@ export default function AdminReports() {
               setPage(1);
             }}
             aria-label="Filter report by sport"
-            className="input-field sm:w-60 py-2.5 text-sm"
+            className="input-field sm:w-56 py-2 text-sm"
           >
             <option value="all">All Sports</option>
-            {(categoryFilter === 'all' || categoryFilter === 'outdoor') && (
-              <optgroup label="Outdoor Sports">
-                {sports
-                  .filter((sp) => sp.active !== false && sp.category !== 'indoor')
-                  .map((sp) => (
-                    <option key={sp.id} value={sp.id}>
-                      {sp.name}
-                    </option>
-                  ))}
-              </optgroup>
-            )}
-            {(categoryFilter === 'all' || categoryFilter === 'indoor') && (
-              <optgroup label="Indoor Sports">
-                {sports
-                  .filter((sp) => sp.active !== false && sp.category === 'indoor')
-                  .map((sp) => (
-                    <option key={sp.id} value={sp.id}>
-                      {sp.name}
-                    </option>
-                  ))}
-              </optgroup>
-            )}
-            {sports.some((sp) => sp.active === false) && (
-              <optgroup label="Inactive / Historical Sports">
-                {sports
-                  .filter((sp) => sp.active === false)
-                  .map((sp) => (
-                    <option key={sp.id} value={sp.id}>
-                      {sp.name} (Inactive)
-                    </option>
-                  ))}
-              </optgroup>
-            )}
+            {sports
+              .filter((sp) =>
+                categoryFilter === 'all'
+                  ? true
+                  : categoryFilter === 'indoor'
+                  ? sp.category === 'indoor'
+                  : sp.category !== 'indoor'
+              )
+              .map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {sp.name}
+                </option>
+              ))}
           </select>
         </div>
 
-        {/* Preview Table */}
+        {/* Custom Attribute / Column Picker */}
+        {availableAttributes.length > 0 && (
+          <div className="card p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-forest flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-gold-ink" />
+                Choose Attributes to Include ({selectedAttributes.length} / {availableAttributes.length})
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={selectAllAttributes}
+                  className="text-forest hover:underline font-semibold"
+                >
+                  Select All
+                </button>
+                <span className="text-stone-dark">·</span>
+                <button
+                  type="button"
+                  onClick={selectCompactAttributes}
+                  className="text-gold-ink hover:underline font-semibold"
+                >
+                  Compact 5-Col Print Fit
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {availableAttributes.map((attr) => {
+                const picked = selectedAttributes.includes(attr);
+                return (
+                  <button
+                    key={attr}
+                    type="button"
+                    onClick={() => toggleAttribute(attr)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                      picked
+                        ? 'bg-forest/10 border-forest/45 text-forest font-semibold'
+                        : 'bg-cream border-stone text-charcoal-muted hover:border-stone-dark'
+                    }`}
+                  >
+                    {picked ? '✓ ' : '+ '}
+                    {attr}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Active View Preview & Direct Custom-Attribute Downloads */}
         <div className="card overflow-hidden p-0">
-          <div className="p-4 border-b border-stone flex flex-wrap items-center justify-between gap-2">
+          <div className="p-4 border-b border-stone flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-semibold text-forest">
+              <div className="text-sm font-semibold text-forest flex items-center gap-2">
+                <span className="badge badge-gold text-[10px]">{currentLevelMeta.badge}</span>
                 {activeReportMeta.label} ({reportData.length} rows)
               </div>
-              <div className="text-xs text-charcoal-muted">
-                Page {safePage} of {totalPages} · Generated {formatDateTime(generatedAt)}
+              <div className="text-xs text-charcoal-muted mt-0.5">
+                {selectedAttributes.length} attributes selected · Page {safePage} of {totalPages}
               </div>
             </div>
 
-            {totalPages > 1 && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={safePage <= 1}
-                  aria-label="Previous report page"
-                  className="p-2 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-xs text-charcoal font-mono tabular-nums px-1">
-                  {safePage}/{totalPages}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={safePage >= totalPages}
-                  aria-label="Next report page"
-                  className="p-2 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => runDownload('csv', selectedReport)}
+                disabled={loading || exportingKey !== null || reportData.length === 0}
+                className="btn-secondary text-xs py-2 px-3"
+              >
+                <Download className="w-3.5 h-3.5" /> CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => runDownload('xlsx', selectedReport)}
+                disabled={loading || exportingKey !== null || reportData.length === 0}
+                className="btn-secondary text-xs py-2 px-3 border-gold text-gold-ink hover:bg-gold/15"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
+              </button>
+              <button
+                type="button"
+                onClick={() => runDownload('pdf', selectedReport)}
+                disabled={loading || exportingKey !== null || reportData.length === 0}
+                className="btn-primary text-xs py-2 px-3.5"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                {exportingKey === `${selectedReport}:pdf` ? `A4 PDF (${pdfProgress}%)` : 'Print A4 PDF'}
+              </button>
+
+              {totalPages > 1 && (
+                <div className="flex items-center gap-1 ml-1">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    aria-label="Previous report page"
+                    className="p-1.5 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="text-xs text-charcoal font-mono tabular-nums px-1">
+                    {safePage}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                    aria-label="Next report page"
+                    className="p-1.5 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             {loading ? (
-              <TableSkeleton rows={6} cols={6} />
+              <TableSkeleton rows={6} cols={5} />
             ) : loadError ? (
               <div className="text-center py-14 px-4">
                 <AlertCircle className="w-10 h-10 text-terracotta mx-auto mb-3" />
                 <p className="text-sm text-charcoal font-medium mb-2">{loadError}</p>
-                <button type="button" onClick={loadData} className="btn-secondary text-xs py-2 px-4">
+                <button type="button" onClick={handleRefresh} className="btn-secondary text-xs py-2 px-4">
                   <RefreshCw className="w-3.5 h-3.5" /> Retry
                 </button>
               </div>
@@ -677,7 +960,7 @@ export default function AdminReports() {
               <table className="w-full">
                 <thead className="border-b border-stone">
                   <tr>
-                    {columns.map((col) => (
+                    {selectedAttributes.map((col) => (
                       <th key={col} className="table-header">
                         {col}
                       </th>
@@ -687,7 +970,7 @@ export default function AdminReports() {
                 <tbody>
                   {paginatedRows.map((row, idx) => (
                     <tr key={(safePage - 1) * PAGE_SIZE + idx} className="table-row">
-                      {columns.map((col) => (
+                      {selectedAttributes.map((col) => (
                         <td key={col} className="table-cell text-xs whitespace-nowrap tabular-nums">
                           {String(row[col] ?? '—')}
                         </td>

@@ -39,7 +39,9 @@ import {
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
+  sanitizeExternalUrl,
 } from '../../utils/helpers';
+import { formatGoodsSummary } from '../../data/officialGoods';
 import toast from 'react-hot-toast';
 
 function DashboardCountdown({ target }: { target: string }) {
@@ -82,7 +84,7 @@ export default function StudentDashboard() {
 
   const sportData = getSportById(studentProfile?.selectedSport, sports);
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
-  const whatsappLink = eventSettings?.whatsappLink?.trim();
+  const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
   const countdownTarget = eventSettings?.countdownTarget || '2026-12-06T08:00:00+05:30';
 
   const teamIdParam = studentProfile?.teamId;
@@ -153,10 +155,17 @@ export default function StudentDashboard() {
     },
     {
       icon: QrCode,
-      label: 'Team QR Pass',
-      value: team?.status === 'full' ? 'UNLOCKED' : 'LOCKED',
-      color: team?.status === 'full' ? 'text-success' : 'text-charcoal-muted',
-      bg: team?.status === 'full' ? 'bg-success/10 border-success/30' : 'bg-stone/45 border-stone-dark',
+      label: 'Goods & QR Pass',
+      value: studentProfile?.studentQrCredentialId
+        ? 'LOCKED ✓'
+        : team?.status === 'full'
+        ? 'TEAM READY'
+        : 'ISSUE QR',
+      color: studentProfile?.studentQrCredentialId || team?.status === 'full' ? 'text-success' : 'text-gold-ink',
+      bg:
+        studentProfile?.studentQrCredentialId || team?.status === 'full'
+          ? 'bg-success/10 border-success/30'
+          : 'bg-gold/15 border-gold/40',
     },
   ];
 
@@ -260,6 +269,12 @@ export default function StudentDashboard() {
                   label: 'Registered On',
                   value: studentProfile?.registrationDate ? formatDate(studentProfile.registrationDate) : '—',
                 },
+                {
+                  label: 'Goods & QR',
+                  value: studentProfile?.studentQrCredentialId
+                    ? formatGoodsSummary(studentProfile.purchasedGoods)
+                    : 'Not locked yet',
+                },
                 ...extraEntries.map(([k, v]) => ({ label: k.replace(/([A-Z])/g, ' $1').trim(), value: v })),
               ].map((item) => (
                 <div
@@ -287,6 +302,15 @@ export default function StudentDashboard() {
                 To change your registered sport, leave your current team with team leader permission first.
               </p>
             )}
+            <Link
+              to="/team-qr"
+              className="mt-4 btn-secondary w-full py-2.5 text-xs border-gold/55 text-forest hover:bg-gold/15"
+            >
+              <QrCode className="w-4 h-4 text-gold-ink" />
+              {studentProfile?.studentQrCredentialId
+                ? 'View My Immutable Student & Goods QR'
+                : 'Select Purchased Goods & Generate My QR'}
+            </Link>
             </motion.div>
           </Tilt3DCard>
 
