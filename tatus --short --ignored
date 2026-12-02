@@ -1,0 +1,78 @@
+ .firebaserc                                 |    5 [32m+[m
+ .gitignore                                  |   43 [32m+[m
+ .oxlintrc.json                              |    8 [32m+[m
+ README.md                                   |    2 [32m+[m
+ firebase.json                               |  116 [32m+[m
+ firestore.indexes.json                      |   30 [32m+[m
+ firestore.rules                             | 1187 [32m++++++[m
+ functions/package-lock.json                 | 3001 [32m++++++++++++++[m
+ functions/package.json                      |   22 [32m+[m
+ functions/src/index.ts                      |  227 [32m++[m
+ functions/tsconfig.json                     |   15 [32m+[m
+ index.html                                  |   29 [32m+[m
+ package-lock.json                           | 5757 [32m+++++++++++++++++++++++++++[m
+ package.json                                |   51 [32m+[m
+ postcss.config.js                           |    6 [32m+[m
+ public/favicon.svg                          |    7 [32m+[m
+ public/icons.svg                            |   24 [32m+[m
+ public/intro.mp4                            |  Bin [31m0[m -> [32m756121[m bytes
+ public/logos/rit-logo.png                   |  Bin [31m0[m -> [32m166258[m bytes
+ public/logos/uba-logo.png                   |  Bin [31m0[m -> [32m110134[m bytes
+ public/sports/basketball.jpg                |  Bin [31m0[m -> [32m55768[m bytes
+ public/sports/boxing.jpg                    |  Bin [31m0[m -> [32m46514[m bytes
+ public/sports/carrom.jpg                    |  Bin [31m0[m -> [32m54412[m bytes
+ public/sports/handball.jpg                  |  Bin [31m0[m -> [32m56393[m bytes
+ public/sports/hockey.jpg                    |  Bin [31m0[m -> [32m65848[m bytes
+ public/sports/skating.jpg                   |  Bin [31m0[m -> [32m69787[m bytes
+ public/sports/swimming.jpg                  |  Bin [31m0[m -> [32m87593[m bytes
+ public/sports/throwball.jpg                 |  Bin [31m0[m -> [32m55020[m bytes
+ public/sports/yoga.jpg                      |  Bin [31m0[m -> [32m30236[m bytes
+ src/App.css                                 |  184 [32m+[m
+ src/App.tsx                                 |  334 [32m++[m
+ src/assets/hero.png                         |  Bin [31m0[m -> [32m13057[m bytes
+ src/assets/react.svg                        |    1 [32m+[m
+ src/assets/vite.svg                         |    1 [32m+[m
+ src/components/layout/AdminLayout.tsx       |  256 [32m++[m
+ src/components/layout/Navbar.tsx            |  174 [32m+[m
+ src/components/layout/StudentMobileNav.tsx  |   48 [32m+[m
+ src/components/student/ChangeSportModal.tsx |  250 [32m++[m
+ src/components/three/ArenaBackdrop3D.tsx    |  387 [32m++[m
+ src/components/three/PortalStage3D.tsx      |   31 [32m+[m
+ src/components/ui/AuthConfigAlert.tsx       |   15 [32m+[m
+ src/components/ui/BrandLogos.tsx            |  117 [32m+[m
+ src/components/ui/ErrorBoundary.tsx         |   49 [32m+[m
+ src/components/ui/GoogleIcon.tsx            |   22 [32m+[m
+ src/components/ui/IntroOverlay.tsx          |  154 [32m+[m
+ src/components/ui/LoadingScreen.tsx         |   38 [32m+[m
+ src/components/ui/Tilt3DCard.tsx            |  121 [32m+[m
+ src/index.css                               |  211 [32m+[m
+ src/lib/firebase.ts                         |   58 [32m+[m
+ src/lib/firestore.ts                        | 1816 [32m+++++++++[m
+ src/lib/googleAuth.ts                       |  326 [32m++[m
+ src/main.tsx                                |   13 [32m+[m
+ src/pages/AccessDenied.tsx                  |   45 [32m+[m
+ src/pages/LandingPage.tsx                   |  932 [32m+++++[m
+ src/pages/LoginPage.tsx                     |  366 [32m++[m
+ src/pages/NotFound.tsx                      |   43 [32m+[m
+ src/pages/RegisterPage.tsx                  | 1013 [32m+++++[m
+ src/pages/admin/AdminDashboard.tsx          |  384 [32m++[m
+ src/pages/admin/AdminLogin.tsx              |  302 [32m++[m
+ src/pages/admin/AdminQRScanner.tsx          |  719 [32m++++[m
+ src/pages/admin/AdminReports.tsx            |  365 [32m++[m
+ src/pages/admin/AdminSettings.tsx           |  489 [32m+++[m
+ src/pages/admin/AdminSports.tsx             |  630 [32m+++[m
+ src/pages/admin/AdminStudents.tsx           |  544 [32m+++[m
+ src/pages/admin/AdminTeams.tsx              |  642 [32m+++[m
+ src/pages/student/CreateTeam.tsx            |  298 [32m++[m
+ src/pages/student/Dashboard.tsx             |  514 [32m+++[m
+ src/pages/student/JoinTeam.tsx              |  626 [32m+++[m
+ src/pages/student/MyTeam.tsx                |  654 [32m+++[m
+ src/pages/student/TeamQR.tsx                |  248 [32m++[m
+ src/store/appStore.ts                       |  228 [32m++[m
+ src/utils/helpers.ts                        |  191 [32m+[m
+ tailwind.config.js                          |   49 [32m+[m
+ tsconfig.app.json                           |   26 [32m+[m
+ tsconfig.json                               |    7 [32m+[m
+ tsconfig.node.json                          |   23 [32m+[m
+ vite.config.ts                              |   23 [32m+[m
+ 77 files changed, 24497 insertions(+)

@@ -1205,16 +1205,22 @@ export async function respondToTeamRequest(
   }
 }
 
+function mapTeamDoc(id: string, data: Record<string, unknown>): TeamData {
+  return {
+    ...data,
+    id,
+    checkedIn: data.checkedIn === true,
+    checkedInAt: (data.checkedInAt as Timestamp)?.toDate?.() || null,
+    checkedInBy: typeof data.checkedInBy === 'string' ? data.checkedInBy : null,
+    createdAt: (data.createdAt as Timestamp)?.toDate?.() || new Date(),
+    updatedAt: (data.updatedAt as Timestamp)?.toDate?.() || new Date(),
+  } as TeamData;
+}
+
 export async function getTeam(teamId: string): Promise<TeamData | null> {
   const snap = await getDoc(doc(db, 'teams', teamId));
   if (!snap.exists()) return null;
-  const data = snap.data();
-  return {
-    ...data,
-    id: snap.id,
-    createdAt: (data.createdAt as Timestamp)?.toDate() || new Date(),
-    updatedAt: (data.updatedAt as Timestamp)?.toDate() || new Date(),
-  } as TeamData;
+  return mapTeamDoc(snap.id, snap.data());
 }
 
 export function subscribeTeam(teamId: string, cb: (team: TeamData | null) => void): Unsubscribe {
@@ -1223,14 +1229,99 @@ export function subscribeTeam(teamId: string, cb: (team: TeamData | null) => voi
       cb(null);
       return;
     }
-    const data = snap.data();
-    cb({
-      ...data,
-      id: snap.id,
-      createdAt: (data.createdAt as Timestamp)?.toDate() || new Date(),
-      updatedAt: (data.updatedAt as Timestamp)?.toDate() || new Date(),
-    } as TeamData);
+    cb(mapTeamDoc(snap.id, snap.data()));
   });
+}
+
+export function subscribeAllTeams(
+  cb: (teams: TeamData[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'teams'), orderBy('createdAt', 'desc'), limit(2500));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((d) => mapTeamDoc(d.id, d.data()));
+      teamsAllCache = { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
+      cb(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function setTeamCheckInStatus(
+  teamId: string,
+  checkedIn: boolean,
+  actorId: string
+): Promise<{ checkedIn: boolean; checkedInAt: Date | null }> {
+  const res = await runTxWithRetry(async (tx) => {
+    const teamRef = doc(db, 'teams', teamId);
+    const snap = await tx.get(teamRef);
+    if (!snap.exists()) throw new Error('Team not found.');
+    const data = snap.data();
+    if (data.status === 'disbanded') {
+      throw new Error('Cannot change check-in status for a disbanded team.');
+    }
+
+    if (checkedIn) {
+      if (data.status !== 'full') {
+        throw new Error(
+          `Team "${data.name}" is ${data.status} (${data.memberCount}/${data.capacity}) and is not QR-ready yet.`
+        );
+      }
+      if (data.checkedIn === true) {
+        return {
+          checkedIn: true,
+          checkedInAt: (data.checkedInAt as Timestamp)?.toDate?.() || new Date(),
+          teamName: String(data.name || ''),
+          teamCode: String(data.code || ''),
+          changed: false,
+        };
+      }
+      tx.update(teamRef, {
+        checkedIn: true,
+        checkedInAt: serverTimestamp(),
+        checkedInBy: actorId,
+        updatedAt: serverTimestamp(),
+      });
+      return {
+        checkedIn: true,
+        checkedInAt: new Date(),
+        teamName: String(data.name || ''),
+        teamCode: String(data.code || ''),
+        changed: true,
+      };
+    }
+
+    tx.update(teamRef, {
+      checkedIn: false,
+      checkedInAt: null,
+      checkedInBy: null,
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      checkedIn: false,
+      checkedInAt: null,
+      teamName: String(data.name || ''),
+      teamCode: String(data.code || ''),
+      changed: data.checkedIn === true,
+    };
+  });
+
+  invalidateTeamReadCaches();
+
+  if (res.changed) {
+    await logAudit(
+      actorId,
+      checkedIn ? 'CHECKIN_TEAM' : 'UNDO_CHECKIN_TEAM',
+      `teams/${teamId}`,
+      `${checkedIn ? 'Marked team checked in' : 'Cleared team check-in'}: "${res.teamName}" (${res.teamCode})`
+    ).catch(() => {});
+  }
+
+  return { checkedIn: res.checkedIn, checkedInAt: res.checkedInAt };
 }
 
 export async function getTeamsByStatus(status?: string, forceRefresh = false): Promise<TeamData[]> {
@@ -1240,12 +1331,7 @@ export async function getTeamsByStatus(status?: string, forceRefresh = false): P
   }
   const q = query(collection(db, 'teams'), orderBy('createdAt', 'desc'), limit(2500));
   const snap = await getDocs(q);
-  const all = snap.docs.map((d) => ({
-    ...d.data(),
-    id: d.id,
-    createdAt: (d.data().createdAt as Timestamp)?.toDate() || new Date(),
-    updatedAt: (d.data().updatedAt as Timestamp)?.toDate() || new Date(),
-  })) as TeamData[];
+  const all = snap.docs.map((d) => mapTeamDoc(d.id, d.data()));
   teamsAllCache = { data: all, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
   return status ? all.filter((t) => t.status === status) : all;
 }
@@ -1257,12 +1343,9 @@ export async function getTeamsBySport(sportId: string, forceRefresh = false): Pr
   }
   const q = query(collection(db, 'teams'), where('sportId', '==', sportId), limit(600));
   const snap = await getDocs(q);
-  const list = (snap.docs.map((d) => ({
-    ...d.data(),
-    id: d.id,
-    createdAt: (d.data().createdAt as Timestamp)?.toDate() || new Date(),
-    updatedAt: (d.data().updatedAt as Timestamp)?.toDate() || new Date(),
-  })) as TeamData[]).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const list = snap.docs
+    .map((d) => mapTeamDoc(d.id, d.data()))
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   teamsBySportCache.set(sportId, { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS });
   return list;
 }
@@ -1513,6 +1596,8 @@ export async function verifyQRToken(
   members?: StudentProfile[];
   credentialId?: string;
   issuedAt?: Date;
+  alreadyCheckedIn?: boolean;
+  checkedInAt?: Date | null;
   message: string;
 }> {
   const trimmed = rawInput.trim();
@@ -1542,7 +1627,7 @@ export async function verifyQRToken(
       return {
         valid: false,
         statusType: 'invalid',
-        team: { ...tData, id: tSnap.docs[0].id } as TeamData,
+        team: mapTeamDoc(tSnap.docs[0].id, tData),
         message: `Team "${tData.name}" is ${tData.status} (${tData.memberCount}/${tData.capacity}) and has no active QR credential.`,
       };
     }
@@ -1596,12 +1681,48 @@ export async function verifyQRToken(
   const memberDocs = await Promise.all(team.memberIds.map((uid) => getStudentProfile(uid)));
   const members = memberDocs.filter((m): m is StudentProfile => Boolean(m));
 
+  let alreadyCheckedIn = Boolean(team.checkedIn);
+  let checkedInAt: Date | null = team.checkedInAt || null;
+
   if (actorId) {
+    const checkInRes = await runTxWithRetry(async (tx) => {
+      const teamRef = doc(db, 'teams', team.id);
+      const snap = await tx.get(teamRef);
+      if (!snap.exists()) {
+        return { alreadyCheckedIn: false, checkedInAt: new Date() };
+      }
+      const data = snap.data();
+      if (data.checkedIn === true) {
+        return {
+          alreadyCheckedIn: true,
+          checkedInAt: (data.checkedInAt as Timestamp)?.toDate?.() || new Date(),
+        };
+      }
+      tx.update(teamRef, {
+        checkedIn: true,
+        checkedInAt: serverTimestamp(),
+        checkedInBy: actorId,
+        updatedAt: serverTimestamp(),
+      });
+      return { alreadyCheckedIn: false, checkedInAt: new Date() };
+    });
+
+    alreadyCheckedIn = checkInRes.alreadyCheckedIn;
+    checkedInAt = checkInRes.checkedInAt;
+    team.checkedIn = true;
+    team.checkedInAt = checkedInAt;
+    if (!alreadyCheckedIn) {
+      team.checkedInBy = actorId;
+      invalidateTeamReadCaches();
+    }
+
     await logAudit(
       actorId,
       'VERIFY_TEAM_QR',
       `teams/${team.id}`,
-      `Verified valid QR (${credId}) for team "${team.name}" (${team.code})`
+      `Verified valid QR (${credId}) for team "${team.name}" (${team.code}) — ${
+        alreadyCheckedIn ? 'repeat scan (already arrived)' : 'check-in recorded'
+      }`
     ).catch(() => {});
   }
 
@@ -1612,7 +1733,11 @@ export async function verifyQRToken(
     members,
     credentialId: credId,
     issuedAt: (cred.createdAt as Timestamp)?.toDate() || new Date(),
-    message: 'Verified complete team — all roster slots filled.',
+    alreadyCheckedIn,
+    checkedInAt,
+    message: alreadyCheckedIn
+      ? 'Verified complete team — already checked in earlier (not double-counted).'
+      : 'Verified complete team — gate check-in recorded.',
   };
 }
 

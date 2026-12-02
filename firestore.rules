@@ -91,6 +91,9 @@ rules_version = '2';
 //      - capacity: int (required, immutable for students, 1..100)
 //      - status: string (required, 'incomplete' | 'full' | 'closed' | 'disbanded')
 //      - qrCredentialId: string | null (required)
+//      - checkedIn: bool (optional, admin-only; requires checkedInAt timestamp and checkedInBy doc ID when true)
+//      - checkedInAt: timestamp | null (optional, admin-only; timestamp when checkedIn == true, null/absent otherwise)
+//      - checkedInBy: string | null (optional, admin-only, 1..128 chars no '/'; valid doc ID when checkedIn == true, null/absent otherwise)
 //      - createdAt: timestamp (required, immutable)
 //      - updatedAt: timestamp (required)
 //
@@ -684,6 +687,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
                'name', 'code', 'sportId', 'leaderId', 'leaderName', 'memberIds',
                'memberCount', 'capacity', 'status', 'qrCredentialId',
+               'checkedIn', 'checkedInAt', 'checkedInBy',
                'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields([
@@ -703,6 +707,21 @@ service cloud.firestore {
              (data.memberIds.size() == 0 || isValidDocId(data.memberIds[0])) &&
              data.status is string && data.status in ['incomplete', 'full', 'closed', 'disbanded'] &&
              (data.qrCredentialId == null || isValidDocId(data.qrCredentialId)) &&
+             (!('checkedIn' in data) || data.checkedIn is bool) &&
+             (!('checkedInAt' in data) || data.checkedInAt == null || data.checkedInAt is timestamp) &&
+             (!('checkedInBy' in data) || data.checkedInBy == null || isValidDocId(data.checkedInBy)) &&
+             ((!('checkedIn' in data) &&
+               (!('checkedInAt' in data) || data.checkedInAt == null) &&
+               (!('checkedInBy' in data) || data.checkedInBy == null)) ||
+              ('checkedIn' in data &&
+               ((data.checkedIn == true &&
+                 'checkedInAt' in data &&
+                 data.checkedInAt is timestamp &&
+                 'checkedInBy' in data &&
+                 isValidDocId(data.checkedInBy)) ||
+                (data.checkedIn == false &&
+                 (!('checkedInAt' in data) || data.checkedInAt == null) &&
+                 (!('checkedInBy' in data) || data.checkedInBy == null))))) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
     }
@@ -740,6 +759,9 @@ service cloud.firestore {
       return data.leaderId == request.auth.uid &&
              data.memberIds == [request.auth.uid] &&
              data.memberCount == 1 &&
+             !('checkedIn' in data) &&
+             !('checkedInAt' in data) &&
+             !('checkedInBy' in data) &&
              isRecent(data.createdAt) &&
              isRecent(data.updatedAt) &&
              ((exists(sportPath) &&

@@ -71,6 +71,9 @@ export interface TeamData {
   capacity: number;
   status: 'incomplete' | 'full' | 'closed' | 'disbanded';
   qrCredentialId: string | null;
+  checkedIn?: boolean;
+  checkedInAt?: Date | null;
+  checkedInBy?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

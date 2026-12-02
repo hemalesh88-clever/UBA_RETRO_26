@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import QrScanner from 'qr-scanner';
 import {
@@ -16,11 +16,18 @@ import {
   Zap,
   Crown,
   Clock,
+  Trophy,
+  Search,
+  UserCheck,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import Tilt3DCard from '../../components/ui/Tilt3DCard';
-import { verifyQRToken } from '../../lib/firestore';
+import {
+  setTeamCheckInStatus,
+  subscribeAllTeams,
+  verifyQRToken,
+} from '../../lib/firestore';
 import { useAppStore, type TeamData, type StudentProfile } from '../../store/appStore';
 import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
 import toast from 'react-hot-toast';
@@ -32,6 +39,8 @@ interface VerificationResult {
   members?: StudentProfile[];
   credentialId?: string;
   issuedAt?: Date;
+  alreadyCheckedIn?: boolean;
+  checkedInAt?: Date | null;
   message: string;
 }
 
@@ -42,6 +51,7 @@ interface ScanHistoryItem {
   statusType: 'valid' | 'revoked' | 'invalid';
   teamName: string;
   teamCode: string;
+  alreadyCheckedIn?: boolean;
   message: string;
 }
 
@@ -66,6 +76,118 @@ export default function AdminQRScanner() {
   const [torchOn, setTorchOn] = useState(false);
   const [hasTorch, setHasTorch] = useState(false);
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);
+
+  const [allTeams, setAllTeams] = useState<TeamData[]>([]);
+  const [loadingTeams, setLoadingTeams] = useState(true);
+  const [sportFilter, setSportFilter] = useState<string>('all');
+  const [arrivalTab, setArrivalTab] = useState<'came' | 'waiting' | 'all'>('came');
+  const [teamSearch, setTeamSearch] = useState('');
+  const [busyTeamId, setBusyTeamId] = useState<string | null>(null);
+
+  const verifierUid = user?.uid;
+
+  useEffect(() => {
+    const unsubscribe = subscribeAllTeams(
+      (list) => {
+        setAllTeams(list);
+        setLoadingTeams(false);
+      },
+      () => {
+        setLoadingTeams(false);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  const activeTeams = useMemo(
+    () => allTeams.filter((t) => t.status !== 'disbanded'),
+    [allTeams]
+  );
+
+  const sportBreakdown = useMemo(() => {
+    const map = new Map<string, { came: number; total: number }>();
+    activeTeams.forEach((team) => {
+      const current = map.get(team.sportId) || { came: 0, total: 0 };
+      current.total += 1;
+      if (team.checkedIn) current.came += 1;
+      map.set(team.sportId, current);
+    });
+    return Array.from(map.entries())
+      .map(([sportId, counts]) => ({
+        sportId,
+        name: getSportName(sportId, sports),
+        ...counts,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [activeTeams, sports]);
+
+  const scopedTeams = useMemo(
+    () =>
+      sportFilter === 'all'
+        ? activeTeams
+        : activeTeams.filter((t) => t.sportId === sportFilter),
+    [activeTeams, sportFilter]
+  );
+
+  const attendance = useMemo(() => {
+    const cameTeams = scopedTeams.filter((t) => t.checkedIn === true);
+    const waitingTeams = scopedTeams.filter((t) => t.checkedIn !== true);
+    const readyQrTotal = scopedTeams.filter((t) => t.status === 'full').length;
+    const readyWaiting = waitingTeams.filter((t) => t.status === 'full').length;
+    const incompleteTotal = scopedTeams.filter((t) => t.status === 'incomplete').length;
+    const totalTeams = scopedTeams.length;
+    const cameCount = cameTeams.length;
+    const waitingCount = waitingTeams.length;
+    const camePlayers = cameTeams.reduce((sum, t) => sum + (t.memberCount || 0), 0);
+    const totalPlayers = scopedTeams.reduce((sum, t) => sum + (t.memberCount || 0), 0);
+    const arrivalPct = totalTeams > 0 ? Math.round((cameCount / totalTeams) * 100) : 0;
+
+    return {
+      cameTeams,
+      waitingTeams,
+      totalTeams,
+      cameCount,
+      waitingCount,
+      readyQrTotal,
+      readyWaiting,
+      incompleteTotal,
+      camePlayers,
+      totalPlayers,
+      arrivalPct,
+    };
+  }, [scopedTeams]);
+
+  const filteredArrivalList = useMemo(() => {
+    const base =
+      arrivalTab === 'came'
+        ? attendance.cameTeams
+        : arrivalTab === 'waiting'
+        ? attendance.waitingTeams
+        : scopedTeams;
+
+    const q = teamSearch.trim().toLowerCase();
+    const matched = q
+      ? base.filter(
+          (t) =>
+            t.name.toLowerCase().includes(q) ||
+            t.code.toLowerCase().includes(q) ||
+            getSportName(t.sportId, sports).toLowerCase().includes(q)
+        )
+      : base;
+
+    return [...matched].sort((a, b) => {
+      if (arrivalTab === 'came') {
+        const at = a.checkedInAt ? a.checkedInAt.getTime() : 0;
+        const bt = b.checkedInAt ? b.checkedInAt.getTime() : 0;
+        return bt - at;
+      }
+      if (arrivalTab === 'waiting') {
+        if (a.status === 'full' && b.status !== 'full') return -1;
+        if (a.status !== 'full' && b.status === 'full') return 1;
+      }
+      return b.createdAt.getTime() - a.createdAt.getTime();
+    });
+  }, [arrivalTab, attendance.cameTeams, attendance.waitingTeams, scopedTeams, sports, teamSearch]);
 
   const stopCamera = useCallback(() => {
     const activeScanner = scannerRef.current;
@@ -100,13 +222,12 @@ export default function AdminQRScanner() {
         statusType: res.statusType,
         teamName: res.team?.name || 'Unknown Credential',
         teamCode: res.team?.code || raw.slice(0, 14),
+        alreadyCheckedIn: res.alreadyCheckedIn,
         message: res.message,
       },
       ...prev.slice(0, 9),
     ]);
   }, []);
-
-  const verifierUid = user?.uid;
 
   const processQRData = useCallback(
     async (rawData: string) => {
@@ -117,7 +238,11 @@ export default function AdminQRScanner() {
         const verification = await verifyQRToken(rawData, verifierUid);
         recordScanResult(verification, rawData);
         if (verification.valid) {
-          toast.success(`Verified: ${verification.team?.name}`);
+          toast.success(
+            verification.alreadyCheckedIn
+              ? `${verification.team?.name} already checked in`
+              : `Checked in: ${verification.team?.name}`
+          );
         } else {
           toast.error(verification.message);
         }
@@ -295,8 +420,17 @@ export default function AdminQRScanner() {
     if (!manualInput.trim()) return;
     setManualLoading(true);
     try {
-      const verification = await verifyQRToken(manualInput.trim(), user?.uid);
+      const verification = await verifyQRToken(manualInput.trim(), verifierUid);
       recordScanResult(verification, manualInput.trim());
+      if (verification.valid) {
+        toast.success(
+          verification.alreadyCheckedIn
+            ? `${verification.team?.name} already checked in`
+            : `Checked in: ${verification.team?.name}`
+        );
+      } else {
+        toast.error(verification.message);
+      }
     } catch {
       setResult({
         valid: false,
@@ -306,6 +440,40 @@ export default function AdminQRScanner() {
       setStatus('done');
     } finally {
       setManualLoading(false);
+    }
+  };
+
+  const handleToggleCheckIn = async (team: TeamData, nextCheckedIn: boolean) => {
+    if (!verifierUid || busyTeamId) return;
+    setBusyTeamId(team.id);
+    try {
+      const updated = await setTeamCheckInStatus(team.id, nextCheckedIn, verifierUid);
+      setResult((prev) =>
+        prev?.team?.id === team.id
+          ? {
+              ...prev,
+              alreadyCheckedIn: updated.checkedIn,
+              checkedInAt: updated.checkedInAt,
+              team: {
+                ...prev.team,
+                checkedIn: updated.checkedIn,
+                checkedInAt: updated.checkedInAt,
+              },
+              message: updated.checkedIn
+                ? 'Verified complete team — gate check-in recorded.'
+                : 'Gate check-in cleared by organizer.',
+            }
+          : prev
+      );
+      toast.success(
+        nextCheckedIn
+          ? `Checked in: ${team.name} (${team.code})`
+          : `Cleared check-in: ${team.name} (${team.code})`
+      );
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to update team check-in.');
+    } finally {
+      setBusyTeamId(null);
     }
   };
 
@@ -323,7 +491,7 @@ export default function AdminQRScanner() {
 
   return (
     <AdminLayout>
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -339,7 +507,7 @@ export default function AdminQRScanner() {
                 Team QR Verification Scanner
               </h1>
               <p className="text-gray-cool text-sm">
-                Scan team QR passes, upload pass screenshots, or verify by credential ID / team code
+                Scan team QR passes, track gate check-in turnout live, or verify by credential ID / team code
               </p>
             </div>
           </div>
@@ -358,6 +526,126 @@ export default function AdminQRScanner() {
           >
             <Upload className="w-4 h-4" /> Scan QR Image
           </button>
+        </motion.div>
+
+        {/* Live Teams Came / Total Teams Counter */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="card border border-white/15 bg-gradient-to-br from-navy/95 via-midnight to-navy space-y-4"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald mb-1">
+                <span className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
+                Live Gate Turnout Counter
+              </div>
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <span className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
+                  {attendance.cameCount}{' '}
+                  <span className="text-gray-cool text-xl sm:text-2xl font-semibold">
+                    / {attendance.totalTeams}
+                  </span>
+                </span>
+                <span className="text-sm sm:text-base font-semibold text-white/90">
+                  Teams Came
+                </span>
+                <span className="badge badge-green text-xs">
+                  {attendance.arrivalPct}% Arrived
+                </span>
+              </div>
+              <p className="text-xs text-gray-cool mt-1">
+                {loadingTeams
+                  ? 'Syncing live team registry...'
+                  : `${attendance.cameCount} arrived out of ${attendance.totalTeams} active teams · ${attendance.waitingCount} yet to arrive`}
+              </p>
+            </div>
+
+            <div className="w-full md:w-72">
+              <label className="block text-[11px] uppercase tracking-wider text-gray-cool mb-1">
+                Filter by Sport Category
+              </label>
+              <select
+                value={sportFilter}
+                onChange={(e) => setSportFilter(e.target.value)}
+                className="input-field py-2 text-xs"
+                aria-label="Filter team attendance by sport"
+              >
+                <option value="all">
+                  All Sports ({activeTeams.filter((t) => t.checkedIn).length}/{activeTeams.length} came)
+                </option>
+                {sportBreakdown.map((sb) => (
+                  <option key={sb.sportId} value={sb.sportId}>
+                    {sb.name} ({sb.came}/{sb.total} came)
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Progress Bar */}
+          <div className="w-full h-2.5 rounded-full bg-navy border border-white/10 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-emerald via-emerald to-amber transition-all duration-500"
+              style={{ width: `${attendance.arrivalPct}%` }}
+            />
+          </div>
+
+          {/* 4 KPI Mini-Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="p-3 rounded-xl bg-emerald/10 border border-emerald/25">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-emerald font-semibold">
+                <span>Teams Came</span>
+                <UserCheck className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-display text-2xl font-bold text-white mt-1">
+                {attendance.cameCount}
+              </div>
+              <div className="text-[11px] text-gray-cool mt-0.5">
+                Out of {attendance.totalTeams} total teams
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-gray-cool font-semibold">
+                <span>Total Teams</span>
+                <Trophy className="w-3.5 h-3.5 text-orange" />
+              </div>
+              <div className="font-display text-2xl font-bold text-white mt-1">
+                {attendance.totalTeams}
+              </div>
+              <div className="text-[11px] text-gray-cool mt-0.5">
+                {attendance.readyQrTotal} QR-ready · {attendance.incompleteTotal} forming
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-amber/10 border border-amber/25">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-amber font-semibold">
+                <span>Yet to Arrive</span>
+                <Clock className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-display text-2xl font-bold text-white mt-1">
+                {attendance.waitingCount}
+              </div>
+              <div className="text-[11px] text-gray-cool mt-0.5">
+                {attendance.readyWaiting} QR-ready pending
+              </div>
+            </div>
+
+            <div className="p-3 rounded-xl bg-orange/10 border border-orange/25">
+              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-orange font-semibold">
+                <span>Players Arrived</span>
+                <Users className="w-3.5 h-3.5" />
+              </div>
+              <div className="font-display text-2xl font-bold text-white mt-1">
+                {attendance.camePlayers}
+                <span className="text-sm font-normal text-gray-cool"> / {attendance.totalPlayers}</span>
+              </div>
+              <div className="text-[11px] text-gray-cool mt-0.5">
+                Verified squad headcount
+              </div>
+            </div>
+          </div>
         </motion.div>
 
         <div className="grid lg:grid-cols-12 gap-6">
@@ -565,23 +853,41 @@ export default function AdminQRScanner() {
                     ) : (
                       <XCircle className="w-7 h-7 text-red-400 flex-shrink-0" />
                     )}
-                    <div>
-                      <div
-                        className={`font-display font-bold text-xl tracking-wide uppercase ${
-                          result.valid
-                            ? 'text-emerald'
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div
+                          className={`font-display font-bold text-xl tracking-wide uppercase ${
+                            result.valid
+                              ? 'text-emerald'
+                              : result.statusType === 'revoked'
+                              ? 'text-amber'
+                              : 'text-red-400'
+                          }`}
+                        >
+                          {result.valid
+                            ? 'VALID TEAM PASS'
                             : result.statusType === 'revoked'
-                            ? 'text-amber'
-                            : 'text-red-400'
-                        }`}
-                      >
-                        {result.valid
-                          ? 'VALID TEAM PASS'
-                          : result.statusType === 'revoked'
-                          ? 'CREDENTIAL REVOKED'
-                          : 'INVALID CREDENTIAL'}
+                            ? 'CREDENTIAL REVOKED'
+                            : 'INVALID CREDENTIAL'}
+                        </div>
+                        {result.valid && (
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                              result.alreadyCheckedIn
+                                ? 'bg-amber/15 text-amber border-amber/35'
+                                : 'bg-emerald/20 text-emerald border-emerald/40'
+                            }`}
+                          >
+                            {result.alreadyCheckedIn ? 'Already Checked In' : 'Check-In Recorded'}
+                          </span>
+                        )}
                       </div>
                       <div className="text-white/85 text-xs mt-0.5">{result.message}</div>
+                      {result.valid && result.checkedInAt && (
+                        <div className="text-[11px] text-white/65 mt-1">
+                          Arrived: {formatDateTime(result.checkedInAt)}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -609,6 +915,28 @@ export default function AdminQRScanner() {
                           </div>
                         </div>
                       </div>
+
+                      {result.valid && (
+                        <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-navy/70 border border-white/10 text-xs">
+                          <span className="text-gray-cool">
+                            {result.team.checkedIn
+                              ? 'Counted in Teams Came turnout'
+                              : 'Not counted in Teams Came yet'}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={busyTeamId === result.team.id}
+                            onClick={() => handleToggleCheckIn(result.team!, !result.team?.checkedIn)}
+                            className="text-xs font-semibold text-amber hover:text-orange transition-colors disabled:opacity-50"
+                          >
+                            {busyTeamId === result.team.id
+                              ? 'Updating...'
+                              : result.team.checkedIn
+                              ? 'Undo Check-In'
+                              : 'Mark Checked In'}
+                          </button>
+                        </div>
+                      )}
 
                       {result.valid && result.members && result.members.length > 0 && (
                         <div>
@@ -670,6 +998,132 @@ export default function AdminQRScanner() {
               )}
             </AnimatePresence>
 
+            {/* Team Arrival Breakdown List */}
+            <div className="card space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-white font-semibold text-sm flex items-center gap-2">
+                  <UserCheck className="w-4 h-4 text-emerald" />
+                  Team Arrival List ({attendance.cameCount}/{attendance.totalTeams})
+                </h3>
+                <span className="text-[11px] text-gray-cool">
+                  {attendance.arrivalPct}% checked in
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-navy border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => setArrivalTab('came')}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                    arrivalTab === 'came'
+                      ? 'bg-emerald/20 text-emerald border border-emerald/35'
+                      : 'text-gray-cool hover:text-white'
+                  }`}
+                >
+                  Came ({attendance.cameCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setArrivalTab('waiting')}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                    arrivalTab === 'waiting'
+                      ? 'bg-amber/20 text-amber border border-amber/35'
+                      : 'text-gray-cool hover:text-white'
+                  }`}
+                >
+                  Waiting ({attendance.waitingCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setArrivalTab('all')}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-all ${
+                    arrivalTab === 'all'
+                      ? 'bg-orange/20 text-orange border border-orange/35'
+                      : 'text-gray-cool hover:text-white'
+                  }`}
+                >
+                  All ({attendance.totalTeams})
+                </button>
+              </div>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-gray-cool absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  value={teamSearch}
+                  onChange={(e) => setTeamSearch(e.target.value)}
+                  placeholder="Search team name, UBA-code, or sport..."
+                  className="input-field pl-8 py-2 text-xs"
+                />
+              </div>
+
+              {loadingTeams ? (
+                <div className="py-6 flex items-center justify-center gap-2 text-xs text-gray-cool">
+                  <Loader2 className="w-4 h-4 animate-spin text-orange" />
+                  Loading live teams...
+                </div>
+              ) : filteredArrivalList.length === 0 ? (
+                <div className="text-xs text-gray-cool/70 py-5 text-center">
+                  {arrivalTab === 'came'
+                    ? 'No teams have checked in yet.'
+                    : arrivalTab === 'waiting'
+                    ? 'All matching teams have arrived!'
+                    : 'No matching active teams found.'}
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                  {filteredArrivalList.map((team) => (
+                    <div
+                      key={team.id}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-navy/75 border border-white/10 text-xs"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="text-white font-medium truncate flex items-center gap-1.5">
+                          <span className="truncate">{team.name}</span>
+                          {team.checkedIn ? (
+                            <span className="badge badge-green text-[10px]">Came</span>
+                          ) : team.status === 'full' ? (
+                            <span className="badge badge-amber text-[10px]">QR Ready</span>
+                          ) : (
+                            <span className="badge badge-gray text-[10px]">
+                              {team.memberCount}/{team.capacity}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-gray-cool text-[11px] truncate">
+                          {getSportName(team.sportId, sports)} · {team.code}
+                          {team.checkedIn && team.checkedInAt
+                            ? ` · ${formatDateTime(team.checkedInAt)}`
+                            : ''}
+                        </div>
+                      </div>
+
+                      {team.checkedIn ? (
+                        <button
+                          type="button"
+                          disabled={busyTeamId === team.id}
+                          onClick={() => handleToggleCheckIn(team, false)}
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-white/15 text-gray-cool hover:text-white hover:border-white/30 disabled:opacity-50 flex-shrink-0"
+                        >
+                          Undo
+                        </button>
+                      ) : team.status === 'full' ? (
+                        <button
+                          type="button"
+                          disabled={busyTeamId === team.id}
+                          onClick={() => handleToggleCheckIn(team, true)}
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-emerald/15 border border-emerald/35 text-emerald hover:bg-emerald/25 disabled:opacity-50 flex-shrink-0"
+                        >
+                          Check In
+                        </button>
+                      ) : (
+                        <span className="text-[10px] text-gray-cool/70 flex-shrink-0">Incomplete</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Session Scan History */}
             <div className="card">
               <div className="flex items-center justify-between mb-3">
@@ -690,7 +1144,12 @@ export default function AdminQRScanner() {
                       className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-navy/70 border border-white/10 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="text-white font-medium truncate">{item.teamName}</div>
+                        <div className="text-white font-medium truncate">
+                          {item.teamName}
+                          {item.valid && item.alreadyCheckedIn ? (
+                            <span className="ml-1.5 text-[10px] text-amber">(repeat)</span>
+                          ) : null}
+                        </div>
                         <div className="text-gray-cool text-[11px] truncate">
                           {item.teamCode} · {formatDateTime(item.scannedAt)}
                         </div>
