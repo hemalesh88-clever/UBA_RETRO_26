@@ -251,16 +251,6 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
-    function isValidAdminUser(data, docUid) {
-      return hasOnlyAllowedFields(['uid', 'email', 'role', 'status', 'createdAt']) &&
-             hasRequiredFields(['uid', 'email', 'role', 'status', 'createdAt']) &&
-             data.uid is string && data.uid == docUid && isValidDocId(data.uid) &&
-             isValidEmail(data.email) && data.email.size() <= 254 &&
-             data.role is string && data.role in ['admin', 'superadmin', 'super_admin'] &&
-             data.status is string && data.status in ['active', 'inactive'] &&
-             data.createdAt is timestamp;
-    }
-
     function isValidDomainEntryAt(domains, idx) {
       return domains.size() <= idx ||
              (domains[idx] is string &&

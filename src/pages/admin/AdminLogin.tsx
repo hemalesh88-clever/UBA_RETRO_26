@@ -15,15 +15,10 @@ import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import PortalStage3D from '../../components/three/PortalStage3D';
 import Tilt3DCard from '../../components/ui/Tilt3DCard';
 
-const ADMIN_USERNAME_EMAILS: Record<string, string> = {
-  ubaretro26: 'ubaretro26@admin.ritchennai.edu.in',
-};
-
 export default function AdminLogin() {
   const navigate = useNavigate();
   const { user, isAdmin, isLoading, setIsAdmin } = useAppStore();
-  const [loginMode, setLoginMode] = useState<'username' | 'email'>('username');
-  const [identifier, setIdentifier] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -61,16 +56,9 @@ export default function AdminLogin() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const raw = identifier.trim();
-    if (!raw || !password) {
-      toast.error('Enter your admin credentials');
-      return;
-    }
-
-    const mappedEmail = ADMIN_USERNAME_EMAILS[raw.toLowerCase()];
-    const resolvedEmail = mappedEmail || raw;
-    if (!resolvedEmail.includes('@')) {
-      toast.error('Unrecognized admin username. Switch to Admin Email or check your username.');
+    const resolvedEmail = email.trim();
+    if (!resolvedEmail || !password) {
+      toast.error('Enter your admin email and password');
       return;
     }
 
@@ -185,55 +173,32 @@ export default function AdminLogin() {
                 </p>
               </div>
 
-              {/* Auth Mode Toggle: Username + Password | Admin Email + Password */}
-              <div className="grid grid-cols-2 gap-1.5 bg-cream border border-stone rounded-xl p-1 mb-5">
-                {(
-                  [
-                    { id: 'username', label: 'Username' },
-                    { id: 'email', label: 'Admin Email' },
-                  ] as const
-                ).map((mode) => {
-                  const active = loginMode === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => {
-                        setLoginMode(mode.id);
-                        setIdentifier('');
-                        setAuthConfigError(null);
-                      }}
-                      className={`relative py-2 rounded-lg text-xs font-semibold transition-colors ${
-                        active ? 'text-white' : 'text-charcoal-muted hover:text-forest'
-                      }`}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="admin-auth-mode-pill"
-                          transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-                          className="absolute inset-0 bg-forest rounded-lg shadow-sm shadow-forest/20"
-                        />
-                      )}
-                      <span className="relative z-10">{mode.label}</span>
-                    </button>
-                  );
-                })}
+              <button
+                type="button"
+                onClick={handleGoogleAdminLogin}
+                disabled={loading}
+                className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-xl px-4 py-3 text-charcoal text-sm font-medium flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              >
+                <GoogleIcon className="w-5 h-5" />
+                Sign in with Google Admin Account
+              </button>
+
+              <div className="relative flex items-center gap-3 my-5">
+                <div className="flex-1 h-px bg-stone" />
+                <span className="text-charcoal-muted text-xs">or email sign-in</span>
+                <div className="flex-1 h-px bg-stone" />
               </div>
 
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label className="label">
-                    {loginMode === 'username' ? 'Admin Username' : 'Admin Email'}
-                  </label>
+                  <label className="label">Admin Email</label>
                   <input
-                    type={loginMode === 'email' ? 'email' : 'text'}
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     className="input-field"
-                    placeholder={
-                      loginMode === 'username' ? 'UBARetro26' : 'admin@ritchennai.edu.in'
-                    }
-                    autoComplete={loginMode === 'username' ? 'username' : 'email'}
+                    placeholder="admin@gmail.com"
+                    autoComplete="email"
                     required
                   />
                 </div>
@@ -263,22 +228,6 @@ export default function AdminLogin() {
                   {loading ? 'Verifying...' : 'Sign In to Admin'}
                 </button>
               </form>
-
-              <div className="relative flex items-center gap-3 my-5">
-                <div className="flex-1 h-px bg-stone" />
-                <span className="text-charcoal-muted text-xs">or</span>
-                <div className="flex-1 h-px bg-stone" />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleGoogleAdminLogin}
-                disabled={loading}
-                className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-xl px-4 py-3 text-charcoal text-sm font-medium flex items-center justify-center gap-3 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-              >
-                <GoogleIcon className="w-5 h-5" />
-                Sign in with Google Admin Account
-              </button>
 
               <AuthConfigAlert message={authConfigError} />
 
