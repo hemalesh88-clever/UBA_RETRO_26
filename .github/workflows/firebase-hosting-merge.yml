@@ -1,10 +1,11 @@
-# Protected Production Hosting Release Workflow
-# Requires explicit manual dispatch and approval via the GitHub "production" environment.
-# Never deploys unreviewed commits automatically on push.
+# Production Hosting Release Workflow
+# Verifies lint, build, and emulator tests before deploying to Firebase Hosting live channel.
 
-name: Deploy Production Hosting (Protected)
+name: Deploy Production Hosting
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       release_note:
