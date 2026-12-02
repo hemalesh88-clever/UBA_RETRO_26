@@ -20,10 +20,9 @@ import {
   consumeGoogleRedirectResult,
 } from './lib/googleAuth';
 import {
+  clearSavedAccounts,
   discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
-  syncExistingStudentSavedAccount,
-  upsertSavedAccount,
 } from './lib/savedAccounts';
 import {
   useAppStore,
@@ -121,6 +120,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    clearSavedAccounts();
 
     const initData = async () => {
       try {
@@ -157,35 +157,9 @@ export default function App() {
           setProfileFetchError(false);
         } else if (!outcome.profileVerified) {
           setProfileFetchError(true);
-        }
-        const photoURL = res.credential.user.photoURL || undefined;
-        if (outcome.adminStatus) {
-          upsertSavedAccount({
-            email: outcome.email,
-            displayName: outcome.displayName || 'Authorized Admin',
-            photoURL,
-            provider: 'google',
-            accountType: 'admin',
-          });
-        } else if (outcome.profile) {
-          upsertSavedAccount({
-            email: outcome.profile.email || outcome.email,
-            displayName:
-              outcome.profile.name || discoverNameFromGoogleUser(outcome.displayName, outcome.email),
-            photoURL,
-            provider: 'google',
-            accountType: 'student',
-          });
-        } else if (outcome.profileVerified) {
+        } else if (!outcome.adminStatus) {
           const discoveredName = discoverNameFromGoogleUser(outcome.displayName, outcome.email);
           const discoveredDept = discoverDepartmentFromEmail(outcome.email);
-          upsertSavedAccount({
-            email: outcome.email,
-            displayName: discoveredName,
-            photoURL,
-            provider: 'google',
-            accountType: 'pending',
-          });
           try {
             sessionStorage.setItem(
               'uba_pending_reg_draft_v1',
@@ -230,6 +204,37 @@ export default function App() {
 
       if (currentUser && user && currentUser.uid === user.uid) {
         try {
+          try {
+            await currentUser.reload();
+          } catch (reloadErr: unknown) {
+            const reloadCode =
+              reloadErr &&
+              typeof reloadErr === 'object' &&
+              'code' in reloadErr &&
+              typeof reloadErr.code === 'string'
+                ? reloadErr.code
+                : '';
+            if (
+              reloadCode === 'auth/user-not-found' ||
+              reloadCode === 'auth/user-disabled' ||
+              reloadCode === 'auth/user-token-expired' ||
+              reloadCode === 'auth/invalid-user-token'
+            ) {
+              clearLocalSessionId(currentUser.uid);
+              await signOut(auth).catch(() => {});
+              if (!active) return;
+              setAuthSession({
+                user: null,
+                isAdmin: false,
+                studentProfile: null,
+                profileFetchError: false,
+                isLoading: false,
+              });
+              return;
+            }
+          }
+          if (!active) return;
+
           const adminStatus = await isAdminUser(currentUser.uid, false, currentUser.email).catch(() => false);
           if (!active) return;
 
@@ -308,14 +313,6 @@ export default function App() {
           }
           if (!active) return;
 
-          if (initialProfile) {
-            syncExistingStudentSavedAccount(
-              initialProfile.email || currentUser.email,
-              initialProfile.name || currentUser.displayName,
-              currentUser.photoURL
-            );
-          }
-
           setAuthSession({
             user: currentUser,
             isAdmin: adminStatus,
@@ -326,13 +323,6 @@ export default function App() {
 
           const profileDocUid = initialProfile?.uid || currentUser.uid;
           unsubProfile = subscribeStudentProfile(profileDocUid, (profile) => {
-            if (profile) {
-              syncExistingStudentSavedAccount(
-                profile.email || currentUser.email,
-                profile.name || currentUser.displayName,
-                currentUser.photoURL
-              );
-            }
             setStudentProfile(profile);
             setProfileFetchError(false);
           });

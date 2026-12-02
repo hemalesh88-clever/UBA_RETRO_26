@@ -27,7 +27,6 @@ import {
 import {
   discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
-  upsertSavedAccount,
 } from '../lib/savedAccounts';
 import {
   DEFAULT_AUTHORIZED_DOMAINS,
@@ -436,13 +435,6 @@ export default function RegisterPage() {
       };
 
       await claimSingleSession(uid).catch(() => {});
-      upsertSavedAccount({
-        email: cleanEmail,
-        displayName: data.name.trim(),
-        photoURL: (createdNewAuthUser || user || auth.currentUser)?.photoURL || undefined,
-        provider: isFirstTimeGoogleSetup ? 'google' : 'password',
-        accountType: 'student',
-      });
       setAuthSession({
         user: createdNewAuthUser || auth.currentUser || user,
         isAdmin: false,
@@ -534,15 +526,7 @@ export default function RegisterPage() {
         fallbackSettings: eventSettings,
       });
 
-      const photoURL = outcome.credential.user.photoURL || undefined;
       if (res.adminStatus) {
-        upsertSavedAccount({
-          email: res.email,
-          displayName: res.displayName || 'Authorized Admin',
-          photoURL,
-          provider: 'google',
-          accountType: 'admin',
-        });
         setAuthSession({
           user: outcome.credential.user,
           isAdmin: true,
@@ -555,13 +539,6 @@ export default function RegisterPage() {
       }
 
       if (res.profile) {
-        upsertSavedAccount({
-          email: res.profile.email || res.email,
-          displayName: res.profile.name || discoverNameFromGoogleUser(res.displayName, res.email),
-          photoURL,
-          provider: 'google',
-          accountType: 'student',
-        });
         setAuthSession({
           user: outcome.credential.user,
           isAdmin: false,
@@ -590,13 +567,6 @@ export default function RegisterPage() {
 
       const discoveredName = discoverNameFromGoogleUser(res.displayName, res.email);
       const discoveredDept = discoverDepartmentFromEmail(res.email);
-      upsertSavedAccount({
-        email: res.email,
-        displayName: discoveredName,
-        photoURL,
-        provider: 'google',
-        accountType: 'pending',
-      });
       setAuthSession({
         user: outcome.credential.user,
         isAdmin: false,

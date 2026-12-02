@@ -1,15 +1,15 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
+  clearSavedAccounts,
   discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
-  getSavedAccounts,
-  removeSavedAccount,
-  upsertSavedAccount,
 } from './savedAccounts';
 
-describe('Saved Accounts & Auto-Discovery', () => {
+describe('Account Auto-Discovery & Saved Login Cleanup', () => {
+  const store = new Map<string, string>();
+
   beforeEach(() => {
-    const store = new Map<string, string>();
+    store.clear();
     Object.defineProperty(globalThis, 'localStorage', {
       value: {
         getItem: (k: string) => store.get(k) ?? null,
@@ -31,28 +31,9 @@ describe('Saved Accounts & Auto-Discovery', () => {
     );
   });
 
-  it('upserts, deduplicates, upgrades pending to student, and removes saved accounts', () => {
-    upsertSavedAccount({
-      email: 'newuser@cse.ritchennai.edu.in',
-      displayName: 'New User',
-      provider: 'google',
-      accountType: 'pending',
-    });
-    expect(getSavedAccounts()).toHaveLength(1);
-    expect(getSavedAccounts()[0].accountType).toBe('pending');
-
-    upsertSavedAccount({
-      email: 'NEWUSER@cse.ritchennai.edu.in',
-      displayName: 'New User Active',
-      provider: 'google',
-      accountType: 'student',
-    });
-    const list = getSavedAccounts();
-    expect(list).toHaveLength(1);
-    expect(list[0].accountType).toBe('student');
-    expect(list[0].displayName).toBe('New User Active');
-
-    removeSavedAccount('newuser@cse.ritchennai.edu.in');
-    expect(getSavedAccounts()).toHaveLength(0);
+  it('clears legacy saved login entries from browser storage', () => {
+    store.set('uba_saved_accounts_v1', '[{"email":"old@cse.ritchennai.edu.in"}]');
+    clearSavedAccounts();
+    expect(store.has('uba_saved_accounts_v1')).toBe(false);
   });
 });
