@@ -134,7 +134,7 @@ describe('CSV formula injection neutralization', () => {
 
 describe('readable QR pass ID formatters', () => {
   it('formats consistent student order pass IDs and team gate pass IDs', () => {
-    expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('UBA-ORD-4001-F999');
-    expect(formatTeamPassId('UBA-7K9M2P', 'cred_team_01')).toBe('UBA-GATE-7K9M2P');
+    expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('RETRO-ORD-4001-F999');
+    expect(formatTeamPassId('UBA-7K9M2P', 'cred_team_01')).toBe('RETRO-GATE-7K9M2P');
   });
 });

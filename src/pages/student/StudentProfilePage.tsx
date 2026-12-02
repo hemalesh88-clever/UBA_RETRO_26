@@ -17,7 +17,6 @@ import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import QrAndGoodsContent from '../../components/student/QrAndGoodsContent';
 import StudentEPassCard from '../../components/student/StudentEPassCard';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import { useAppStore } from '../../store/appStore';
 import {
   formatDate,
@@ -44,7 +43,6 @@ export default function StudentProfilePage() {
           className="relative overflow-hidden rounded-2xl p-6 bg-forest text-cream border border-gold/45 shadow-xl shadow-forest/20"
         >
           <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80" />
-          <ArenaBackdrop3D variant="panel" accent={studentProfile?.studentQrCredentialId ? 'emerald' : 'orange'} />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4 min-w-0">

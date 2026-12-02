@@ -35,7 +35,6 @@ import {
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StudentEPassCard from '../../components/student/StudentEPassCard';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
   formatDate,
@@ -370,7 +369,7 @@ export default function StudentDashboard() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="relative rounded-2xl overflow-hidden border border-gold/45 bg-gradient-to-br from-forest-deep via-forest to-forest-deep shadow-xl shadow-forest/20"
+          className="relative rounded-2xl overflow-hidden border border-gold/45 bg-gradient-to-br from-forest via-forest-light/30 to-forest shadow-xl shadow-forest/15"
         >
           <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80" />
           {(sportData || studentProfile?.selectedSport) && (
@@ -385,11 +384,10 @@ export default function StudentDashboard() {
                   960
                 );
               }}
-              className="absolute inset-0 w-full h-full object-cover object-center opacity-28"
+              className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-forest-deep/95 via-forest/85 to-forest-deep/80" />
-          <ArenaBackdrop3D variant="panel" accent={team?.status === 'full' ? 'emerald' : 'orange'} />
+          <div className="absolute inset-0 bg-gradient-to-r from-forest/78 via-forest/58 to-forest/68" />
 
           <div className="relative z-10 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="min-w-0 flex-1 space-y-3">

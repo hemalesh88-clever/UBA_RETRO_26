@@ -294,7 +294,7 @@ export default function QrAndGoodsContent() {
                   <span className="font-mono font-semibold text-forest">
                     Pass ID: {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
                   </span>
-                  <span>Show at UBA Kit Desk to collect order</span>
+                  <span>Show at Kit Desk to collect order</span>
                 </div>
               </div>
             </div>

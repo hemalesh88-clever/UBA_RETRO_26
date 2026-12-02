@@ -44,7 +44,6 @@ import {
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 
 type SortOption = 'date' | 'name' | 'slots';
 
@@ -308,7 +307,6 @@ export default function SquadHub() {
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-2xl p-5 sm:p-6 bg-forest text-cream border border-gold/45 shadow-lg shadow-forest/20 flex flex-col md:flex-row md:items-center justify-between gap-4"
         >
-          <ArenaBackdrop3D variant="panel" accent="orange" />
           <div className="relative z-10 min-w-0">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold mb-1.5">
               <Sparkles className="w-3.5 h-3.5" /> Squad Formation &amp; Discovery Hub

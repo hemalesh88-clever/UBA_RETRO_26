@@ -31,7 +31,6 @@ import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
 import BackToTop from '../components/ui/BackToTop';
 import StructuredSearchInput from '../components/ui/StructuredSearchInput';
-import ArenaBackdrop3D from '../components/three/ArenaBackdrop3D';
 import {
   HeroSportCarousel,
   SportsNameMarquee,
@@ -272,7 +271,7 @@ export default function LandingPage() {
       {/* ─── RESTRUCTURED ASYMMETRIC SPLIT INTERACTIVE HERO (Deep Forest Institutional Framing) ─── */}
       <section
         ref={heroSectionRef}
-        className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-10 sm:py-24 bg-forest-deep"
+        className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-24 sm:py-24 bg-forest"
       >
         <div className="absolute inset-0 z-0">
           <AnimatePresence mode="wait">
@@ -282,18 +281,17 @@ export default function LandingPage() {
               alt={activeSport ? activeSport.name : `${eventTitle} Arena`}
               decoding="async"
               fetchPriority="high"
-              initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.03 }}
-              animate={{ opacity: 0.55, scale: 1 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0.35 }}
+              initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.03 }}
+              animate={{ opacity: 0.72, scale: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0.45 }}
               transition={{ duration: 0.45 }}
               className="w-full h-full object-cover object-center"
             />
           </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/90 via-forest/70 to-forest-deep" />
-          <div className="absolute inset-0 bg-gradient-to-r from-forest-deep/95 via-forest/65 to-forest-deep/80" />
+          <div className="absolute inset-0 bg-gradient-to-b from-forest/65 via-forest/38 to-forest/72" />
+          <div className="absolute inset-0 bg-gradient-to-r from-forest/70 via-forest/38 to-forest/55" />
         </div>
 
-        <ArenaBackdrop3D variant="hero" accent={activeSport?.teamCapacity === 1 ? 'emerald' : 'orange'} />
         <HeroSpotlightLayer sectionRef={heroSectionRef} />
         <FloatingHeroAccents sectionRef={heroSectionRef} />
 
@@ -978,7 +976,7 @@ export default function LandingPage() {
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-white/15">
-                      <BrandLogos variant="pass" showEventTitle={false} />
+                      <BrandLogos variant="pass" />
                       <div className="flex items-center gap-2">
                         <div className="inline-flex bg-forest-deep/90 border border-white/15 rounded-xl p-0.5 text-[11px] font-semibold">
                           <button
@@ -1323,14 +1321,13 @@ export default function LandingPage() {
 
       {/* ─── COMPACT FOOTER (Institutional Forest Green with Golden Atmospheric Particles) ─── */}
       <footer className="relative overflow-hidden bg-forest border-t border-gold/30 pt-6 pb-24 sm:pt-7 md:pb-7 text-cream">
-        <ArenaBackdrop3D variant="subtle" accent="orange" className="opacity-45" />
         <motion.div
           {...scrollRevealProps(0)}
           className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6"
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <BrandLogos variant="pass" showEventTitle={false} />
+              <BrandLogos variant="sidebar" />
               <span className="text-xs text-cream/80">
                 {eventSettings?.clubInfo || 'UBA Club — Rajalakshmi Institute of Technology, Chennai'}
               </span>

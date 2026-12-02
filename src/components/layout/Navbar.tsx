@@ -123,7 +123,7 @@ export default function Navbar() {
         className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
           solidBar
             ? 'bg-forest/95 backdrop-blur-xl border-b border-gold/30 shadow-lg shadow-charcoal/20'
-            : 'bg-gradient-to-b from-forest-deep/95 via-forest-deep/70 to-transparent'
+            : 'bg-gradient-to-b from-forest/75 via-forest/40 to-transparent'
         }`}
         initial={{ y: -80 }}
         animate={{ y: 0 }}
@@ -286,8 +286,8 @@ export default function Navbar() {
                   type="button"
                   onClick={() => handleSectionNav(item.id)}
                   aria-current={activeSection ? 'location' : undefined}
-                  className={`relative flex flex-col items-center justify-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-inset ${
-                    activeSection ? 'text-gold font-semibold' : 'text-cream/75 hover:text-white'
+                  className={`relative min-h-[44px] flex flex-col items-center justify-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-inset ${
+                    activeSection ? 'text-gold font-semibold' : 'text-cream/90 hover:text-white'
                   }`}
                 >
                   {activeSection && (

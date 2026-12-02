@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import {
   confirmStudentGoodsDelivery,
   setTeamCheckInStatus,
@@ -733,8 +732,7 @@ export default function AdminQRScanner() {
                 />
 
                 {!cameraActive && status !== 'processing' && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-forest-deep/95 p-6 text-center overflow-hidden">
-                    <ArenaBackdrop3D variant="subtle" accent="emerald" />
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-forest/90 p-6 text-center overflow-hidden">
                     <div className="relative z-10 flex flex-col items-center">
                       {status === 'starting' ? (
                         <>

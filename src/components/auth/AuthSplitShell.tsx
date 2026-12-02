@@ -4,7 +4,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Users } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
 import PortalStage3D from '../three/PortalStage3D';
-import ArenaBackdrop3D from '../three/ArenaBackdrop3D';
 import { type SportData, useAppStore } from '../../store/appStore';
 import {
   getDisplayEventTitle,
@@ -79,23 +78,19 @@ export function AuthSplitLayout() {
             initial={false}
             animate={{ x: isDesktop ? (isLogin ? '0%' : '100%') : '0%' }}
             transition={panelTransition}
-            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-forest-deep"
+            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-forest"
           >
             <div className="relative w-full h-full flex overflow-hidden">
               <motion.img
                 key={bgSrc}
                 src={bgSrc}
                 alt={activeShowcaseSport?.name || eventTitle}
-                initial={{ opacity: 0.35, scale: 1.04 }}
-                animate={{ opacity: 0.48, scale: 1 }}
+                initial={{ opacity: 0.45, scale: 1.04 }}
+                animate={{ opacity: 0.65, scale: 1 }}
                 transition={{ duration: 0.5 }}
                 className="absolute inset-0 w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-br from-forest-deep/90 via-forest/75 to-forest-deep/95" />
-              <ArenaBackdrop3D
-                variant="panel"
-                accent={activeShowcaseSport?.teamCapacity === 1 ? 'emerald' : 'orange'}
-              />
+              <div className="absolute inset-0 bg-gradient-to-br from-forest/70 via-forest/48 to-forest/75" />
 
               <div className="relative z-10 flex flex-col items-center justify-center text-center p-10 xl:p-12 w-full">
                 {/* Clickable institutional logo -> Landing Page */}

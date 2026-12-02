@@ -14,7 +14,6 @@ import {
   Sparkles,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import { getAllSportsAdmin, getAllStudents, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
 import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import { formatDate, formatDateTime, formatStudentAcademic, getDisplayEventTitle, getSportName, getStatusColor } from '../../utils/helpers';
@@ -120,7 +119,6 @@ export default function AdminDashboard() {
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-2xl p-6 bg-forest text-cream border border-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg shadow-charcoal/15"
         >
-          <ArenaBackdrop3D variant="panel" accent="orange" />
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />

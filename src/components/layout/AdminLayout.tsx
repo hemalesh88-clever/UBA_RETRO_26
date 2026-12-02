@@ -84,7 +84,7 @@ function SidebarContent({
         <BrandLogos variant="sidebar" />
       </Link>
 
-      <nav className="flex-1 px-3 py-4 space-y-4 overflow-hidden">
+      <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto" aria-label="Admin console navigation">
         {navGroups.map((group) => (
           <div key={group.section}>
             <div className="text-[10px] font-bold text-gold/80 uppercase tracking-[0.2em] px-3.5 mb-1.5">
@@ -132,15 +132,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const { user } = useAppStore();
 
   useEffect(() => {
-    if (!profileOpen) return;
+    if (!profileOpen && !sidebarOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (profilePopoverRef.current && !profilePopoverRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
       }
     };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProfileOpen(false);
+        setSidebarOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, [profileOpen]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileOpen, sidebarOpen]);
 
   const handleLogout = async () => {
     setProfileOpen(false);
@@ -157,6 +167,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-clip">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <PortalStage3D accent="amber" showCanvas={false} />
       {/* Desktop Sidebar — Deep Forest Green (No scrollbar, clean compact nav) */}
       <aside className="hidden md:flex flex-col w-60 bg-forest text-cream border-r border-forest-pressed fixed inset-y-0 left-0 z-30 shadow-xl shadow-charcoal/15">
@@ -187,7 +203,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <button
                 type="button"
                 onClick={() => setSidebarOpen(false)}
-                className="absolute top-4 right-3 p-1.5 rounded-lg text-cream/80 hover:text-white hover:bg-white/10"
+                className="absolute top-3 right-2.5 w-11 h-11 min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-xl text-cream/85 hover:text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 aria-label="Close sidebar"
               >
                 <X className="w-5 h-5" />
@@ -207,12 +223,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
           <button
             type="button"
-            className="md:hidden w-10 h-10 rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors"
+            className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
           >
             <Menu className="w-5 h-5" />
           </button>
+          <span className="md:hidden font-display font-bold text-base tracking-wide text-forest uppercase truncate">
+            RETRO 26 · Admin
+          </span>
 
           <div className="flex-1" />
 
@@ -300,7 +319,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 max-w-full overflow-x-clip">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6 max-w-full overflow-x-clip focus:outline-none">{children}</main>
       </div>
       <BackToTop />
     </div>

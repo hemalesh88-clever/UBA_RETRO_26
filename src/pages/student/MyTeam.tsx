@@ -44,7 +44,6 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import StudentLayout from '../../components/layout/StudentLayout';
-import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 
 export default function MyTeamPage() {
   const { studentProfile, sports } = useAppStore();
@@ -230,7 +229,7 @@ export default function MyTeamPage() {
               {/* Institutional Team Header */}
               <div className="rounded-2xl">
                 <div className="card overflow-hidden p-0 relative">
-                  <div className="relative h-36 bg-forest-deep">
+                  <div className="relative h-36 bg-forest">
                     <img
                       src={getSportImage(sport || { id: team.sportId }, 960)}
                       alt={sport?.name || team.sportId}
@@ -242,10 +241,9 @@ export default function MyTeamPage() {
                           960
                         );
                       }}
-                      className="w-full h-full object-cover object-center opacity-55"
+                      className="w-full h-full object-cover object-center opacity-75"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/35 to-transparent" />
-                    <ArenaBackdrop3D variant="subtle" accent={team.status === 'full' ? 'emerald' : 'orange'} />
+                    <div className="absolute inset-0 bg-gradient-to-t from-forest/85 via-forest/25 to-transparent" />
                   </div>
                   <div className="p-6">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-5">

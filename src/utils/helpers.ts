@@ -345,7 +345,7 @@ export function formatStudentPassId(
     .slice(-4)
     .toUpperCase()
     .padStart(4, '0');
-  return `UBA-ORD-${rollTail}-${credTail}`;
+  return `RETRO-ORD-${rollTail}-${credTail}`;
 }
 
 /**
@@ -360,10 +360,10 @@ export function formatTeamPassId(
     .toUpperCase()
     .replace(/^UBA-/, '')
     .replace(/[^A-Z0-9]/g, '');
-  if (cleanCode) return `UBA-GATE-${cleanCode}`;
+  if (cleanCode) return `RETRO-GATE-${cleanCode}`;
   const fallback = String(credId || 'ENTRY')
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(-6)
     .toUpperCase();
-  return `UBA-GATE-${fallback}`;
+  return `RETRO-GATE-${fallback}`;
 }

@@ -59,11 +59,6 @@ export default function BrandLogos({
   if (variant === 'pass') {
     return (
       <div className="inline-flex items-center gap-2.5 min-w-0">
-        <UbaLogoEmblem
-          size={34}
-          className="w-8 h-8 rounded-full border border-gold/55 flex-shrink-0"
-        />
-        <span className="h-5 w-px bg-white/25 flex-shrink-0" aria-hidden="true" />
         <img
           src="/logos/rit-logo.png"
           alt="Rajalakshmi Institute of Technology"

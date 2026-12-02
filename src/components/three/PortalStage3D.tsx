@@ -1,18 +1,14 @@
-import ArenaBackdrop3D from './ArenaBackdrop3D';
-
 interface PortalStage3DProps {
   accent?: 'orange' | 'emerald' | 'amber';
   showCanvas?: boolean;
 }
 
 /**
- * Lightweight fixed 3D spatial arena backdrop shared across portal pages.
- * Renders a GPU-composited perspective floor grid + ambient volumetric glow
- * + subtle 3D orbital canvas with near-zero CPU overhead.
+ * Lightweight fixed spatial arena backdrop shared across portal pages.
+ * Renders an ambient volumetric glow without distracting wireframe geometry.
  */
 export default function PortalStage3D({
   accent = 'orange',
-  showCanvas = true,
 }: PortalStage3DProps) {
   const glowStyle =
     accent === 'emerald'
@@ -24,8 +20,7 @@ export default function PortalStage3D({
   return (
     <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
       <div className="absolute inset-0" style={{ background: glowStyle }} />
-      <div className="perspective-arena-floor opacity-30" />
-      {showCanvas && <ArenaBackdrop3D variant="subtle" accent={accent} />}
+      <div className="perspective-arena-floor opacity-20" />
     </div>
   );
 }
