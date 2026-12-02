@@ -379,8 +379,15 @@ export default function MyTeamPage() {
                     <div className="space-y-4">
                       {joinRequests.length > 0 && (
                         <div className="space-y-2.5">
-                          <div className="text-xs font-semibold uppercase tracking-wider text-success flex items-center gap-1.5">
-                            <UserPlus className="w-3.5 h-3.5" /> Incoming Join Requests ({joinRequests.length})
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-xs font-semibold uppercase tracking-wider text-success flex items-center gap-1.5">
+                              <UserPlus className="w-3.5 h-3.5" /> Incoming Join Requests ({joinRequests.length})
+                            </div>
+                            {(team.status !== 'incomplete' || team.memberCount >= team.capacity) && (
+                              <span className="text-[11px] text-gold-ink font-medium">
+                                Roster full — decline extra requests or free a slot first
+                              </span>
+                            )}
                           </div>
                           {joinRequests.map((req) => (
                             <div

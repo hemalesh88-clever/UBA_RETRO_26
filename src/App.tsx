@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { WifiOff } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
@@ -30,7 +30,7 @@ import {
   INITIAL_EVENT_SETTINGS,
   INITIAL_SPORTS,
 } from './store/appStore';
-import { formatAuthorizedDomainsLabel, validateAuthorizedEmail } from './utils/helpers';
+import { formatAuthorizedDomainsLabel, scrollPortalToTop, validateAuthorizedEmail } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
@@ -79,6 +79,15 @@ function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   if (user && isAdmin) return <Navigate to="/admin" replace />;
   if (user && studentProfile) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
+}
+
+function ScrollToTopOnRouteChange() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (pathname === '/' && hash) return;
+    scrollPortalToTop();
+  }, [pathname, hash]);
+  return null;
 }
 
 export default function App() {
@@ -321,6 +330,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTopOnRouteChange />
       {isOffline && (
         <div
           role="status"

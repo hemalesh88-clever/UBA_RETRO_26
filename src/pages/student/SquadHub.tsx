@@ -8,6 +8,7 @@ import {
   getTeam,
   requestToJoinTeam,
   requestToJoinTeamByCode,
+  subscribePublicTeams,
   subscribeTeamRequestsForStudent,
 } from '../../lib/firestore';
 import { useAppStore, type PublicTeamData, type TeamRequestData } from '../../store/appStore';
@@ -80,40 +81,41 @@ export default function SquadHub() {
   const mySport = getSportById(studentProfile?.selectedSport, sports);
   const alreadyInTeam = Boolean(studentProfile?.teamId);
 
-  const fetchTeams = async (force = false, filterVal = sportFilter) => {
-    setLoadingTeams(true);
+  const fetchTeams = async (force = false) => {
     try {
-      const list = await getPublicTeams(filterVal !== 'all' ? filterVal : undefined, force);
-      setTeams(list.filter((t) => t.status !== 'disbanded'));
+      const list = await getPublicTeams(undefined, force);
+      setTeams(list);
     } catch {
-      toast.error('Failed to load teams');
+      toast.error('Failed to refresh teams');
     } finally {
       setLoadingTeams(false);
     }
   };
 
   useEffect(() => {
-    let active = true;
-    getPublicTeams(sportFilter !== 'all' ? sportFilter : undefined, false)
-      .then((list) => {
-        if (!active) return;
-        setTeams(list.filter((t) => t.status !== 'disbanded'));
-      })
-      .catch(() => {
-        if (active) toast.error('Failed to load teams');
-      })
-      .finally(() => {
-        if (active) setLoadingTeams(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [sportFilter]);
+    const unsub = subscribePublicTeams(
+      (list) => {
+        setTeams(list);
+        setLoadingTeams(false);
+      },
+      () => {
+        // Fallback one-time read if real-time listener is interrupted
+        getPublicTeams(undefined, true)
+          .then(setTeams)
+          .catch(() => toast.error('Failed to load teams'))
+          .finally(() => setLoadingTeams(false));
+      }
+    );
+    return unsub;
+  }, []);
 
   useEffect(() => {
     if (!studentProfile?.uid) return;
     return subscribeTeamRequestsForStudent(studentProfile.uid, setMyRequests);
   }, [studentProfile?.uid]);
+
+  const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+  const liveTeams = useMemo(() => teams.filter((t) => t.status !== 'disbanded'), [teams]);
 
   const joinRequestByTeamId = useMemo(() => {
     const map = new Map<string, TeamRequestData>();
@@ -126,13 +128,13 @@ export default function SquadHub() {
   }, [myRequests]);
 
   const activePendingJoinRequests = useMemo(
-    () => myRequests.filter((r) => r.type === 'join' && r.status === 'pending'),
-    [myRequests]
+    () => (alreadyInTeam ? [] : myRequests.filter((r) => r.type === 'join' && r.status === 'pending')),
+    [myRequests, alreadyInTeam]
   );
 
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return teams
+    return liveTeams
       .filter((t) => {
         const matchSport = sportFilter === 'all' || t.sportId === sportFilter;
         const matchSearch =
@@ -144,13 +146,21 @@ export default function SquadHub() {
       .sort((a, b) => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
         if (sortBy === 'slots') {
-          const slotsA = Math.max(0, a.capacity - a.memberCount);
-          const slotsB = Math.max(0, b.capacity - b.memberCount);
-          return slotsB - slotsA;
+          const openA = a.status === 'incomplete' ? Math.max(0, a.capacity - a.memberCount) : 0;
+          const openB = b.status === 'incomplete' ? Math.max(0, b.capacity - b.memberCount) : 0;
+          if (openB !== openA) return openB - openA;
+          const myA = a.sportId === studentProfile?.selectedSport ? 1 : 0;
+          const myB = b.sportId === studentProfile?.selectedSport ? 1 : 0;
+          if (myB !== myA) return myB - myA;
         }
         return b.createdAt.getTime() - a.createdAt.getTime();
       });
-  }, [teams, sportFilter, search, sortBy, sports]);
+  }, [liveTeams, sportFilter, search, sortBy, sports, studentProfile?.selectedSport]);
+
+  const openSquadsCount = useMemo(
+    () => filteredTeams.filter((t) => t.status === 'incomplete' && t.memberCount < t.capacity).length,
+    [filteredTeams]
+  );
 
   const totalOpenSlots = useMemo(
     () =>
@@ -165,6 +175,10 @@ export default function SquadHub() {
     e.preventDefault();
     if (submittingCreateRef.current || creatingTeam) return;
     if (!studentProfile) return;
+    if (studentProfile.status !== 'active') {
+      toast.error('Your student account is inactive and cannot create a squad.');
+      return;
+    }
     if (studentProfile.teamId) {
       toast.error('You are already assigned to a team.');
       return;
@@ -194,8 +208,9 @@ export default function SquadHub() {
         id: teamId,
         name: cleanName,
         code: team?.code || '',
-        status: team?.status || 'incomplete',
+        status: team?.status || (mySport.teamCapacity === 1 ? 'full' : 'incomplete'),
       });
+      setTeamName('');
       toast.success('Squad created successfully!');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to create team';
@@ -328,7 +343,7 @@ export default function SquadHub() {
           </div>
         </motion.div>
 
-        {alreadyInTeam && (
+        {alreadyInTeam && !created && (
           <div className="p-4 rounded-2xl bg-gold/15 border border-gold/45 text-gold-ink text-xs flex flex-wrap items-center justify-between gap-3">
             <span className="flex items-center gap-2 font-medium">
               <Lock className="w-4 h-4 flex-shrink-0" />
@@ -567,7 +582,7 @@ export default function SquadHub() {
             {/* Real-time Discovery Radar Strip */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'Open Squads', value: filteredTeams.length, color: 'text-forest' },
+                { label: 'Open Squads', value: openSquadsCount, color: 'text-forest' },
                 { label: 'Open Slots', value: totalOpenSlots, color: 'text-success' },
                 { label: 'My Requests', value: activePendingJoinRequests.length, color: 'text-gold-ink' },
               ].map((item) => (
@@ -588,28 +603,47 @@ export default function SquadHub() {
                   <Clock className="w-4 h-4" /> Pending Join Requests ({activePendingJoinRequests.length})
                 </div>
                 <div className="space-y-2">
-                  {activePendingJoinRequests.map((req) => (
-                    <div
-                      key={req.id}
-                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-cream border border-stone"
-                    >
-                      <div className="min-w-0">
-                        <div className="text-forest text-xs sm:text-sm font-semibold truncate">{req.teamName}</div>
-                        <div className="text-[11px] text-charcoal-muted">
-                          {req.teamCode ? `Code: ${req.teamCode} · ` : ''}Awaiting Team Leader approval
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleCancelRequest(req.id)}
-                        disabled={cancellingId === req.id}
-                        className="btn-ghost text-xs py-1 px-2.5 text-terracotta-dark hover:bg-terracotta/10 border border-terracotta/30 flex-shrink-0"
+                  {activePendingJoinRequests.map((req) => {
+                    const targetTeam = teamById.get(req.teamId);
+                    const statusLabel = !targetTeam
+                      ? `${req.teamCode ? `Code: ${req.teamCode} · ` : ''}Awaiting Team Leader approval`
+                      : targetTeam.status === 'disbanded'
+                        ? 'Squad disbanded — cancel request'
+                        : targetTeam.status === 'full' || targetTeam.memberCount >= targetTeam.capacity
+                          ? 'Squad is now full — cancel request'
+                          : targetTeam.status === 'closed'
+                            ? 'Squad closed to new requests — cancel request'
+                            : `${req.teamCode ? `Code: ${req.teamCode} · ` : ''}${Math.max(0, targetTeam.capacity - targetTeam.memberCount)} slot${targetTeam.capacity - targetTeam.memberCount === 1 ? '' : 's'} left · Awaiting approval`;
+                    const isStaleTarget =
+                      Boolean(targetTeam) &&
+                      (targetTeam!.status !== 'incomplete' || targetTeam!.memberCount >= targetTeam!.capacity);
+                    return (
+                      <div
+                        key={req.id}
+                        className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border ${
+                          isStaleTarget
+                            ? 'bg-terracotta/5 border-terracotta/30'
+                            : 'bg-cream border-stone'
+                        }`}
                       >
-                        {cancellingId === req.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
-                        Cancel
-                      </button>
-                    </div>
-                  ))}
+                        <div className="min-w-0">
+                          <div className="text-forest text-xs sm:text-sm font-semibold truncate">{req.teamName}</div>
+                          <div className={`text-[11px] ${isStaleTarget ? 'text-terracotta-dark font-medium' : 'text-charcoal-muted'}`}>
+                            {statusLabel}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCancelRequest(req.id)}
+                          disabled={cancellingId === req.id}
+                          className="btn-ghost text-xs py-1 px-2.5 text-terracotta-dark hover:bg-terracotta/10 border border-terracotta/30 flex-shrink-0"
+                        >
+                          {cancellingId === req.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <X className="w-3.5 h-3.5" />}
+                          Cancel
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}

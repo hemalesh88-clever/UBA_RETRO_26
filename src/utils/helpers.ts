@@ -324,3 +324,10 @@ export function buildWhatsAppInviteUrl(
   const text = `Join my UBA Retro'26 squad "${teamName}"${sportLabel}!\nTeam Invite Code: ${code}\nRequest to join at: ${portalUrl}/squads`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+export function scrollPortalToTop(): void {
+  if (typeof window === 'undefined') return;
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+}

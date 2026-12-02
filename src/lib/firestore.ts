@@ -907,6 +907,35 @@ export async function initializeDefaultSports(
   return { added, updated, deactivated };
 }
 
+async function cancelPendingJoinRequestsForStudent(
+  studentId: string,
+  onlyDifferentSportId?: string
+): Promise<void> {
+  try {
+    const q = query(collection(db, 'teamRequests'), where('studentId', '==', studentId));
+    const snap = await getDocs(q);
+    const stalePending = snap.docs.filter((d) => {
+      const data = d.data();
+      if (data.status !== 'pending' || data.type !== 'join') return false;
+      return onlyDifferentSportId ? data.sportId !== onlyDifferentSportId : true;
+    });
+    if (stalePending.length > 0) {
+      const batch = writeBatch(db);
+      stalePending.forEach((d) => {
+        batch.update(d.ref, {
+          status: 'cancelled',
+          resolvedBy: studentId,
+          resolvedAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      });
+      await batch.commit();
+    }
+  } catch {
+    // Non-critical cleanup if rules or network prevent immediate cancel
+  }
+}
+
 export async function changeStudentSport(
   uid: string,
   newSportId: string,
@@ -942,28 +971,7 @@ export async function changeStudentSport(
   });
 
   // Cancel any stale pending join requests from previous sport selections cleanly
-  try {
-    const q = query(collection(db, 'teamRequests'), where('studentId', '==', uid));
-    const snap = await getDocs(q);
-    const stalePending = snap.docs.filter((d) => {
-      const data = d.data();
-      return data.status === 'pending' && data.type === 'join' && data.sportId !== newSportId;
-    });
-    if (stalePending.length > 0) {
-      const batch = writeBatch(db);
-      stalePending.forEach((d) => {
-        batch.update(d.ref, {
-          status: 'cancelled',
-          resolvedBy: uid,
-          resolvedAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      });
-      await batch.commit();
-    }
-  } catch {
-    // Non-critical cleanup if rules or network prevent immediate cancel
-  }
+  await cancelPendingJoinRequestsForStudent(uid, newSportId);
   invalidateStudentReadCaches();
 }
 
@@ -994,22 +1002,30 @@ function syncPublicTeamInTx(
     capacity: number;
     status: string;
     createdAt?: unknown;
-  }
+  },
+  existingPublicTeamSnap?: import('firebase/firestore').DocumentSnapshot
 ): void {
-  tx.set(
-    doc(db, 'publicTeams', teamId),
-    {
+  const publicTeamRef = doc(db, 'publicTeams', teamId);
+  if (existingPublicTeamSnap?.exists()) {
+    tx.update(publicTeamRef, {
       name: payload.name,
-      sportId: payload.sportId,
       leaderId: payload.leaderId,
       memberCount: payload.memberCount,
-      capacity: payload.capacity,
       status: payload.status,
-      createdAt: payload.createdAt || serverTimestamp(),
       updatedAt: serverTimestamp(),
-    },
-    { merge: true }
-  );
+    });
+    return;
+  }
+  tx.set(publicTeamRef, {
+    name: payload.name,
+    sportId: payload.sportId,
+    leaderId: payload.leaderId,
+    memberCount: payload.memberCount,
+    capacity: payload.capacity,
+    status: payload.status,
+    createdAt: payload.createdAt || serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
 }
 
 export async function createTeam(
@@ -1018,8 +1034,38 @@ export async function createTeam(
   sportId: string,
   capacity: number
 ): Promise<string> {
+  const cleanName = name.trim().slice(0, 60);
+  if (cleanName.length < 2) {
+    throw new Error('Team name must be at least 2 characters.');
+  }
+  if (!sportId) {
+    throw new Error('Select an active priority sport first before creating a team.');
+  }
+
+  // Prevent duplicate active team names within the same sport (best-effort)
+  try {
+    const existing = await getDocs(
+      query(collection(db, 'publicTeams'), where('sportId', '==', sportId), limit(600))
+    );
+    const normTarget = cleanName.toLowerCase();
+    const conflict = existing.docs.some((d) => {
+      const data = d.data();
+      return (
+        data.status !== 'disbanded' &&
+        String(data.name || '').trim().toLowerCase() === normTarget
+      );
+    });
+    if (conflict) {
+      throw new Error('A squad with this name already exists for this sport. Choose another name.');
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('already exists')) {
+      throw err;
+    }
+  }
+
   const code = await generateUniqueTeamCode();
-  const fallbackCapacity = Math.max(1, capacity);
+  const fallbackCapacity = Math.max(1, Math.min(100, Math.trunc(Number(capacity) || 1)));
 
   const newTeamId = await runTxWithRetry(async (tx) => {
     const studentRef = doc(db, 'students', leaderId);
@@ -1028,6 +1074,9 @@ export async function createTeam(
 
     if (!studentSnap.exists()) throw new Error('Student profile not found.');
     const studentData = studentSnap.data();
+    if (studentData.status !== 'active') {
+      throw new Error('Your student account is inactive and cannot create a team.');
+    }
     if (studentData.teamId) throw new Error('You already belong to a team.');
     if (studentData.selectedSport !== sportId) {
       throw new Error('You can only create a team for your registered sport.');
@@ -1038,7 +1087,7 @@ export async function createTeam(
       if (sportData.active === false) {
         throw new Error(`Registration for "${sportData.name || sportId}" is currently paused by the administrator.`);
       }
-      safeCapacity = Math.max(1, Number(sportData.teamCapacity) || fallbackCapacity);
+      safeCapacity = Math.max(1, Math.min(100, Math.trunc(Number(sportData.teamCapacity) || fallbackCapacity)));
     } else {
       const defaultSport = INITIAL_SPORTS.find((s) => s.id === sportId);
       if (!defaultSport) {
@@ -1066,12 +1115,13 @@ export async function createTeam(
     }
 
     const teamStatus = isFullImmediately ? 'full' : 'incomplete';
+    const safeLeaderName = (String(studentData.name || 'Team Leader').trim() || 'Team Leader').slice(0, 100);
     tx.set(teamRef, {
-      name: name.trim(),
+      name: cleanName,
       code,
       sportId,
       leaderId,
-      leaderName: studentData.name || 'Team Leader',
+      leaderName: safeLeaderName,
       memberIds: [leaderId],
       memberCount: 1,
       capacity: safeCapacity,
@@ -1082,7 +1132,7 @@ export async function createTeam(
     });
 
     syncPublicTeamInTx(tx, teamRef.id, {
-      name: name.trim(),
+      name: cleanName,
       sportId,
       leaderId,
       memberCount: 1,
@@ -1099,6 +1149,8 @@ export async function createTeam(
     tx.update(studentRef, { teamId: teamRef.id, teamRole: 'leader' });
     return teamRef.id;
   });
+
+  await cancelPendingJoinRequestsForStudent(leaderId);
   invalidateTeamReadCaches();
   return newTeamId;
 }
@@ -1163,7 +1215,8 @@ function applyMemberRemovalInTx(
   teamRef: import('firebase/firestore').DocumentReference,
   team: import('firebase/firestore').DocumentData,
   memberRef: import('firebase/firestore').DocumentReference,
-  memberId: string
+  memberId: string,
+  publicTeamSnap?: import('firebase/firestore').DocumentSnapshot
 ): void {
   const newMembers = (team.memberIds || []).filter((id: string) => id !== memberId);
   const newCount = newMembers.length;
@@ -1184,15 +1237,20 @@ function applyMemberRemovalInTx(
     updatedAt: serverTimestamp(),
   });
 
-  syncPublicTeamInTx(tx, teamRef.id, {
-    name: String(team.name || ''),
-    sportId: String(team.sportId || ''),
-    leaderId: String(team.leaderId || ''),
-    memberCount: newCount,
-    capacity: Number(team.capacity || 1),
-    status: newStatus,
-    createdAt: team.createdAt,
-  });
+  syncPublicTeamInTx(
+    tx,
+    teamRef.id,
+    {
+      name: String(team.name || ''),
+      sportId: String(team.sportId || ''),
+      leaderId: String(team.leaderId || ''),
+      memberCount: newCount,
+      capacity: Number(team.capacity || 1),
+      status: newStatus,
+      createdAt: team.createdAt,
+    },
+    publicTeamSnap
+  );
 
   tx.update(memberRef, { teamId: null, teamRole: null });
 }
@@ -1205,6 +1263,7 @@ function buildTeamRequestPayload(
   student: import('firebase/firestore').DocumentData,
   reason: string
 ) {
+  const safeStudentName = (String(student.name || 'Student').trim() || 'Student').slice(0, 100);
   return {
     type,
     teamId,
@@ -1213,7 +1272,7 @@ function buildTeamRequestPayload(
     sportId: team.sportId,
     leaderId: team.leaderId,
     studentId,
-    studentName: String(student.name || 'Student').slice(0, 100),
+    studentName: safeStudentName,
     studentEmail: String(student.email || '').slice(0, 254),
     studentRollNumber: String(student.rollNumber || '').slice(0, 64),
     studentAcademic: formatStudentAcademic(student as StudentProfile).slice(0, 100),
@@ -1246,6 +1305,12 @@ export async function requestToJoinTeam(
       if (!studentSnap.exists()) return { success: false, message: 'Student profile not found.' };
       const student = studentSnap.data();
       if (student.status !== 'active') return { success: false, message: 'Your student account is inactive.' };
+      if (!student.selectedSport) {
+        return {
+          success: false,
+          message: 'Please select your priority sport first before requesting to join a squad.',
+        };
+      }
       if (student.teamId) {
         return {
           success: false,
@@ -1255,15 +1320,18 @@ export async function requestToJoinTeam(
       if (!publicTeamSnap.exists()) return { success: false, message: 'Team does not exist.' };
 
       const team = publicTeamSnap.data();
+      if (team.leaderId === studentId) {
+        return { success: false, message: 'You are already the leader of this squad.' };
+      }
       if (team.status === 'disbanded') return { success: false, message: 'This team has been disbanded.' };
       if (team.status === 'closed') return { success: false, message: 'This team is not accepting new members.' };
-      if (team.status === 'full' || team.memberCount >= team.capacity) {
+      if (team.status === 'full' || Number(team.memberCount) >= Number(team.capacity)) {
         return { success: false, message: 'This team is already full.' };
       }
       if (team.sportId !== student.selectedSport) {
         return {
           success: false,
-          message: 'Sport mismatch — change your sport on Dashboard or choose a matching team.',
+          message: 'Sport mismatch — switch your priority sport or choose a squad for your registered sport.',
         };
       }
       if (reqSnap.exists() && reqSnap.data().status === 'pending') {
@@ -1307,13 +1375,22 @@ export async function requestToJoinTeamByCode(
   reason = ''
 ): Promise<{ success: boolean; message: string }> {
   const cleanCode = code.trim().toUpperCase();
-  if (!cleanCode) return { success: false, message: 'Please enter a team code.' };
-
-  const snap = await getDoc(doc(db, 'teamCodes', cleanCode));
-  if (!snap.exists()) {
-    return { success: false, message: 'Invalid team code. Please check and try again.' };
+  if (!/^[A-Z0-9-]{4,20}$/.test(cleanCode)) {
+    return { success: false, message: 'Invalid team code format. Codes look like UBA-XXXXXX.' };
   }
-  return requestToJoinTeam(studentId, String(snap.data().teamId), reason, cleanCode);
+
+  try {
+    const snap = await getDoc(doc(db, 'teamCodes', cleanCode));
+    if (!snap.exists()) {
+      return { success: false, message: 'Invalid team code. Please check with your captain and try again.' };
+    }
+    return requestToJoinTeam(studentId, String(snap.data().teamId), reason, cleanCode);
+  } catch (err: unknown) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : 'Unable to verify team code right now.',
+    };
+  }
 }
 
 export async function requestToLeaveTeam(
@@ -1425,7 +1502,12 @@ export async function respondToTeamRequest(
 
       const teamRef = doc(db, 'teams', String(reqData.teamId));
       const studentRef = doc(db, 'students', String(reqData.studentId));
-      const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
+      const publicTeamRef = doc(db, 'publicTeams', String(reqData.teamId));
+      const [teamSnap, studentSnap, publicTeamSnap] = await Promise.all([
+        tx.get(teamRef),
+        tx.get(studentRef),
+        tx.get(publicTeamRef),
+      ]);
       if (!teamSnap.exists()) throw new Error('Team no longer exists.');
       const team = teamSnap.data();
 
@@ -1444,6 +1526,9 @@ export async function respondToTeamRequest(
       const members: string[] = Array.isArray(team.memberIds) ? team.memberIds : [];
 
       if (reqData.type === 'join') {
+        if (student.status !== 'active') {
+          throw new Error(`${reqData.studentName}'s account is inactive.`);
+        }
         if (student.teamId) {
           throw new Error(`${reqData.studentName} already joined another team.`);
         }
@@ -1482,15 +1567,20 @@ export async function respondToTeamRequest(
           qrCredentialId,
           updatedAt: serverTimestamp(),
         });
-        syncPublicTeamInTx(tx, teamSnap.id, {
-          name: String(team.name || ''),
-          sportId: String(team.sportId || ''),
-          leaderId: String(team.leaderId || ''),
-          memberCount: newCount,
-          capacity: Number(team.capacity || 1),
-          status: nextStatus,
-          createdAt: team.createdAt,
-        });
+        syncPublicTeamInTx(
+          tx,
+          teamSnap.id,
+          {
+            name: String(team.name || ''),
+            sportId: String(team.sportId || ''),
+            leaderId: String(team.leaderId || ''),
+            memberCount: newCount,
+            capacity: Number(team.capacity || 1),
+            status: nextStatus,
+            createdAt: team.createdAt,
+          },
+          publicTeamSnap
+        );
         tx.update(studentRef, { teamId: teamSnap.id, teamRole: 'member' });
         tx.update(reqRef, {
           status: 'approved',
@@ -1511,7 +1601,14 @@ export async function respondToTeamRequest(
         throw new Error('Team leader cannot leave while other members remain.');
       }
 
-      applyMemberRemovalInTx(tx, teamRef, team, studentRef, String(reqData.studentId));
+      applyMemberRemovalInTx(
+        tx,
+        teamRef,
+        team,
+        studentRef,
+        String(reqData.studentId),
+        publicTeamSnap
+      );
       tx.update(reqRef, {
         status: 'approved',
         resolvedAt: serverTimestamp(),
@@ -1787,6 +1884,25 @@ export async function getPublicTeams(
   return promise;
 }
 
+export function subscribePublicTeams(
+  cb: (teams: PublicTeamData[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, 'publicTeams'), orderBy('createdAt', 'desc'), limit(2500));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((d) => mapPublicTeamDoc(d.id, d.data()));
+      publicTeamsAllCache = { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
+      cb(list);
+    },
+    (error) => {
+      console.warn('Public teams listener failed:', error);
+      onError?.(error);
+    }
+  );
+}
+
 export async function removeMemberFromTeam(
   teamId: string,
   memberId: string,
@@ -1806,7 +1922,12 @@ export async function removeMemberFromTeam(
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
     const memberRef = doc(db, 'students', memberId);
-    const [teamSnap] = await Promise.all([tx.get(teamRef), tx.get(memberRef)]);
+    const publicTeamRef = doc(db, 'publicTeams', teamId);
+    const [teamSnap, , publicTeamSnap] = await Promise.all([
+      tx.get(teamRef),
+      tx.get(memberRef),
+      tx.get(publicTeamRef),
+    ]);
 
     if (!teamSnap.exists()) throw new Error('Team not found.');
     const team = teamSnap.data();
@@ -1819,7 +1940,7 @@ export async function removeMemberFromTeam(
       throw new Error('Cannot remove the team leader directly. Transfer leadership or disband the team.');
     }
 
-    applyMemberRemovalInTx(tx, teamRef, team, memberRef, memberId);
+    applyMemberRemovalInTx(tx, teamRef, team, memberRef, memberId, publicTeamSnap);
   });
 
   if (isAdminActor) {
@@ -1864,7 +1985,11 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
     const studentRef = doc(db, 'students', leaderId);
-    const teamSnap = await tx.get(teamRef);
+    const publicTeamRef = doc(db, 'publicTeams', teamId);
+    const [teamSnap, publicTeamSnap] = await Promise.all([
+      tx.get(teamRef),
+      tx.get(publicTeamRef),
+    ]);
     if (!teamSnap.exists()) throw new Error('Team not found.');
     const team = teamSnap.data();
 
@@ -1885,15 +2010,20 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
       qrCredentialId: null,
       updatedAt: serverTimestamp(),
     });
-    syncPublicTeamInTx(tx, teamRef.id, {
-      name: String(team.name || ''),
-      sportId: String(team.sportId || ''),
-      leaderId: String(team.leaderId || ''),
-      memberCount: 0,
-      capacity: Number(team.capacity || 1),
-      status: 'disbanded',
-      createdAt: team.createdAt,
-    });
+    syncPublicTeamInTx(
+      tx,
+      teamRef.id,
+      {
+        name: String(team.name || ''),
+        sportId: String(team.sportId || ''),
+        leaderId: String(team.leaderId || ''),
+        memberCount: 0,
+        capacity: Number(team.capacity || 1),
+        status: 'disbanded',
+        createdAt: team.createdAt,
+      },
+      publicTeamSnap
+    );
     tx.update(studentRef, { teamId: null, teamRole: null });
   });
   invalidateTeamReadCaches();
@@ -1919,7 +2049,12 @@ export async function adminAssignStudentToTeam(
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
     const studentRef = doc(db, 'students', studentId);
-    const [teamSnap, studentSnap] = await Promise.all([tx.get(teamRef), tx.get(studentRef)]);
+    const publicTeamRef = doc(db, 'publicTeams', teamId);
+    const [teamSnap, studentSnap, publicTeamSnap] = await Promise.all([
+      tx.get(teamRef),
+      tx.get(studentRef),
+      tx.get(publicTeamRef),
+    ]);
     if (!teamSnap.exists()) throw new Error('Team not found.');
     if (!studentSnap.exists()) throw new Error('Student not found.');
     const team = teamSnap.data();
@@ -1951,15 +2086,20 @@ export async function adminAssignStudentToTeam(
       qrCredentialId: qrCredId,
       updatedAt: serverTimestamp(),
     });
-    syncPublicTeamInTx(tx, teamRef.id, {
-      name: String(team.name || ''),
-      sportId: String(team.sportId || ''),
-      leaderId: String(team.leaderId || ''),
-      memberCount: newCount,
-      capacity: Number(team.capacity || 1),
-      status: newStatus,
-      createdAt: team.createdAt,
-    });
+    syncPublicTeamInTx(
+      tx,
+      teamRef.id,
+      {
+        name: String(team.name || ''),
+        sportId: String(team.sportId || ''),
+        leaderId: String(team.leaderId || ''),
+        memberCount: newCount,
+        capacity: Number(team.capacity || 1),
+        status: newStatus,
+        createdAt: team.createdAt,
+      },
+      publicTeamSnap
+    );
     tx.update(studentRef, { teamId, teamRole: 'member' });
   });
 
@@ -1993,7 +2133,12 @@ export async function adminChangeTeamLeader(
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
     const newLeaderRef = doc(db, 'students', newLeaderId);
-    const [teamSnap, newLeaderSnap] = await Promise.all([tx.get(teamRef), tx.get(newLeaderRef)]);
+    const publicTeamRef = doc(db, 'publicTeams', teamId);
+    const [teamSnap, newLeaderSnap, publicTeamSnap] = await Promise.all([
+      tx.get(teamRef),
+      tx.get(newLeaderRef),
+      tx.get(publicTeamRef),
+    ]);
     if (!teamSnap.exists()) throw new Error('Team not found.');
     if (!newLeaderSnap.exists()) throw new Error('New leader profile not found.');
     const team = teamSnap.data();
@@ -2011,15 +2156,20 @@ export async function adminChangeTeamLeader(
       leaderName: newLeaderSnap.data().name || 'Team Leader',
       updatedAt: serverTimestamp(),
     });
-    syncPublicTeamInTx(tx, teamRef.id, {
-      name: String(team.name || ''),
-      sportId: String(team.sportId || ''),
-      leaderId: newLeaderId,
-      memberCount: Number(team.memberCount ?? members.length),
-      capacity: Number(team.capacity || 1),
-      status: String(team.status || 'incomplete'),
-      createdAt: team.createdAt,
-    });
+    syncPublicTeamInTx(
+      tx,
+      teamRef.id,
+      {
+        name: String(team.name || ''),
+        sportId: String(team.sportId || ''),
+        leaderId: newLeaderId,
+        memberCount: Number(team.memberCount ?? members.length),
+        capacity: Number(team.capacity || 1),
+        status: String(team.status || 'incomplete'),
+        createdAt: team.createdAt,
+      },
+      publicTeamSnap
+    );
   });
 
   const resolvedActor = auth.currentUser?.uid || actorId;
@@ -2061,7 +2211,8 @@ export async function adminUpdateTeamDetails(
   const summaries: string[] = [];
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
-    const snap = await tx.get(teamRef);
+    const publicTeamRef = doc(db, 'publicTeams', teamId);
+    const [snap, publicTeamSnap] = await Promise.all([tx.get(teamRef), tx.get(publicTeamRef)]);
     if (!snap.exists()) throw new Error('Team not found.');
     const team = snap.data();
 
@@ -2111,15 +2262,20 @@ export async function adminUpdateTeamDetails(
       summaries.push(`Changed team status to ${updates.status}`);
     }
 
-    syncPublicTeamInTx(tx, teamRef.id, {
-      name: nextName,
-      sportId: String(team.sportId || ''),
-      leaderId: String(team.leaderId || ''),
-      memberCount: nextMemberCount,
-      capacity: Number(team.capacity || 1),
-      status: nextStatus,
-      createdAt: team.createdAt,
-    });
+    syncPublicTeamInTx(
+      tx,
+      teamRef.id,
+      {
+        name: nextName,
+        sportId: String(team.sportId || ''),
+        leaderId: String(team.leaderId || ''),
+        memberCount: nextMemberCount,
+        capacity: Number(team.capacity || 1),
+        status: nextStatus,
+        createdAt: team.createdAt,
+      },
+      publicTeamSnap
+    );
   });
 
   const resolvedActor = auth.currentUser?.uid || actorId;

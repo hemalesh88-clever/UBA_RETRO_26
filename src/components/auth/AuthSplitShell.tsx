@@ -49,14 +49,14 @@ export function AuthSplitLayout() {
 
   return (
     <AuthShowcaseContext.Provider value={{ selectedSport, setSelectedSport }}>
-      <div className="min-h-screen w-full bg-cream relative overflow-x-hidden">
+      <div className="min-h-screen w-full bg-cream relative overflow-x-clip">
         <PortalStage3D
           accent={activeShowcaseSport?.teamCapacity === 1 ? 'emerald' : 'orange'}
           showCanvas={false}
         />
 
         {/* Mobile/Tablet compact top logo banner (clicks redirect to landing page) */}
-        <div className="lg:hidden relative z-20 bg-forest text-cream px-4 py-3 rounded-b-[28px] border-b border-gold/40 shadow-md flex items-center justify-between gap-3">
+        <div className="lg:hidden sticky top-0 z-30 bg-forest text-cream px-4 py-3 rounded-b-[28px] border-b border-gold/40 shadow-md flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Return to Landing Page"

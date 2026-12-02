@@ -20,6 +20,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
+import { scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
@@ -73,7 +74,10 @@ function SidebarContent({
     <>
       <Link
         to="/admin"
-        onClick={onNavigate}
+        onClick={() => {
+          scrollPortalToTop();
+          onNavigate?.();
+        }}
         aria-label="Admin Console Home"
         className="flex items-center px-4 h-16 border-b border-white/15 hover:bg-white/[0.04] transition-colors flex-shrink-0"
       >
@@ -93,7 +97,10 @@ function SidebarContent({
                   <Link
                     key={item.path}
                     to={item.path}
-                    onClick={onNavigate}
+                    onClick={() => {
+                      scrollPortalToTop();
+                      onNavigate?.();
+                    }}
                     className={`relative admin-sidebar-item py-2.5 ${active ? 'text-white' : ''}`}
                   >
                     {active && (
@@ -149,7 +156,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-hidden">
+    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-clip">
       <PortalStage3D accent="amber" showCanvas={false} />
       {/* Desktop Sidebar — Deep Forest Green (No scrollbar, clean compact nav) */}
       <aside className="hidden md:flex flex-col w-60 bg-forest text-cream border-r border-forest-pressed fixed inset-y-0 left-0 z-30 shadow-xl shadow-charcoal/15">
@@ -197,7 +204,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-60 flex flex-col min-h-screen min-w-0">
-        <header className="sticky top-0 z-20 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
+        <header className="sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
           <button
             type="button"
             className="md:hidden w-10 h-10 rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors"
@@ -270,7 +277,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <div className="pt-2.5 border-t border-stone flex flex-col gap-1.5">
                       <Link
                         to="/admin/profile"
-                        onClick={() => setProfileOpen(false)}
+                        onClick={() => {
+                          scrollPortalToTop();
+                          setProfileOpen(false);
+                        }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
                         <Settings className="w-3.5 h-3.5" /> Settings
@@ -290,7 +300,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6 max-w-full overflow-x-hidden">{children}</main>
+        <main className="flex-1 p-4 md:p-6 max-w-full overflow-x-clip">{children}</main>
       </div>
       <BackToTop />
     </div>

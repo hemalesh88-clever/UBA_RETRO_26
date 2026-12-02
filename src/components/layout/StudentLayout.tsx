@@ -19,7 +19,7 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { formatStudentAcademic, getSportName } from '../../utils/helpers';
+import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
@@ -81,7 +81,10 @@ function StudentSidebarContent({
     <>
       <Link
         to="/dashboard"
-        onClick={onNavigate}
+        onClick={() => {
+          scrollPortalToTop();
+          onNavigate?.();
+        }}
         aria-label="Student Portal Home"
         className="flex items-center px-4 h-16 border-b border-white/15 hover:bg-white/[0.04] transition-colors flex-shrink-0"
       >
@@ -101,7 +104,10 @@ function StudentSidebarContent({
                   <Link
                     key={item.path}
                     to={item.path}
-                    onClick={onNavigate}
+                    onClick={() => {
+                      scrollPortalToTop();
+                      onNavigate?.();
+                    }}
                     className={`relative admin-sidebar-item py-2.5 ${active ? 'text-white' : ''}`}
                   >
                     {active && (
@@ -154,7 +160,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const sportLabel = getSportName(studentProfile?.selectedSport, sports);
 
   return (
-    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-hidden">
+    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-clip">
       <PortalStage3D accent={studentProfile?.teamId ? 'emerald' : 'amber'} showCanvas={false} />
 
       {/* Desktop Fixed Sidebar — Deep Forest Green (Admin UI parity) */}
@@ -203,7 +209,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-60 flex flex-col min-h-screen min-w-0">
-        <header className="sticky top-0 z-20 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
+        <header className="sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
           <button
             type="button"
             className="md:hidden w-10 h-10 rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors"
@@ -219,6 +225,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0" ref={profilePopoverRef}>
             <Link
               to="/team-qr"
+              onClick={scrollPortalToTop}
               aria-label="Open QR & Goods Pass"
               title="QR & Goods Pass"
               className="w-10 h-10 rounded-full bg-forest text-gold hover:bg-forest-hover hover:scale-[1.04] active:scale-[0.97] inline-flex items-center justify-center transition-all shadow-md shadow-forest/20 border-2 border-gold/60 ring-2 ring-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
@@ -289,14 +296,20 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     <div className="pt-2.5 border-t border-stone flex flex-col gap-1.5">
                       <Link
                         to="/profile"
-                        onClick={() => setProfileOpen(false)}
+                        onClick={() => {
+                          scrollPortalToTop();
+                          setProfileOpen(false);
+                        }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
                         <UserCircle2 className="w-3.5 h-3.5" /> My Profile & QR
                       </Link>
                       <Link
                         to="/settings"
-                        onClick={() => setProfileOpen(false)}
+                        onClick={() => {
+                          scrollPortalToTop();
+                          setProfileOpen(false);
+                        }}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
                         <Settings className="w-3.5 h-3.5" /> Settings
@@ -316,6 +329,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
             <Link
               to="/settings"
+              onClick={scrollPortalToTop}
               aria-label="Student Settings"
               title="Settings"
               className={`w-10 h-10 rounded-full border-2 inline-flex items-center justify-center transition-all shadow-sm hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
@@ -339,7 +353,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-5 md:p-6 max-w-full overflow-x-hidden">{children}</main>
+        <main className="flex-1 p-4 sm:p-5 md:p-6 max-w-full overflow-x-clip">{children}</main>
       </div>
       <BackToTop />
     </div>
