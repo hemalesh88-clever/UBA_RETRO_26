@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   Dumbbell,
-  Plus,
   UserPlus,
   Users,
   QrCode,
@@ -42,14 +41,14 @@ const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
     section: 'Arena & Squads',
     items: [
       { path: '/sports', icon: Dumbbell, label: 'Discover Sports' },
-      { path: '/create-team', icon: Plus, label: 'Create Squad' },
-      { path: '/join-team', icon: UserPlus, label: 'Join Squad' },
+      { path: '/squads', icon: UserPlus, label: 'Join / Create Squad' },
       { path: '/my-team', icon: Users, label: 'My Team' },
     ],
   },
   {
     section: 'Pass & Account',
     items: [
+      { path: '/profile', icon: UserCircle2, label: 'My Profile' },
       { path: '/team-qr', icon: QrCode, label: 'QR & Goods Pass' },
       { path: '/settings', icon: Settings, label: 'Settings' },
     ],
@@ -67,8 +66,16 @@ function StudentSidebarContent({
   onNavigate,
   navIdPrefix,
 }: StudentSidebarProps) {
-  const isActive = (path: string, end?: boolean) =>
-    end ? currentPath === path : currentPath.startsWith(path);
+  const isActive = (path: string, end?: boolean) => {
+    if (path === '/squads') {
+      return (
+        currentPath.startsWith('/squads') ||
+        currentPath.startsWith('/join-team') ||
+        currentPath.startsWith('/create-team')
+      );
+    }
+    return end ? currentPath === path : currentPath.startsWith(path);
+  };
 
   return (
     <>
@@ -280,6 +287,13 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     </div>
 
                     <div className="pt-2.5 border-t border-stone flex flex-col gap-1.5">
+                      <Link
+                        to="/profile"
+                        onClick={() => setProfileOpen(false)}
+                        className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                      >
+                        <UserCircle2 className="w-3.5 h-3.5" /> My Profile & QR
+                      </Link>
                       <Link
                         to="/settings"
                         onClick={() => setProfileOpen(false)}

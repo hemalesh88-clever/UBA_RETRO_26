@@ -101,10 +101,10 @@ export default function StudentSports() {
             )}
             {currentSportId && !hasTeam && (
               <Link
-                to="/join-team"
+                to="/squads"
                 className="inline-flex items-center gap-1.5 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-colors"
               >
-                Find Squad <ArrowRight className="w-3.5 h-3.5" />
+                Join / Create Squad <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}
           </div>
@@ -236,7 +236,7 @@ export default function StudentSports() {
                   <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1 border-t border-stone/60">
                     {isSelected ? (
                       <Link
-                        to={hasTeam ? '/my-team' : sport.teamCapacity === 1 ? '/create-team' : '/join-team'}
+                        to={hasTeam ? '/my-team' : '/squads'}
                         className="btn-secondary w-full text-[11px] sm:text-xs py-2 border-success/55 text-success hover:bg-success/10"
                       >
                         <ShieldCheck className="w-3.5 h-3.5" />
@@ -244,7 +244,7 @@ export default function StudentSports() {
                           ? 'Open My Team'
                           : sport.teamCapacity === 1
                           ? 'Activate Solo Entry'
-                          : 'Create / Join Squad'}
+                          : 'Join / Create Squad'}
                       </Link>
                     ) : hasTeam ? (
                       <button

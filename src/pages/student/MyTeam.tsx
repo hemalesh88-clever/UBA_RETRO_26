@@ -34,7 +34,6 @@ import {
   QrCode,
   Crown,
   UserX,
-  ArrowLeft,
   Loader2,
   LogOut,
   UserPlus,
@@ -208,9 +207,6 @@ export default function MyTeamPage() {
     <StudentLayout>
       <div className="max-w-4xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
-          <Link to="/dashboard" className="btn-ghost text-sm mb-6 inline-flex">
-            <ArrowLeft className="w-4 h-4" /> Back to Dashboard
-          </Link>
 
           {loading ? (
             <div className="flex items-center justify-center py-20">
@@ -225,8 +221,7 @@ export default function MyTeamPage() {
                   Create a squad or request to join an existing team (approval required from team leader).
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Link to="/create-team" className="btn-primary">Create Team</Link>
-                  <Link to="/join-team" className="btn-secondary">Request to Join Team</Link>
+                  <Link to="/squads" className="btn-primary">Create or Join Squad</Link>
                 </div>
               </div>
             </div>

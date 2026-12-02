@@ -21,7 +21,7 @@ export const OFFICIAL_GOODS_CATALOG: OfficialGoodCatalogItem[] = [
     category: 'Apparel',
     description: 'Official Forest & Gold athletic jersey worn during check-in and matches.',
     variants: ['S', 'M', 'L', 'XL', 'XXL'],
-    maxQuantity: 3,
+    maxQuantity: 1,
   },
   {
     id: 'sport-kit-pack',

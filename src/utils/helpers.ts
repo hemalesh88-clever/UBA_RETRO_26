@@ -321,6 +321,6 @@ export function buildWhatsAppInviteUrl(
 ): string {
   const portalUrl = typeof window !== 'undefined' ? window.location.origin : 'https://uba-event.web.app';
   const sportLabel = sportName ? ` (${sportName})` : '';
-  const text = `Join my UBA Retro'26 squad "${teamName}"${sportLabel}!\nTeam Invite Code: ${code}\nRequest to join at: ${portalUrl}/join-team`;
+  const text = `Join my UBA Retro'26 squad "${teamName}"${sportLabel}!\nTeam Invite Code: ${code}\nRequest to join at: ${portalUrl}/squads`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

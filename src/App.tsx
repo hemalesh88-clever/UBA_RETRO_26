@@ -42,8 +42,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
 const StudentSports = lazy(() => import('./pages/student/StudentSports'));
 const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
-const CreateTeamPage = lazy(() => import('./pages/student/CreateTeam'));
-const JoinTeamPage = lazy(() => import('./pages/student/JoinTeam'));
+const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
+const SquadHub = lazy(() => import('./pages/student/SquadHub'));
 const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
 const TeamQRPage = lazy(() => import('./pages/student/TeamQR'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
@@ -386,10 +386,26 @@ export default function App() {
             }
           />
           <Route
+            path="/profile"
+            element={
+              <ProtectedStudentRoute>
+                <StudentProfilePage />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/squads"
+            element={
+              <ProtectedStudentRoute>
+                <SquadHub />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
             path="/create-team"
             element={
               <ProtectedStudentRoute>
-                <CreateTeamPage />
+                <SquadHub />
               </ProtectedStudentRoute>
             }
           />
@@ -397,7 +413,7 @@ export default function App() {
             path="/join-team"
             element={
               <ProtectedStudentRoute>
-                <JoinTeamPage />
+                <SquadHub />
               </ProtectedStudentRoute>
             }
           />
