@@ -74,7 +74,7 @@
 
   body {
     @apply bg-cream text-charcoal font-sans antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
     text-rendering: optimizeSpeed;
   }
 

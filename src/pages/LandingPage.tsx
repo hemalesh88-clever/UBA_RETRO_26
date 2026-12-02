@@ -260,7 +260,7 @@ export default function LandingPage() {
       };
 
   return (
-    <div className="min-h-screen bg-cream text-charcoal overflow-x-hidden">
+    <div className="min-h-screen bg-cream text-charcoal overflow-x-clip">
       {/* Live Top Scroll Progress Indicator */}
       <motion.div
         style={{ scaleX }}
@@ -361,32 +361,36 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.26, ease: EASE_CURVE }}
-                className="flex flex-wrap items-center gap-3 mt-6"
+                className="mt-6 flex flex-col items-start gap-2.5"
               >
-                <MagneticWrap strength={4}>
-                  <Link
-                    to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
-                    className="inline-flex items-center gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
-                  >
-                    {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
-                    <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </Link>
-                </MagneticWrap>
-                <MagneticWrap strength={3}>
-                  <Link
-                    to="/login"
-                    className="inline-flex items-center gap-2 justify-center bg-cream hover:bg-cream-elevated active:scale-[0.98] border border-stone text-forest font-semibold text-sm sm:text-base px-6 py-3 min-h-[44px] rounded-2xl shadow-lg shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                  >
-                    Student Login
-                  </Link>
-                </MagneticWrap>
+                <div className="flex flex-nowrap items-center gap-1.5 min-[360px]:gap-2 sm:gap-3 max-w-full">
+                  <MagneticWrap strength={4} className="min-w-0 shrink">
+                    <Link
+                      to={heroSport ? `/register?sport=${heroSport.id}` : '/register'}
+                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all whitespace-nowrap max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                    >
+                      <span className="truncate">
+                        {heroSport ? `Register · ${heroSport.name}` : 'Register Now'}
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 flex-shrink-0" />
+                    </Link>
+                  </MagneticWrap>
+                  <MagneticWrap strength={3} className="flex-shrink-0">
+                    <Link
+                      to="/login"
+                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-cream hover:bg-cream-elevated active:scale-[0.98] border border-stone text-forest font-semibold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl shadow-lg shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    >
+                      Student Login
+                    </Link>
+                  </MagneticWrap>
+                </div>
                 {whatsappLink && (
                   <MagneticWrap strength={3}>
                     <a
                       href={whatsappLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-sm px-4 py-3 min-h-[44px] rounded-xl border border-cream/35 bg-forest/70 text-cream hover:bg-forest transition-colors"
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-2.5 min-h-[40px] rounded-xl border border-cream/35 bg-forest/70 text-cream hover:bg-forest transition-colors whitespace-nowrap"
                     >
                       <MessageCircle className="w-4 h-4 text-gold" />
                       WhatsApp
@@ -597,7 +601,7 @@ export default function LandingPage() {
                 </h3>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 p-1 rounded-2xl bg-cream border border-stone">
+              <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-cream border border-stone overflow-x-auto no-scrollbar max-w-full">
                 {(
                   [
                     { id: 'workflow', label: 'How It Works' },
@@ -612,7 +616,7 @@ export default function LandingPage() {
                       key={t.id}
                       type="button"
                       onClick={() => setActiveGuideTab(t.id)}
-                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${selected
+                      className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-colors ${selected
                         ? 'bg-forest text-cream shadow-sm'
                         : 'text-charcoal-muted hover:text-forest hover:bg-stone/35'
                         }`}
@@ -1339,16 +1343,16 @@ export default function LandingPage() {
                   ))}
                 </ul>
 
-                <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap gap-3">
+                <div className="mt-6 pt-5 border-t border-white/15 flex flex-nowrap items-center gap-2 sm:gap-3">
                   <Link
                     to="/register"
-                    className="inline-flex items-center justify-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl transition-colors flex-1 min-w-[160px]"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl transition-colors flex-1 whitespace-nowrap"
                   >
-                    Register Squad <ArrowRight className="w-4 h-4" />
+                    Register Squad <ArrowRight className="w-4 h-4 flex-shrink-0" />
                   </Link>
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center gap-2 bg-cream text-forest font-semibold text-xs sm:text-sm px-5 py-3 rounded-2xl hover:bg-cream-elevated transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-cream text-forest font-semibold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl hover:bg-cream-elevated transition-colors flex-1 whitespace-nowrap"
                   >
                     Student Portal
                   </Link>
