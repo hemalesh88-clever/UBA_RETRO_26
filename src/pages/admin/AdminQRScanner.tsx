@@ -530,7 +530,7 @@ export default function AdminQRScanner() {
             />
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
             <div className="p-3 rounded-xl bg-success/10 border border-success/25">
               <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-success font-semibold">
                 <span>Delivered</span>
@@ -668,7 +668,7 @@ export default function AdminQRScanner() {
                     <button
                       type="button"
                       onClick={stopCamera}
-                      className="btn-danger flex-1 text-sm py-2.5"
+                      className="btn-destructive flex-1 text-sm py-2.5"
                     >
                       Stop Camera
                     </button>

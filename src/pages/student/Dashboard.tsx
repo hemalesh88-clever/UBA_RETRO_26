@@ -53,7 +53,7 @@ function DashboardCountdown({ target }: { target: string }) {
           Dec 6
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
         {[
           { val: countdown.days, lbl: 'DAYS' },
           { val: countdown.hours, lbl: 'HRS' },
@@ -62,9 +62,9 @@ function DashboardCountdown({ target }: { target: string }) {
         ].map((u) => (
           <div
             key={u.lbl}
-            className="text-center min-w-[48px] bg-gradient-to-b from-forest to-forest-deep rounded-xl px-2 py-2 border border-gold/35 shadow-sm"
+            className="text-center min-w-0 bg-gradient-to-b from-forest to-forest-deep rounded-xl px-1.5 sm:px-2 py-2 border border-gold/35 shadow-sm"
           >
-            <div className="font-display text-xl sm:text-2xl font-bold text-cream tabular-nums leading-none">
+            <div className="font-display text-lg sm:text-2xl font-bold text-cream tabular-nums leading-none">
               {String(u.val).padStart(2, '0')}
             </div>
             <div className="text-[9px] text-gold font-bold tracking-widest mt-1">{u.lbl}</div>
@@ -209,7 +209,7 @@ export default function StudentDashboard() {
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-forest/78 via-forest/58 to-forest/68" />
 
-          <div className="relative z-10 p-5 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="relative z-10 p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
             <div className="min-w-0 flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="inline-flex items-center gap-1.5 bg-white/10 border border-gold/45 rounded-full px-3 py-1 backdrop-blur-sm">

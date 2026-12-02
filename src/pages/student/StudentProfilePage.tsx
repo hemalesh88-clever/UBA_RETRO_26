@@ -39,7 +39,7 @@ export default function StudentProfilePage() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-6 bg-forest text-cream border border-gold/45 shadow-xl shadow-forest/20"
+          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-forest text-cream border border-gold/45 shadow-xl shadow-forest/20"
         >
           <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80" />
 
@@ -67,12 +67,12 @@ export default function StudentProfilePage() {
                 <h1 className="font-display text-2xl sm:text-4xl font-bold text-cream uppercase truncate">
                   {studentProfile?.name || user?.displayName || 'Participant'}
                 </h1>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-cream/85 mt-1">
-                  <span className="inline-flex items-center gap-1 truncate">
-                    <Mail className="w-3.5 h-3.5 text-gold" /> {studentProfile?.email || user?.email}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-cream/85 mt-1 min-w-0">
+                  <span className="inline-flex items-center gap-1 min-w-0 break-all">
+                    <Mail className="w-3.5 h-3.5 text-gold flex-shrink-0" /> {studentProfile?.email || user?.email}
                   </span>
-                  <span className="inline-flex items-center gap-1">
-                    <Phone className="w-3.5 h-3.5 text-gold" /> {studentProfile?.mobile || '—'}
+                  <span className="inline-flex items-center gap-1 flex-shrink-0">
+                    <Phone className="w-3.5 h-3.5 text-gold flex-shrink-0" /> {studentProfile?.mobile || '—'}
                   </span>
                 </div>
               </div>

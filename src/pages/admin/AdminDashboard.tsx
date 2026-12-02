@@ -118,7 +118,7 @@ export default function AdminDashboard() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-6 bg-forest text-cream border border-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg shadow-charcoal/15"
+          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-forest text-cream border border-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg shadow-charcoal/15"
         >
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold mb-1.5">
@@ -149,14 +149,14 @@ export default function AdminDashboard() {
         </motion.div>
 
         {/* KPI Grid (2 cards per row mobile/small, 4 per row large screens) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {statCards.map((card, i) => (
-            <div key={card.label} className="rounded-2xl">
+            <div key={card.label} className="rounded-2xl min-w-0">
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.04 }}
-                className="stat-card p-4 h-full hover:border-forest/45 transition-colors"
+                transition={{ delay: i * 0.03 }}
+                className="stat-card h-full hover:border-forest/45 active:scale-[0.98]"
               >
                 <div className={`w-8 h-8 ${card.bg} rounded-lg flex items-center justify-center`}>
                   <card.icon className={`w-4 h-4 ${card.color}`} />

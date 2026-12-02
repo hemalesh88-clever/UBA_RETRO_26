@@ -81,6 +81,14 @@
     text-rendering: optimizeSpeed;
   }
 
+  button,
+  a,
+  [role="button"],
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
   ::selection {
     background-color: rgba(23, 63, 50, 0.2);
     color: var(--color-forest);
@@ -107,7 +115,8 @@
     @apply bg-cream-surface/90 border border-forest/65 text-forest hover:bg-forest/10 hover:border-forest active:bg-forest/15 active:scale-[0.98] font-semibold px-5 py-3 min-h-[44px] rounded-xl transition-[background-color,border-color,color,transform] duration-150 inline-flex items-center gap-2 justify-center disabled:bg-[#EDE6D6] disabled:text-[#6E7B73] disabled:border-stone disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream;
   }
 
-  .btn-destructive {
+  .btn-destructive,
+  .btn-danger {
     @apply bg-terracotta hover:bg-terracotta-dark active:scale-[0.98] text-white font-semibold px-4 py-2.5 min-h-[42px] rounded-xl transition-[background-color,transform] duration-150 inline-flex items-center gap-2 justify-center disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream;
   }
 
@@ -118,11 +127,11 @@
   /* Solid warm-cream card surface instead of heavy per-card backdrop-blur */
   .card,
   .card-hover {
-    @apply bg-cream-surface border border-stone rounded-2xl p-4 sm:p-6 shadow-sm shadow-charcoal/5;
+    @apply bg-cream-surface border border-stone rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-sm shadow-charcoal/5 min-w-0;
   }
 
   .card-hover {
-    @apply hover:border-forest/45 transition-colors duration-200;
+    @apply hover:border-forest/45 hover:shadow-md active:scale-[0.99] transition-[border-color,box-shadow,transform] duration-150 ease-out;
   }
 
   /* 16px on mobile prevents iOS Safari auto-zoom on input focus */
@@ -156,7 +165,7 @@
   }
 
   .admin-sidebar-item {
-    @apply flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-cream/80 hover:text-white hover:bg-white/10 transition-colors duration-150 cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold;
+    @apply flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-xl text-cream/80 hover:text-white hover:bg-white/10 active:scale-[0.98] transition-all duration-150 cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold;
   }
 
   .admin-sidebar-item.active {
@@ -164,7 +173,7 @@
   }
 
   .stat-card {
-    @apply bg-cream-surface border border-stone rounded-2xl p-4 sm:p-5 flex flex-col gap-1.5 shadow-sm shadow-charcoal/5;
+    @apply bg-cream-surface border border-stone rounded-2xl p-3.5 sm:p-5 flex flex-col gap-1.5 shadow-sm shadow-charcoal/5 min-w-0 transition-[border-color,box-shadow,transform] duration-150 ease-out;
   }
 
   .badge,

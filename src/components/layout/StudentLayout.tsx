@@ -17,8 +17,9 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../utils/helpers';
+import { formatStudentAcademic, getDisplayEventTitle, getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
+import UbaLogoEmblem from '../ui/UbaLogoEmblem';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
 
@@ -120,7 +121,8 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const profilePopoverRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, studentProfile, sports } = useAppStore();
+  const { user, studentProfile, sports, eventSettings } = useAppStore();
+  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
   useEffect(() => {
     if (!profileOpen && !sidebarOpen) return;
@@ -212,19 +214,36 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-60 flex flex-col min-h-screen min-w-0">
         <header className="sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
-          <button
-            type="button"
-            className="md:hidden w-11 h-11 min-w-[44px] min-h-[44px] rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <span className="md:hidden font-display font-bold text-base tracking-wide text-forest uppercase truncate">
-            RETRO 26 · Student
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              className="md:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 active:scale-[0.95] inline-flex items-center justify-center flex-shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <Link
+              to="/dashboard"
+              onClick={() => {
+                scrollPortalToTop();
+                setProfileOpen(false);
+                setSidebarOpen(false);
+              }}
+              aria-label={`${eventTitle} Student Dashboard Home`}
+              className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-forest/5 active:bg-forest/10 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+            >
+              <UbaLogoEmblem
+                size={28}
+                className="w-7 h-7 rounded-full border border-gold/65 flex-shrink-0 shadow-sm"
+              />
+              <span className="font-display font-bold text-sm sm:text-base tracking-wide text-forest uppercase truncate">
+                {eventTitle} · Student
+              </span>
+            </Link>
+          </div>
 
-          <div className="flex-1" />
+          <div className="flex-1 min-w-0" />
 
           {/* Right Circular Icon Control: Profile Icon Only */}
           <div className="flex items-center flex-shrink-0" ref={profilePopoverRef}>
@@ -251,7 +270,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 mt-2 w-72 rounded-2xl bg-cream-surface border border-stone-dark shadow-xl shadow-charcoal/15 p-4 z-50"
+                    className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl bg-cream-surface border border-stone-dark shadow-xl shadow-charcoal/15 p-4 z-50"
                   >
                     <div className="flex items-center gap-3 pb-3 border-b border-stone">
                       <div className="w-10 h-10 rounded-full bg-forest text-gold flex items-center justify-center flex-shrink-0 font-bold text-sm border border-gold/50">
@@ -324,7 +343,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 sm:p-5 md:p-6 max-w-full overflow-x-clip focus:outline-none">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 md:p-6 pb-20 md:pb-8 w-full max-w-7xl mx-auto min-w-0 overflow-x-clip focus:outline-none">{children}</main>
       </div>
       <BackToTop />
     </div>
