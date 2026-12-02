@@ -43,9 +43,9 @@ export default function AdminStudents() {
     setLoading(true);
     try {
       const [sRes, spRes, tRes] = await Promise.all([
-        getAllStudents(2000),
+        getAllStudents(2000, undefined, true),
         getAllSportsAdmin(),
-        getTeamsByStatus(),
+        getTeamsByStatus(undefined, true),
       ]);
       setStudents(sRes.students);
       setSports(spRes);

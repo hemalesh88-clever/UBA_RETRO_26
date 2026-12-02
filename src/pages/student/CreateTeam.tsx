@@ -3,9 +3,26 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { createTeam, getTeam } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { getSportById, getSportFallbackImage, getSportImage } from '../../utils/helpers';
+import {
+  buildWhatsAppInviteUrl,
+  getSportById,
+  getSportFallbackImage,
+  getSportImage,
+} from '../../utils/helpers';
 import toast from 'react-hot-toast';
-import { Trophy, Loader2, ArrowLeft, Copy, Check, QrCode, Users, ShieldCheck, Edit2, Sparkles } from 'lucide-react';
+import {
+  Trophy,
+  Loader2,
+  ArrowLeft,
+  Copy,
+  Check,
+  QrCode,
+  Users,
+  ShieldCheck,
+  Edit2,
+  Sparkles,
+  MessageCircle,
+} from 'lucide-react';
 import Navbar from '../../components/layout/Navbar';
 import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
@@ -146,6 +163,16 @@ export default function CreateTeamPage() {
               <Link to="/my-team" className="btn-primary px-6">
                 <Users className="w-4 h-4" /> Open My Team
               </Link>
+              {created.status !== 'full' && (
+                <a
+                  href={buildWhatsAppInviteUrl(teamName.trim(), created.code, sport?.name)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary px-6 border-success/45 text-success hover:bg-success/10"
+                >
+                  <MessageCircle className="w-4 h-4" /> Share on WhatsApp
+                </a>
+              )}
               {created.status === 'full' && (
                 <Link to="/team-qr" className="btn-secondary px-6 border-success/60 text-success hover:bg-success/10">
                   <QrCode className="w-4 h-4" /> View Team QR

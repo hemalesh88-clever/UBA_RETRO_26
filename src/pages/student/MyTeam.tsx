@@ -19,6 +19,7 @@ import {
   type TeamRequestData,
 } from '../../store/appStore';
 import {
+  buildWhatsAppInviteUrl,
   formatStudentAcademic,
   getSportById,
   getSportFallbackImage,
@@ -41,6 +42,7 @@ import {
   Clock,
   X,
   ShieldCheck,
+  MessageCircle,
 } from 'lucide-react';
 import Navbar from '../../components/layout/Navbar';
 import StudentMobileNav from '../../components/layout/StudentMobileNav';
@@ -306,8 +308,8 @@ export default function MyTeamPage() {
                     </div>
 
                     {/* Team Code Box */}
-                    <div className="flex items-center gap-3 p-4 bg-cream border border-stone rounded-xl mb-5">
-                      <div className="flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5 p-4 bg-cream border border-stone rounded-xl mb-5">
+                      <div className="flex-1 min-w-[160px]">
                         <div className="text-charcoal-muted text-xs uppercase tracking-wider mb-0.5 font-medium">
                           Shareable Team Code
                         </div>
@@ -323,6 +325,17 @@ export default function MyTeamPage() {
                         {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
                         {copied ? 'Copied' : 'Copy'}
                       </button>
+                      {isLeader && team.status === 'incomplete' && (
+                        <a
+                          href={buildWhatsAppInviteUrl(team.name, team.code, sport?.name)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-secondary py-2 px-3.5 text-xs border-success/45 text-success hover:bg-success/10"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          Invite via WhatsApp
+                        </a>
+                      )}
                     </div>
 
                     {/* Progress */}

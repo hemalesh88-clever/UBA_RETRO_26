@@ -48,8 +48,8 @@ export default function AdminTeams() {
     setLoading(true);
     try {
       const [tRes, sRes, spRes] = await Promise.all([
-        getTeamsByStatus(),
-        getAllStudents(2000),
+        getTeamsByStatus(undefined, true),
+        getAllStudents(2000, undefined, true),
         getAllSportsAdmin(),
       ]);
       setTeams(tRes);

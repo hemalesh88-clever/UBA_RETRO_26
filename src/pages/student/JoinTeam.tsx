@@ -3,13 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   cancelTeamRequest,
-  getTeamsBySport,
-  getTeamsByStatus,
+  getPublicTeams,
   requestToJoinTeam,
   requestToJoinTeamByCode,
   subscribeTeamRequestsForStudent,
 } from '../../lib/firestore';
-import { useAppStore, type TeamData, type TeamRequestData } from '../../store/appStore';
+import { useAppStore, type PublicTeamData, type TeamRequestData } from '../../store/appStore';
 import {
   getSportById,
   getSportFallbackImage,
@@ -25,7 +24,7 @@ import {
   ArrowLeft,
   KeyRound,
   Users,
-  Crown,
+  ShieldCheck,
   Clock,
   SlidersHorizontal,
   Edit2,
@@ -48,7 +47,7 @@ export default function JoinTeamPage() {
   const [code, setCode] = useState('');
   const [joiningCode, setJoiningCode] = useState(false);
 
-  const [teams, setTeams] = useState<TeamData[]>([]);
+  const [teams, setTeams] = useState<PublicTeamData[]>([]);
   const [loadingTeams, setLoadingTeams] = useState(true);
   const [myRequests, setMyRequests] = useState<TeamRequestData[]>([]);
   const [search, setSearch] = useState('');
@@ -64,10 +63,7 @@ export default function JoinTeamPage() {
   const fetchTeams = async (force = false, filterVal = sportFilter) => {
     setLoadingTeams(true);
     try {
-      const list =
-        filterVal !== 'all'
-          ? await getTeamsBySport(filterVal, force)
-          : await getTeamsByStatus(undefined, force);
+      const list = await getPublicTeams(filterVal !== 'all' ? filterVal : undefined, force);
       setTeams(list.filter((t) => t.status !== 'disbanded'));
     } catch {
       toast.error('Failed to load teams');
@@ -78,11 +74,7 @@ export default function JoinTeamPage() {
 
   useEffect(() => {
     let active = true;
-    const req =
-      sportFilter !== 'all'
-        ? getTeamsBySport(sportFilter, false)
-        : getTeamsByStatus(undefined, false);
-    req
+    getPublicTeams(sportFilter !== 'all' ? sportFilter : undefined, false)
       .then((list) => {
         if (!active) return;
         setTeams(list.filter((t) => t.status !== 'disbanded'));
@@ -126,8 +118,7 @@ export default function JoinTeamPage() {
         const matchSearch =
           !q ||
           t.name.toLowerCase().includes(q) ||
-          t.code.toLowerCase().includes(q) ||
-          (t.leaderName || '').toLowerCase().includes(q);
+          getSportName(t.sportId, sports).toLowerCase().includes(q);
         return matchSport && matchSearch;
       })
       .sort((a, b) => {
@@ -139,7 +130,7 @@ export default function JoinTeamPage() {
         }
         return b.createdAt.getTime() - a.createdAt.getTime();
       });
-  }, [teams, sportFilter, search, sortBy]);
+  }, [teams, sportFilter, search, sortBy, sports]);
 
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -167,7 +158,7 @@ export default function JoinTeamPage() {
     }
   };
 
-  const handleRequestJoinCard = async (team: TeamData) => {
+  const handleRequestJoinCard = async (team: PublicTeamData) => {
     if (!studentProfile) return;
     if (studentProfile.teamId === team.id) {
       navigate('/my-team');
@@ -340,7 +331,12 @@ export default function JoinTeamPage() {
                   <div className="min-w-0">
                     <div className="text-forest text-sm font-semibold truncate">{req.teamName}</div>
                     <div className="text-xs text-charcoal-muted">
-                      Code: <span className="font-mono text-forest font-semibold">{req.teamCode}</span> · Awaiting Team Leader approval
+                      {req.teamCode ? (
+                        <>
+                          Code: <span className="font-mono text-forest font-semibold">{req.teamCode}</span> ·{' '}
+                        </>
+                      ) : null}
+                      Awaiting Team Leader approval
                     </div>
                   </div>
                   <button
@@ -365,7 +361,7 @@ export default function JoinTeamPage() {
               <StructuredSearchInput
                 value={search}
                 onChange={setSearch}
-                placeholder="Search by team name, code, or team leader..."
+                placeholder="Search open squads by team name or sport..."
                 ariaLabel="Search open teams"
               />
             </div>
@@ -497,13 +493,19 @@ export default function JoinTeamPage() {
                             {team.name}
                           </h3>
                           <span className="font-mono text-[10px] sm:text-xs text-forest font-bold bg-stone/55 border border-stone-dark px-1.5 py-0.5 rounded self-start flex-shrink-0">
-                            {team.code}
+                            {team.memberCount}/{team.capacity}
                           </span>
                         </div>
 
                         <div className="text-[11px] sm:text-xs text-charcoal-muted flex items-center gap-1 mb-2.5 truncate">
-                          <Crown className="w-3 h-3 text-gold-ink flex-shrink-0" />
-                          <span className="text-charcoal font-medium truncate">{team.leaderName || 'Student Leader'}</span>
+                          <ShieldCheck className="w-3 h-3 text-forest flex-shrink-0" />
+                          <span className="text-charcoal font-medium truncate">
+                            {team.status === 'incomplete'
+                              ? 'Leader Approval Required'
+                              : team.status === 'full'
+                                ? 'Roster Complete'
+                                : 'Closed to Requests'}
+                          </span>
                         </div>
 
                         <div className="grid grid-cols-3 gap-1 sm:gap-2 text-center bg-cream border border-stone rounded-xl p-1.5 sm:p-2 mb-2.5">

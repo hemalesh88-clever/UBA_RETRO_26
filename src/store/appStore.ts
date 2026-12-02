@@ -71,6 +71,18 @@ export interface TeamData {
   updatedAt: Date;
 }
 
+export interface PublicTeamData {
+  id: string;
+  name: string;
+  sportId: string;
+  leaderId: string;
+  memberCount: number;
+  capacity: number;
+  status: 'incomplete' | 'full' | 'closed' | 'disbanded';
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface TeamRequestData {
   id: string;
   type: 'join' | 'leave';

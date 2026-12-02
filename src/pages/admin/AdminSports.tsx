@@ -87,7 +87,7 @@ export default function AdminSports() {
       const [allAdmin, activePublic, studentsRes, teamsRes] = await Promise.all([
         getAllSportsAdmin(),
         getAllSports(),
-        getAllStudents(5000),
+        getAllStudents(5000, undefined, true),
         getTeamsByStatus(undefined, true),
       ]);
       setSports(allAdmin);
@@ -108,7 +108,7 @@ export default function AdminSports() {
       getAllSportsAdmin(),
       getAllSports(),
       getAllStudents(5000),
-      getTeamsByStatus(undefined, true),
+      getTeamsByStatus(),
     ])
       .then(([allAdmin, activePublic, studentsRes, teamsRes]) => {
         if (!active) return;

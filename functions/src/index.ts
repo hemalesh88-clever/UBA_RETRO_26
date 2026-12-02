@@ -271,6 +271,7 @@ export const createTeamServer = onCall(async (request) => {
       });
     }
 
+    const teamStatus = capacity === 1 ? 'full' : 'incomplete';
     tx.set(teamRef, {
       name: teamName,
       code,
@@ -280,10 +281,25 @@ export const createTeamServer = onCall(async (request) => {
       memberIds: [uid],
       memberCount: 1,
       capacity,
-      status: capacity === 1 ? 'full' : 'incomplete',
+      status: teamStatus,
       qrCredentialId,
       createdAt: now,
       updatedAt: now,
+    });
+    tx.set(db.collection('publicTeams').doc(teamRef.id), {
+      name: teamName,
+      sportId: student.selectedSport,
+      leaderId: uid,
+      memberCount: 1,
+      capacity,
+      status: teamStatus,
+      createdAt: now,
+      updatedAt: now,
+    });
+    tx.set(db.collection('teamCodes').doc(code), {
+      teamId: teamRef.id,
+      sportId: student.selectedSport,
+      createdAt: now,
     });
     tx.update(studentRef, { teamId: teamRef.id, teamRole: 'leader' });
     return teamRef.id;
@@ -641,12 +657,35 @@ export const adminManageTeamServer = onCall(async (request) => {
     const team = teamSnap.data()!;
     const now = FieldValue.serverTimestamp();
 
+    const syncPublicTeam = (patch: {
+      name?: string;
+      leaderId?: string;
+      memberCount?: number;
+      status?: string;
+    }) => {
+      tx.set(
+        db.collection('publicTeams').doc(teamId),
+        {
+          name: patch.name ?? team.name,
+          sportId: team.sportId,
+          leaderId: patch.leaderId ?? team.leaderId,
+          memberCount: patch.memberCount ?? Number(team.memberCount ?? 0),
+          capacity: Number(team.capacity ?? 1),
+          status: patch.status ?? team.status,
+          createdAt: team.createdAt || now,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+    };
+
     if (action === 'rename') {
       const name = String(data.name || '').trim();
       if (name.length < 2 || name.length > 60) {
         throw new HttpsError('invalid-argument', 'Team name must be between 2 and 60 characters.');
       }
       tx.update(teamRef, { name, updatedAt: now });
+      syncPublicTeam({ name });
       auditSummary = `Renamed team to "${name}"`;
       return;
     }
@@ -673,11 +712,14 @@ export const adminManageTeamServer = onCall(async (request) => {
           status: 'disbanded',
           updatedAt: now,
         });
+        syncPublicTeam({ memberCount: 0, status: 'disbanded' });
       } else if (status === 'closed') {
         tx.update(teamRef, { status: 'closed', updatedAt: now });
+        syncPublicTeam({ status: 'closed' });
       } else {
         const reopenedStatus = Number(team.memberCount) >= Number(team.capacity) ? 'full' : 'incomplete';
         tx.update(teamRef, { status: reopenedStatus, updatedAt: now });
+        syncPublicTeam({ status: reopenedStatus });
       }
       auditSummary = `Changed team status to ${status}`;
       return;
@@ -719,6 +761,7 @@ export const adminManageTeamServer = onCall(async (request) => {
         qrCredentialId: qrCredId,
         updatedAt: now,
       });
+      syncPublicTeam({ memberCount: newCount, status: newStatus });
       tx.update(studentRef, { teamId, teamRole: 'member' });
       auditAction = 'ADMIN_ADD_MEMBER';
       auditSummary = `Assigned student ${studentId} to team ${teamId}`;
@@ -747,6 +790,7 @@ export const adminManageTeamServer = onCall(async (request) => {
         qrCredentialId: null,
         updatedAt: now,
       });
+      syncPublicTeam({ memberCount: members.length, status: 'incomplete' });
       tx.update(db.collection('students').doc(memberId), { teamId: null, teamRole: null });
       auditAction = 'ADMIN_REMOVE_MEMBER';
       auditSummary = `Removed member ${memberId} from team ${teamId}`;
@@ -776,6 +820,7 @@ export const adminManageTeamServer = onCall(async (request) => {
         leaderName: newLeaderSnap.data()!.name || 'Team Leader',
         updatedAt: now,
       });
+      syncPublicTeam({ leaderId: newLeaderId });
       auditAction = 'CHANGE_TEAM_LEADER';
       auditSummary = `Changed team leader to ${newLeaderId}`;
       return;
@@ -879,13 +924,28 @@ export const respondToTeamRequestServer = onCall(async (request) => {
         });
       }
 
+      const nextStatus = isNowFull ? 'full' : 'incomplete';
       tx.update(teamRef, {
         memberIds: newMembers,
         memberCount: newCount,
-        status: isNowFull ? 'full' : 'incomplete',
+        status: nextStatus,
         qrCredentialId,
         updatedAt: now,
       });
+      tx.set(
+        db.collection('publicTeams').doc(teamSnap.id),
+        {
+          name: team.name,
+          sportId: team.sportId,
+          leaderId: team.leaderId,
+          memberCount: newCount,
+          capacity: Number(team.capacity || 1),
+          status: nextStatus,
+          createdAt: team.createdAt || now,
+          updatedAt: now,
+        },
+        { merge: true }
+      );
       tx.update(studentRef, { teamId: teamSnap.id, teamRole: 'member' });
       tx.update(reqRef, {
         status: 'approved',
@@ -922,6 +982,20 @@ export const respondToTeamRequestServer = onCall(async (request) => {
       qrCredentialId: null,
       updatedAt: now,
     });
+    tx.set(
+      db.collection('publicTeams').doc(teamSnap.id),
+      {
+        name: team.name,
+        sportId: team.sportId,
+        leaderId: team.leaderId,
+        memberCount: updatedMembers.length,
+        capacity: Number(team.capacity || 1),
+        status: 'incomplete',
+        createdAt: team.createdAt || now,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
     tx.update(studentRef, { teamId: null, teamRole: null });
     tx.update(reqRef, {
       status: 'approved',

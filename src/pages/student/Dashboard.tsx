@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -80,6 +80,13 @@ export default function StudentDashboard() {
   const [changeSportOpen, setChangeSportOpen] = useState(false);
   const [myRequests, setMyRequests] = useState<TeamRequestData[]>([]);
   const [rawLeaderRequests, setRawLeaderRequests] = useState<TeamRequestData[]>([]);
+  const [browserAlertPerm, setBrowserAlertPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
+  );
+  const requestsInitRef = useRef(false);
+  const prevReqStatusRef = useRef<Map<string, string>>(new Map());
+  const prevTeamStatusRef = useRef<string | null>(null);
+  const prevGoodsDeliveredRef = useRef<boolean | null>(null);
 
   const sportData = getSportById(studentProfile?.selectedSport, sports);
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
@@ -106,8 +113,86 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     if (!studentUid) return;
-    return subscribeTeamRequestsForStudent(studentUid, setMyRequests);
+    requestsInitRef.current = false;
+    prevReqStatusRef.current = new Map();
+    return subscribeTeamRequestsForStudent(studentUid, (reqs) => {
+      if (requestsInitRef.current) {
+        for (const req of reqs) {
+          const prevStatus = prevReqStatusRef.current.get(req.id);
+          if (prevStatus === 'pending' && req.status !== 'pending' && req.status !== 'cancelled') {
+            const actionLabel = req.type === 'join' ? 'Join request' : 'Leave request';
+            const title =
+              req.status === 'approved'
+                ? `${actionLabel} approved (${req.teamName})`
+                : `${actionLabel} declined (${req.teamName})`;
+            if (req.status === 'approved') {
+              toast.success(title, { duration: 5000 });
+            } else {
+              toast(title, { icon: '⚠️', duration: 5000 });
+            }
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try {
+                new Notification("RETRO'26 Portal Update", { body: title });
+              } catch {
+                // Ignore Notification errors on restricted mobile WebViews
+              }
+            }
+          }
+        }
+      }
+      prevReqStatusRef.current = new Map(reqs.map((r) => [r.id, r.status]));
+      requestsInitRef.current = true;
+      setMyRequests(reqs);
+    });
   }, [studentUid]);
+
+  useEffect(() => {
+    if (!team) {
+      prevTeamStatusRef.current = null;
+      return;
+    }
+    if (prevTeamStatusRef.current && prevTeamStatusRef.current !== 'full' && team.status === 'full') {
+      const msg = `Team "${team.name}" is now full! Your Team QR Pass is unlocked.`;
+      toast.success(msg, { duration: 5500 });
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification("RETRO'26 Team QR Ready", { body: msg });
+        } catch {
+          // Ignore Notification errors
+        }
+      }
+    }
+    prevTeamStatusRef.current = team.status;
+  }, [team]);
+
+  useEffect(() => {
+    const delivered = studentProfile?.goodsDelivered === true;
+    if (prevGoodsDeliveredRef.current === false && delivered) {
+      const msg = 'Your RETRO’26 merchandise handover has been marked delivered!';
+      toast.success(msg, { duration: 5500 });
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification("RETRO'26 Goods Delivered", { body: msg });
+        } catch {
+          // Ignore Notification errors
+        }
+      }
+    }
+    prevGoodsDeliveredRef.current = delivered;
+  }, [studentProfile?.goodsDelivered]);
+
+  const enableBrowserAlerts = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    try {
+      const result = await Notification.requestPermission();
+      setBrowserAlertPerm(result);
+      if (result === 'granted') {
+        toast.success('Instant browser notifications enabled for approvals and QR updates!');
+      }
+    } catch {
+      toast.error('Browser notifications are blocked in this browser.');
+    }
+  };
 
   useEffect(() => {
     if (!studentUid || !activeTeamId || activeTeamLeaderId !== studentUid) return;
@@ -463,7 +548,8 @@ export default function StudentDashboard() {
                       {pendingJoinRequests.map((req) => (
                         <div key={req.id} className="flex items-center justify-between gap-2 text-xs text-charcoal">
                           <span className="truncate">
-                            <strong>{req.teamName}</strong> ({req.teamCode}) — awaiting leader
+                            <strong>{req.teamName}</strong>
+                            {req.teamCode ? ` (${req.teamCode})` : ''} — awaiting leader
                           </span>
                           <button
                             type="button"
@@ -493,6 +579,30 @@ export default function StudentDashboard() {
             </motion.div>
           </div>
         </div>
+
+        {/* Optional Browser Live Alerts Opt-In */}
+        {browserAlertPerm === 'default' && (
+          <div className="mb-6 p-4 rounded-2xl bg-gold/12 border border-gold/45 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gold/20 border border-gold/40 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Bell className="w-5 h-5 text-gold-ink" />
+              </div>
+              <div>
+                <div className="text-sm font-bold text-forest">Real-Time Status Alerts</div>
+                <div className="text-xs text-charcoal-muted">
+                  Enable browser alerts for instant team join/leave approvals, QR pass unlocks, and merchandise delivery confirmations.
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={enableBrowserAlerts}
+              className="btn-secondary text-xs py-2 px-4 border-gold/55 text-gold-ink hover:bg-gold/18 whitespace-nowrap self-start sm:self-center"
+            >
+              <Bell className="w-3.5 h-3.5" /> Enable Live Alerts
+            </button>
+          </div>
+        )}
 
         {/* Official WhatsApp Group CTA */}
         <div className="rounded-2xl">

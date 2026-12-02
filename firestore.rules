@@ -1218,9 +1218,61 @@ service cloud.firestore {
       allow delete: if isActiveAdmin();
     }
 
-    // 6. Teams: Verified read; atomic student creation and membership transitions.
+    function isValidPublicTeam(data) {
+      return hasOnlyAllowedFields([
+               'name', 'sportId', 'leaderId', 'memberCount', 'capacity',
+               'status', 'createdAt', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'name', 'sportId', 'leaderId', 'memberCount', 'capacity',
+               'status', 'updatedAt'
+             ]) &&
+             validStringLength('name', 1, 60) &&
+             isValidDocId(data.sportId) &&
+             isValidDocId(data.leaderId) &&
+             data.capacity is int && data.capacity >= 1 && data.capacity <= 100 &&
+             data.memberCount is int && data.memberCount >= 0 && data.memberCount <= data.capacity &&
+             data.status is string && data.status in ['incomplete', 'full', 'closed', 'disbanded'] &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
+             data.updatedAt is timestamp;
+    }
+
+    function matchesTeamDocAfter(teamId, data) {
+      let teamPath = /databases/$(database)/documents/teams/$(teamId);
+      return existsAfter(teamPath) &&
+             getAfter(teamPath).data.name == data.name &&
+             getAfter(teamPath).data.sportId == data.sportId &&
+             getAfter(teamPath).data.leaderId == data.leaderId &&
+             getAfter(teamPath).data.memberCount == data.memberCount &&
+             getAfter(teamPath).data.capacity == data.capacity &&
+             getAfter(teamPath).data.status == data.status;
+    }
+
+    function isValidTeamCodeDoc(data, code) {
+      return hasOnlyAllowedFields(['teamId', 'sportId', 'createdAt']) &&
+             hasRequiredFields(['teamId', 'sportId', 'createdAt']) &&
+             code.matches("^[A-Z0-9-]{4,20}$") &&
+             isValidDocId(data.teamId) &&
+             isValidDocId(data.sportId) &&
+             data.createdAt is timestamp;
+    }
+
+    function matchesCreatedTeamCodeAfter(data, code) {
+      let teamPath = /databases/$(database)/documents/teams/$(data.teamId);
+      return !exists(teamPath) &&
+             existsAfter(teamPath) &&
+             getAfter(teamPath).data.code == code &&
+             getAfter(teamPath).data.sportId == data.sportId &&
+             getAfter(teamPath).data.leaderId == request.auth.uid;
+    }
+
+    // 6. Teams: Restricted to team members and admins; atomic transitions enforced by rules.
     match /teams/{teamId} {
-      allow read: if isVerifiedCaller();
+      allow get: if isVerifiedCaller() &&
+                    ((resource != null && request.auth.uid in resource.data.memberIds) ||
+                     isActiveAdmin());
+      allow list: if isVerifiedCaller() &&
+                     (request.auth.uid in resource.data.memberIds || isActiveAdmin());
       allow create: if isVerifiedCaller() &&
                        isValidTeam(request.resource.data) &&
                        (canCreateTeam(teamId) || isActiveAdmin());
@@ -1229,6 +1281,30 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged(['code', 'sportId', 'capacity', 'createdAt']) &&
                        (isValidStudentTeamUpdate(teamId) || isActiveAdmin());
       allow delete: if isActiveAdmin();
+    }
+
+    // 6b. Public Team Discovery: Non-sensitive summary fields only (hides invite codes, leaderName, memberIds, QR IDs).
+    match /publicTeams/{teamId} {
+      allow read: if isVerifiedCaller();
+      allow create: if isVerifiedCaller() &&
+                       isValidPublicTeam(request.resource.data) &&
+                       'createdAt' in request.resource.data &&
+                       (matchesTeamDocAfter(teamId, request.resource.data) || isActiveAdmin());
+      allow update: if isVerifiedCaller() &&
+                       isValidPublicTeam(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['sportId', 'capacity', 'createdAt']) &&
+                       (matchesTeamDocAfter(teamId, request.resource.data) || isActiveAdmin());
+      allow delete: if isActiveAdmin();
+    }
+
+    // 6c. Secret Invite Code Lookup: Single exact get only (no list scraping).
+    match /teamCodes/{code} {
+      allow get: if isVerifiedCaller();
+      allow list: if false;
+      allow create: if isVerifiedCaller() &&
+                       isValidTeamCodeDoc(request.resource.data, code) &&
+                       (matchesCreatedTeamCodeAfter(request.resource.data, code) || isActiveAdmin());
+      allow update, delete: if isActiveAdmin();
     }
 
     // 7. QR Credentials: Team passes & immutable personal student+goods passes.

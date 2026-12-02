@@ -179,10 +179,10 @@ export default function AdminReports() {
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState(0);
 
-  const loadReportsData = useCallback(async () => {
+  const loadReportsData = useCallback(async (forceRefresh = false) => {
     const [sRes, tRes, spRes] = await Promise.all([
-      getAllStudents(5000),
-      getTeamsByStatus(undefined, true),
+      getAllStudents(5000, undefined, forceRefresh),
+      getTeamsByStatus(undefined, forceRefresh),
       getAllSportsAdmin(),
     ]);
     return { students: sRes.students, teams: tRes, sports: spRes };
@@ -192,7 +192,7 @@ export default function AdminReports() {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await loadReportsData();
+      const res = await loadReportsData(true);
       setStudents(res.students);
       setTeams(res.teams);
       setSports(res.sports);

@@ -86,8 +86,8 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       throw new Error('Firebase Emulators must be running on 127.0.0.1:9099/8080/5001 for security integration tests');
     }
 
-    // 1. Unauthenticated read on students, teams, qrCredentials, auditLogs, adminUsers MUST be 403
-    for (const col of ['students', 'teams', 'qrCredentials', 'auditLogs', 'adminUsers']) {
+    // 1. Unauthenticated read on students, teams, publicTeams, teamCodes, qrCredentials, auditLogs, adminUsers MUST be 403
+    for (const col of ['students', 'teams', 'publicTeams', 'teamCodes', 'qrCredentials', 'auditLogs', 'adminUsers']) {
       const r = await fetch(`${FIRESTORE_EMU}/${col}`);
       expect(r.status).toBe(403);
     }
@@ -425,6 +425,43 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     expect(teamDuoRes.status).toBe(200);
     const duoTeamId = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.teamId;
     const duoCode = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.code;
+
+    // 4b. Team Privacy Enforcement: non-member stC cannot read/list teams or list teamCodes,
+    //     while publicTeams hides invite codes/memberIds/leaderName and single teamCodes lookup works.
+    const nonMemberTeamGet = await fetch(`${FIRESTORE_EMU}/teams/${duoTeamId}`, {
+      headers: { Authorization: `Bearer ${stC.idToken}` },
+    });
+    expect(nonMemberTeamGet.status).toBe(403);
+
+    const nonMemberTeamList = await fetch(`${FIRESTORE_EMU}/teams`, {
+      headers: { Authorization: `Bearer ${stC.idToken}` },
+    });
+    expect(nonMemberTeamList.status).toBe(403);
+
+    const listCodesRes = await fetch(`${FIRESTORE_EMU}/teamCodes`, {
+      headers: { Authorization: `Bearer ${stC.idToken}` },
+    });
+    expect(listCodesRes.status).toBe(403);
+
+    const lookupCodeRes = await fetch(`${FIRESTORE_EMU}/teamCodes/${duoCode}`, {
+      headers: { Authorization: `Bearer ${stC.idToken}` },
+    });
+    expect(lookupCodeRes.status).toBe(200);
+
+    const publicTeamRes = await fetch(`${FIRESTORE_EMU}/publicTeams/${duoTeamId}`, {
+      headers: { Authorization: `Bearer ${stC.idToken}` },
+    });
+    expect(publicTeamRes.status).toBe(200);
+    const publicTeamJson = (await publicTeamRes.json()) as { fields?: Record<string, unknown> };
+    expect(publicTeamJson.fields?.code).toBeUndefined();
+    expect(publicTeamJson.fields?.memberIds).toBeUndefined();
+    expect(publicTeamJson.fields?.leaderName).toBeUndefined();
+    expect(publicTeamJson.fields?.qrCredentialId).toBeUndefined();
+
+    const memberTeamGet = await fetch(`${FIRESTORE_EMU}/teams/${duoTeamId}`, {
+      headers: { Authorization: `Bearer ${stA.idToken}` },
+    });
+    expect(memberTeamGet.status).toBe(200);
 
     // Verifying incomplete team by code returns valid: false
     const incompleteScan = await callCallable('verifyTeamQRServer', admin.idToken, {

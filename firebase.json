@@ -4,7 +4,7 @@
       "emailPassword": true,
       "googleSignIn": {
         "oAuthBrandDisplayName": "UBA Event",
-        "supportEmail": "hemalesh.250141@cse.ritchennai.edu.in",
+        "supportEmail": "austinjoshuamj@gmail.com",
         "authorizedRedirectUris": [
           "https://uba-event.firebaseapp.com/__/auth/handler",
           "https://uba-event.web.app/__/auth/handler",

@@ -33,6 +33,7 @@ import {
   type StudentProfile,
   type SportData,
   type TeamData,
+  type PublicTeamData,
   type TeamRequestData,
   type EventSettings,
   type AdminUserRecord,
@@ -107,6 +108,7 @@ async function runTxWithRetry<T>(
 
 const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
+const ADMIN_CACHE_TTL_MS = 60_000;
 const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v5';
 const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v6';
 
@@ -117,7 +119,28 @@ let sportsCache: { data: SportData[]; expiresAt: number } | null = null;
 let inflightSportsPromise: Promise<SportData[]> | null = null;
 
 let teamsAllCache: { data: TeamData[]; expiresAt: number } | null = null;
+let inflightTeamsAllPromise: Promise<TeamData[]> | null = null;
 const teamsBySportCache = new Map<string, { data: TeamData[]; expiresAt: number }>();
+const inflightTeamsBySportPromises = new Map<string, Promise<TeamData[]>>();
+
+let publicTeamsAllCache: { data: PublicTeamData[]; expiresAt: number } | null = null;
+let inflightPublicTeamsAllPromise: Promise<PublicTeamData[]> | null = null;
+const publicTeamsBySportCache = new Map<string, { data: PublicTeamData[]; expiresAt: number }>();
+const inflightPublicTeamsBySportPromises = new Map<string, Promise<PublicTeamData[]>>();
+
+let studentsAllCache: {
+  pageSize: number;
+  docs: QueryDocumentSnapshot[];
+  students: StudentProfile[];
+  expiresAt: number;
+} | null = null;
+let inflightStudentsPromise: {
+  pageSize: number;
+  promise: Promise<{ docs: QueryDocumentSnapshot[]; students: StudentProfile[] }>;
+} | null = null;
+
+let auditLogsCache: { max: number; data: AuditLogRecord[]; expiresAt: number } | null = null;
+let inflightAuditLogsPromise: { max: number; promise: Promise<AuditLogRecord[]> } | null = null;
 
 function readLocalCacheWithTtl<T>(key: string): T | null {
   try {
@@ -151,9 +174,26 @@ function invalidatePublicConfigCache() {
   }
 }
 
+function invalidateStudentReadCaches() {
+  studentsAllCache = null;
+  inflightStudentsPromise = null;
+}
+
+function invalidateAuditLogCaches() {
+  auditLogsCache = null;
+  inflightAuditLogsPromise = null;
+}
+
 function invalidateTeamReadCaches() {
   teamsAllCache = null;
+  inflightTeamsAllPromise = null;
   teamsBySportCache.clear();
+  inflightTeamsBySportPromises.clear();
+  publicTeamsAllCache = null;
+  inflightPublicTeamsAllPromise = null;
+  publicTeamsBySportCache.clear();
+  inflightPublicTeamsBySportPromises.clear();
+  invalidateStudentReadCaches();
 }
 
 // ─── Single-Session Enforcement (Spark-Compatible Multi-Login Guard) ─────────
@@ -331,6 +371,7 @@ export async function createStudentProfileAtomically(
       registrationDate: serverTimestamp(),
     });
   });
+  invalidateStudentReadCaches();
 }
 
 // ─── Students ────────────────────────────────────────────────────────────────
@@ -439,6 +480,7 @@ export async function issueImmutableStudentGoodsQR(
     return qrRef.id;
   });
 
+  invalidateStudentReadCaches();
   return { credentialId: credId, hash: goodsHash };
 }
 
@@ -477,63 +519,101 @@ export async function confirmStudentGoodsDelivery(
       `Confirmed purchased goods handover for credential ${credId}`
     );
   }
+  invalidateStudentReadCaches();
   return { deliveredAt: new Date() };
 }
 
 export async function getAllStudents(
   pageSize = 500,
-  lastDoc?: QueryDocumentSnapshot
+  lastDoc?: QueryDocumentSnapshot,
+  forceRefresh = false
 ): Promise<{ docs: QueryDocumentSnapshot[]; students: StudentProfile[] }> {
-  // Single bounded query when explicit pagination cursor is provided
-  if (lastDoc || pageSize <= 1000) {
-    let q = query(
-      collection(db, 'students'),
-      orderBy('registrationDate', 'desc'),
-      limit(pageSize)
-    );
-    if (lastDoc) {
-      q = query(
+  if (!lastDoc) {
+    if (!forceRefresh && studentsAllCache && studentsAllCache.pageSize >= pageSize && Date.now() < studentsAllCache.expiresAt) {
+      return {
+        docs: studentsAllCache.docs.slice(0, pageSize),
+        students: studentsAllCache.students.slice(0, pageSize),
+      };
+    }
+    if (!forceRefresh && inflightStudentsPromise && inflightStudentsPromise.pageSize >= pageSize) {
+      const res = await inflightStudentsPromise.promise;
+      return {
+        docs: res.docs.slice(0, pageSize),
+        students: res.students.slice(0, pageSize),
+      };
+    }
+  }
+
+  const runFetch = async (): Promise<{ docs: QueryDocumentSnapshot[]; students: StudentProfile[] }> => {
+    // Single bounded query when explicit pagination cursor is provided
+    if (lastDoc || pageSize <= 1000) {
+      let q = query(
         collection(db, 'students'),
         orderBy('registrationDate', 'desc'),
-        startAfter(lastDoc),
         limit(pageSize)
       );
-    }
-    const snap = await getDocs(q);
-    return {
-      docs: snap.docs,
-      students: snap.docs.map((d) => mapStudentDoc(d.id, d.data())),
-    };
-  }
-
-  // Automatic cursor batching for 1,000+ student datasets
-  const allDocs: QueryDocumentSnapshot[] = [];
-  let cursor: QueryDocumentSnapshot | undefined;
-  while (allDocs.length < pageSize) {
-    const batchLimit = Math.min(1000, pageSize - allDocs.length);
-    const q = cursor
-      ? query(
+      if (lastDoc) {
+        q = query(
           collection(db, 'students'),
           orderBy('registrationDate', 'desc'),
-          startAfter(cursor),
-          limit(batchLimit)
-        )
-      : query(
-          collection(db, 'students'),
-          orderBy('registrationDate', 'desc'),
-          limit(batchLimit)
+          startAfter(lastDoc),
+          limit(pageSize)
         );
-    const snap = await getDocs(q);
-    if (snap.empty) break;
-    allDocs.push(...snap.docs);
-    if (snap.docs.length < batchLimit) break;
-    cursor = snap.docs[snap.docs.length - 1];
+      }
+      const snap = await getDocs(q);
+      const res = {
+        docs: snap.docs,
+        students: snap.docs.map((d) => mapStudentDoc(d.id, d.data())),
+      };
+      if (!lastDoc) {
+        studentsAllCache = { ...res, pageSize, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS };
+      }
+      return res;
+    }
+
+    // Automatic cursor batching for 1,000+ student datasets
+    const allDocs: QueryDocumentSnapshot[] = [];
+    let cursor: QueryDocumentSnapshot | undefined;
+    while (allDocs.length < pageSize) {
+      const batchLimit = Math.min(1000, pageSize - allDocs.length);
+      const q = cursor
+        ? query(
+            collection(db, 'students'),
+            orderBy('registrationDate', 'desc'),
+            startAfter(cursor),
+            limit(batchLimit)
+          )
+        : query(
+            collection(db, 'students'),
+            orderBy('registrationDate', 'desc'),
+            limit(batchLimit)
+          );
+      const snap = await getDocs(q);
+      if (snap.empty) break;
+      allDocs.push(...snap.docs);
+      if (snap.docs.length < batchLimit) break;
+      cursor = snap.docs[snap.docs.length - 1];
+    }
+
+    const res = {
+      docs: allDocs,
+      students: allDocs.map((d) => mapStudentDoc(d.id, d.data())),
+    };
+    studentsAllCache = { ...res, pageSize, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS };
+    return res;
+  };
+
+  if (lastDoc) {
+    return runFetch();
   }
 
-  return {
-    docs: allDocs,
-    students: allDocs.map((d) => mapStudentDoc(d.id, d.data())),
-  };
+  const promise = runFetch().finally(() => {
+    if (inflightStudentsPromise?.promise === promise) {
+      inflightStudentsPromise = null;
+    }
+  });
+  inflightStudentsPromise = { pageSize, promise };
+  return promise;
 }
 
 export async function adminUpdateStudent(
@@ -543,6 +623,7 @@ export async function adminUpdateStudent(
 ): Promise<void> {
   if (useCloudFunctions) {
     await callServerFn('adminUpdateStudentServer', { uid, updates });
+    invalidateStudentReadCaches();
     return;
   }
 
@@ -659,6 +740,7 @@ export async function adminUpdateStudent(
       `Updated student (${changedKeys.join(', ')})`
     );
   }
+  invalidateStudentReadCaches();
 }
 
 // ─── Sports ──────────────────────────────────────────────────────────────────
@@ -876,6 +958,7 @@ export async function changeStudentSport(
   } catch {
     // Non-critical cleanup if rules or network prevent immediate cancel
   }
+  invalidateStudentReadCaches();
 }
 
 // ─── Teams ───────────────────────────────────────────────────────────────────
@@ -888,11 +971,39 @@ export async function generateUniqueTeamCode(): Promise<string> {
     let rand = '';
     for (let i = 0; i < 6; i++) rand += alphabet[arr[i] % alphabet.length];
     const code = `UBA-${rand}`;
-    const q = query(collection(db, 'teams'), where('code', '==', code), limit(1));
-    const snap = await getDocs(q);
-    if (snap.empty) return code;
+    const snap = await getDoc(doc(db, 'teamCodes', code));
+    if (!snap.exists()) return code;
   }
   throw new Error('Server busy generating team code. Please tap Create Team again.');
+}
+
+function syncPublicTeamInTx(
+  tx: import('firebase/firestore').Transaction,
+  teamId: string,
+  payload: {
+    name: string;
+    sportId: string;
+    leaderId: string;
+    memberCount: number;
+    capacity: number;
+    status: string;
+    createdAt?: unknown;
+  }
+): void {
+  tx.set(
+    doc(db, 'publicTeams', teamId),
+    {
+      name: payload.name,
+      sportId: payload.sportId,
+      leaderId: payload.leaderId,
+      memberCount: payload.memberCount,
+      capacity: payload.capacity,
+      status: payload.status,
+      createdAt: payload.createdAt || serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
 }
 
 export async function createTeam(
@@ -948,6 +1059,7 @@ export async function createTeam(
       });
     }
 
+    const teamStatus = isFullImmediately ? 'full' : 'incomplete';
     tx.set(teamRef, {
       name: name.trim(),
       code,
@@ -957,10 +1069,25 @@ export async function createTeam(
       memberIds: [leaderId],
       memberCount: 1,
       capacity: safeCapacity,
-      status: isFullImmediately ? 'full' : 'incomplete',
+      status: teamStatus,
       qrCredentialId: qrCredId,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+    });
+
+    syncPublicTeamInTx(tx, teamRef.id, {
+      name: name.trim(),
+      sportId,
+      leaderId,
+      memberCount: 1,
+      capacity: safeCapacity,
+      status: teamStatus,
+    });
+
+    tx.set(doc(db, 'teamCodes', code), {
+      teamId: teamRef.id,
+      sportId,
+      createdAt: serverTimestamp(),
     });
 
     tx.update(studentRef, { teamId: teamRef.id, teamRole: 'leader' });
@@ -1051,6 +1178,16 @@ function applyMemberRemovalInTx(
     updatedAt: serverTimestamp(),
   });
 
+  syncPublicTeamInTx(tx, teamRef.id, {
+    name: String(team.name || ''),
+    sportId: String(team.sportId || ''),
+    leaderId: String(team.leaderId || ''),
+    memberCount: newCount,
+    capacity: Number(team.capacity || 1),
+    status: newStatus,
+    createdAt: team.createdAt,
+  });
+
   tx.update(memberRef, { teamId: null, teamRole: null });
 }
 
@@ -1086,16 +1223,17 @@ function buildTeamRequestPayload(
 export async function requestToJoinTeam(
   studentId: string,
   teamId: string,
-  reason = ''
+  reason = '',
+  providedCode = ''
 ): Promise<{ success: boolean; message: string }> {
   try {
     return await runTxWithRetry(async (tx) => {
       const studentRef = doc(db, 'students', studentId);
-      const teamRef = doc(db, 'teams', teamId);
+      const publicTeamRef = doc(db, 'publicTeams', teamId);
       const reqRef = doc(db, 'teamRequests', teamRequestDocId('join', teamId, studentId));
-      const [studentSnap, teamSnap, reqSnap] = await Promise.all([
+      const [studentSnap, publicTeamSnap, reqSnap] = await Promise.all([
         tx.get(studentRef),
-        tx.get(teamRef),
+        tx.get(publicTeamRef),
         tx.get(reqRef),
       ]);
 
@@ -1108,9 +1246,9 @@ export async function requestToJoinTeam(
           message: 'You already belong to a team. Request your current team leader to approve leaving first.',
         };
       }
-      if (!teamSnap.exists()) return { success: false, message: 'Team does not exist.' };
+      if (!publicTeamSnap.exists()) return { success: false, message: 'Team does not exist.' };
 
-      const team = teamSnap.data();
+      const team = publicTeamSnap.data();
       if (team.status === 'disbanded') return { success: false, message: 'This team has been disbanded.' };
       if (team.status === 'closed') return { success: false, message: 'This team is not accepting new members.' };
       if (team.status === 'full' || team.memberCount >= team.capacity) {
@@ -1122,9 +1260,6 @@ export async function requestToJoinTeam(
           message: 'Sport mismatch — change your sport on Dashboard or choose a matching team.',
         };
       }
-      if ((team.memberIds || []).includes(studentId)) {
-        return { success: false, message: 'You are already a member of this team.' };
-      }
       if (reqSnap.exists() && reqSnap.data().status === 'pending') {
         return {
           success: false,
@@ -1132,7 +1267,14 @@ export async function requestToJoinTeam(
         };
       }
 
-      const payload = buildTeamRequestPayload('join', teamRef.id, team, studentId, student, reason);
+      const payload = buildTeamRequestPayload(
+        'join',
+        teamId,
+        { ...team, code: providedCode },
+        studentId,
+        student,
+        reason
+      );
 
       if (reqSnap.exists()) {
         tx.update(reqRef, payload);
@@ -1142,7 +1284,7 @@ export async function requestToJoinTeam(
 
       return {
         success: true,
-        message: `Join request sent to ${team.leaderName || 'the team leader'} of "${team.name}" for approval!`,
+        message: `Join request sent to the team leader of "${team.name}" for approval!`,
       };
     });
   } catch (err: unknown) {
@@ -1161,12 +1303,11 @@ export async function requestToJoinTeamByCode(
   const cleanCode = code.trim().toUpperCase();
   if (!cleanCode) return { success: false, message: 'Please enter a team code.' };
 
-  const q = query(collection(db, 'teams'), where('code', '==', cleanCode), limit(1));
-  const snap = await getDocs(q);
-  if (snap.empty) {
+  const snap = await getDoc(doc(db, 'teamCodes', cleanCode));
+  if (!snap.exists()) {
     return { success: false, message: 'Invalid team code. Please check and try again.' };
   }
-  return requestToJoinTeam(studentId, snap.docs[0].id, reason);
+  return requestToJoinTeam(studentId, String(snap.data().teamId), reason, cleanCode);
 }
 
 export async function requestToLeaveTeam(
@@ -1327,12 +1468,22 @@ export async function respondToTeamRequest(
           });
         }
 
+        const nextStatus = isNowFull ? 'full' : 'incomplete';
         tx.update(teamRef, {
           memberIds: newMembers,
           memberCount: newCount,
-          status: isNowFull ? 'full' : 'incomplete',
+          status: nextStatus,
           qrCredentialId,
           updatedAt: serverTimestamp(),
+        });
+        syncPublicTeamInTx(tx, teamSnap.id, {
+          name: String(team.name || ''),
+          sportId: String(team.sportId || ''),
+          leaderId: String(team.leaderId || ''),
+          memberCount: newCount,
+          capacity: Number(team.capacity || 1),
+          status: nextStatus,
+          createdAt: team.createdAt,
         });
         tx.update(studentRef, { teamId: teamSnap.id, teamRole: 'member' });
         tx.update(reqRef, {
@@ -1511,10 +1662,25 @@ export async function getTeamsByStatus(status?: string, forceRefresh = false): P
     const cached = teamsAllCache.data;
     return status ? cached.filter((t) => t.status === status) : cached;
   }
-  const q = query(collection(db, 'teams'), orderBy('createdAt', 'desc'), limit(2500));
-  const snap = await getDocs(q);
-  const all = snap.docs.map((d) => mapTeamDoc(d.id, d.data()));
-  teamsAllCache = { data: all, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
+  if (!forceRefresh && inflightTeamsAllPromise) {
+    const all = await inflightTeamsAllPromise;
+    return status ? all.filter((t) => t.status === status) : all;
+  }
+
+  const promise = (async () => {
+    const q = query(collection(db, 'teams'), orderBy('createdAt', 'desc'), limit(2500));
+    const snap = await getDocs(q);
+    const all = snap.docs.map((d) => mapTeamDoc(d.id, d.data()));
+    teamsAllCache = { data: all, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
+    return all;
+  })().finally(() => {
+    if (inflightTeamsAllPromise === promise) {
+      inflightTeamsAllPromise = null;
+    }
+  });
+
+  inflightTeamsAllPromise = promise;
+  const all = await promise;
   return status ? all.filter((t) => t.status === status) : all;
 }
 
@@ -1523,13 +1689,96 @@ export async function getTeamsBySport(sportId: string, forceRefresh = false): Pr
   if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
     return cached.data;
   }
-  const q = query(collection(db, 'teams'), where('sportId', '==', sportId), limit(600));
-  const snap = await getDocs(q);
-  const list = snap.docs
-    .map((d) => mapTeamDoc(d.id, d.data()))
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-  teamsBySportCache.set(sportId, { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS });
-  return list;
+  const inflight = inflightTeamsBySportPromises.get(sportId);
+  if (!forceRefresh && inflight) {
+    return inflight;
+  }
+
+  const promise = (async () => {
+    const q = query(collection(db, 'teams'), where('sportId', '==', sportId), limit(600));
+    const snap = await getDocs(q);
+    const list = snap.docs
+      .map((d) => mapTeamDoc(d.id, d.data()))
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    teamsBySportCache.set(sportId, { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS });
+    return list;
+  })().finally(() => {
+    if (inflightTeamsBySportPromises.get(sportId) === promise) {
+      inflightTeamsBySportPromises.delete(sportId);
+    }
+  });
+
+  inflightTeamsBySportPromises.set(sportId, promise);
+  return promise;
+}
+
+function mapPublicTeamDoc(id: string, data: Record<string, unknown>): PublicTeamData {
+  return {
+    id,
+    name: String(data.name || ''),
+    sportId: String(data.sportId || ''),
+    leaderId: String(data.leaderId || ''),
+    memberCount: Number(data.memberCount || 0),
+    capacity: Number(data.capacity || 1),
+    status: (data.status as PublicTeamData['status']) || 'incomplete',
+    createdAt: (data.createdAt as Timestamp)?.toDate?.() || new Date(),
+    updatedAt: (data.updatedAt as Timestamp)?.toDate?.() || new Date(),
+  };
+}
+
+export async function getPublicTeams(
+  sportId?: string,
+  forceRefresh = false
+): Promise<PublicTeamData[]> {
+  if (sportId) {
+    const cached = publicTeamsBySportCache.get(sportId);
+    if (!forceRefresh && cached && Date.now() < cached.expiresAt) {
+      return cached.data;
+    }
+    const inflight = inflightPublicTeamsBySportPromises.get(sportId);
+    if (!forceRefresh && inflight) {
+      return inflight;
+    }
+
+    const promise = (async () => {
+      const q = query(collection(db, 'publicTeams'), where('sportId', '==', sportId), limit(600));
+      const snap = await getDocs(q);
+      const list = snap.docs
+        .map((d) => mapPublicTeamDoc(d.id, d.data()))
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+      publicTeamsBySportCache.set(sportId, { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS });
+      return list;
+    })().finally(() => {
+      if (inflightPublicTeamsBySportPromises.get(sportId) === promise) {
+        inflightPublicTeamsBySportPromises.delete(sportId);
+      }
+    });
+
+    inflightPublicTeamsBySportPromises.set(sportId, promise);
+    return promise;
+  }
+
+  if (!forceRefresh && publicTeamsAllCache && Date.now() < publicTeamsAllCache.expiresAt) {
+    return publicTeamsAllCache.data;
+  }
+  if (!forceRefresh && inflightPublicTeamsAllPromise) {
+    return inflightPublicTeamsAllPromise;
+  }
+
+  const promise = (async () => {
+    const q = query(collection(db, 'publicTeams'), orderBy('createdAt', 'desc'), limit(2500));
+    const snap = await getDocs(q);
+    const list = snap.docs.map((d) => mapPublicTeamDoc(d.id, d.data()));
+    publicTeamsAllCache = { data: list, expiresAt: Date.now() + TEAM_CACHE_TTL_MS };
+    return list;
+  })().finally(() => {
+    if (inflightPublicTeamsAllPromise === promise) {
+      inflightPublicTeamsAllPromise = null;
+    }
+  });
+
+  inflightPublicTeamsAllPromise = promise;
+  return promise;
 }
 
 export async function removeMemberFromTeam(
@@ -1630,6 +1879,15 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
       qrCredentialId: null,
       updatedAt: serverTimestamp(),
     });
+    syncPublicTeamInTx(tx, teamRef.id, {
+      name: String(team.name || ''),
+      sportId: String(team.sportId || ''),
+      leaderId: String(team.leaderId || ''),
+      memberCount: 0,
+      capacity: Number(team.capacity || 1),
+      status: 'disbanded',
+      createdAt: team.createdAt,
+    });
     tx.update(studentRef, { teamId: null, teamRole: null });
   });
   invalidateTeamReadCaches();
@@ -1687,6 +1945,15 @@ export async function adminAssignStudentToTeam(
       qrCredentialId: qrCredId,
       updatedAt: serverTimestamp(),
     });
+    syncPublicTeamInTx(tx, teamRef.id, {
+      name: String(team.name || ''),
+      sportId: String(team.sportId || ''),
+      leaderId: String(team.leaderId || ''),
+      memberCount: newCount,
+      capacity: Number(team.capacity || 1),
+      status: newStatus,
+      createdAt: team.createdAt,
+    });
     tx.update(studentRef, { teamId, teamRole: 'member' });
   });
 
@@ -1738,6 +2005,15 @@ export async function adminChangeTeamLeader(
       leaderName: newLeaderSnap.data().name || 'Team Leader',
       updatedAt: serverTimestamp(),
     });
+    syncPublicTeamInTx(tx, teamRef.id, {
+      name: String(team.name || ''),
+      sportId: String(team.sportId || ''),
+      leaderId: newLeaderId,
+      memberCount: Number(team.memberCount ?? members.length),
+      capacity: Number(team.capacity || 1),
+      status: String(team.status || 'incomplete'),
+      createdAt: team.createdAt,
+    });
   });
 
   const resolvedActor = auth.currentUser?.uid || actorId;
@@ -1783,11 +2059,16 @@ export async function adminUpdateTeamDetails(
     if (!snap.exists()) throw new Error('Team not found.');
     const team = snap.data();
 
+    let nextName = String(team.name || '');
+    let nextStatus = String(team.status || 'incomplete');
+    let nextMemberCount = Number(team.memberCount || 0);
+
     if (updates.name !== undefined) {
       const cleanName = updates.name.trim();
       if (cleanName.length < 2 || cleanName.length > 60) {
         throw new Error('Team name must be between 2 and 60 characters.');
       }
+      nextName = cleanName;
       tx.update(teamRef, { name: cleanName, updatedAt: serverTimestamp() });
       summaries.push(`Renamed team to "${cleanName}"`);
     }
@@ -1803,6 +2084,8 @@ export async function adminUpdateTeamDetails(
         for (const memberId of (team.memberIds as string[]) || []) {
           tx.update(doc(db, 'students', memberId), { teamId: null, teamRole: null });
         }
+        nextStatus = 'disbanded';
+        nextMemberCount = 0;
         tx.update(teamRef, {
           memberIds: [],
           memberCount: 0,
@@ -1811,14 +2094,26 @@ export async function adminUpdateTeamDetails(
           updatedAt: serverTimestamp(),
         });
       } else if (updates.status === 'closed') {
+        nextStatus = 'closed';
         tx.update(teamRef, { status: 'closed', updatedAt: serverTimestamp() });
       } else {
         const reopened =
           Number(team.memberCount) >= Number(team.capacity) ? 'full' : 'incomplete';
+        nextStatus = reopened;
         tx.update(teamRef, { status: reopened, updatedAt: serverTimestamp() });
       }
       summaries.push(`Changed team status to ${updates.status}`);
     }
+
+    syncPublicTeamInTx(tx, teamRef.id, {
+      name: nextName,
+      sportId: String(team.sportId || ''),
+      leaderId: String(team.leaderId || ''),
+      memberCount: nextMemberCount,
+      capacity: Number(team.capacity || 1),
+      status: nextStatus,
+      createdAt: team.createdAt,
+    });
   });
 
   const resolvedActor = auth.currentUser?.uid || actorId;
@@ -2361,16 +2656,36 @@ export async function logAudit(
     summary,
     timestamp: serverTimestamp(),
   });
+  invalidateAuditLogCaches();
 }
 
-export async function getAuditLogs(max = 50): Promise<AuditLogRecord[]> {
-  const q = query(collection(db, 'auditLogs'), orderBy('timestamp', 'desc'), limit(max));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => ({
-    ...d.data(),
-    id: d.id,
-    timestamp: (d.data().timestamp as Timestamp)?.toDate() || new Date(),
-  })) as AuditLogRecord[];
+export async function getAuditLogs(max = 50, forceRefresh = false): Promise<AuditLogRecord[]> {
+  if (!forceRefresh && auditLogsCache && auditLogsCache.max >= max && Date.now() < auditLogsCache.expiresAt) {
+    return auditLogsCache.data.slice(0, max);
+  }
+  if (!forceRefresh && inflightAuditLogsPromise && inflightAuditLogsPromise.max >= max) {
+    const res = await inflightAuditLogsPromise.promise;
+    return res.slice(0, max);
+  }
+
+  const promise = (async () => {
+    const q = query(collection(db, 'auditLogs'), orderBy('timestamp', 'desc'), limit(max));
+    const snap = await getDocs(q);
+    const data = snap.docs.map((d) => ({
+      ...d.data(),
+      id: d.id,
+      timestamp: (d.data().timestamp as Timestamp)?.toDate() || new Date(),
+    })) as AuditLogRecord[];
+    auditLogsCache = { max, data, expiresAt: Date.now() + ADMIN_CACHE_TTL_MS };
+    return data;
+  })().finally(() => {
+    if (inflightAuditLogsPromise?.promise === promise) {
+      inflightAuditLogsPromise = null;
+    }
+  });
+
+  inflightAuditLogsPromise = { max, promise };
+  return promise;
 }
 
 // ─── Reports & Queries ───────────────────────────────────────────────────────
