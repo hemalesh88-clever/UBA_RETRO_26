@@ -30,7 +30,6 @@ import {
   INITIAL_EVENT_SETTINGS,
   INITIAL_SPORTS,
 } from './store/appStore';
-import { attachGlobalClickSounds } from './lib/soundEffects';
 import { formatAuthorizedDomainsLabel, validateAuthorizedEmail } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
@@ -331,8 +330,6 @@ export default function App() {
       if (unsubWakeCheck) unsubWakeCheck();
     };
   }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
-
-  useEffect(() => attachGlobalClickSounds(), []);
 
   return (
     <BrowserRouter>

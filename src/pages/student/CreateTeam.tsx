@@ -242,7 +242,7 @@ export default function CreateTeamPage() {
           ) : (
             <div className="rounded-2xl">
               <div className="card">
-              {sport && (
+              {sport ? (
                 <div className="flex items-center justify-between gap-3.5 p-3.5 bg-cream border border-stone rounded-xl mb-6">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <img
@@ -268,6 +268,22 @@ export default function CreateTeamPage() {
                     className="btn-secondary text-xs py-1.5 px-2.5 min-h-[34px] flex-shrink-0"
                   >
                     <Edit2 className="w-3.5 h-3.5" /> Change
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between gap-3.5 p-3.5 bg-gold/12 border border-gold/45 rounded-xl mb-6">
+                  <div className="min-w-0">
+                    <div className="text-forest font-display text-base uppercase">No Sport Selected</div>
+                    <div className="text-charcoal-muted text-xs">
+                      Choose your priority sport first before creating a team.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setChangeSportOpen(true)}
+                    className="btn-primary text-xs py-2 px-3.5 min-h-[36px] flex-shrink-0"
+                  >
+                    Select Sport
                   </button>
                 </div>
               )}

@@ -257,7 +257,7 @@ export default function LoginPage() {
             <p className="text-[11px] text-charcoal-muted leading-snug">
               Quick-switch here · Full profile, teams &amp; QR pass sync live across all devices
             </p>
-            <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+            <div className="space-y-1.5">
               {savedAccounts.map((saved) => (
                 <div
                   key={saved.email}

@@ -590,7 +590,7 @@ export default function LandingPage() {
                 </h3>
               </div>
 
-              <div className="flex items-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-cream border border-stone overflow-x-auto no-scrollbar max-w-full">
+              <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 p-1 rounded-2xl bg-cream border border-stone max-w-full">
                 {(
                   [
                     { id: 'workflow', label: 'How It Works' },

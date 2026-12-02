@@ -173,46 +173,7 @@ export function playUiSound(variant: UiSoundVariant = 'soft'): void {
   }
 }
 
-const CLICK_TARGET_SELECTOR =
-  'button:not(:disabled), a[href], [role="button"], summary, label[for], input[type="checkbox"], input[type="radio"]';
-
 export function attachGlobalClickSounds(): () => void {
-  if (typeof document === 'undefined') return () => {};
-
-  const handleFirstGesture = () => {
-    resumeAudioSync();
-  };
-
-  const handleClick = (event: MouseEvent) => {
-    const rawTarget = event.target;
-    if (!(rawTarget instanceof Element)) return;
-    const interactive = rawTarget.closest(CLICK_TARGET_SELECTOR);
-    if (!interactive) return;
-    if (interactive.hasAttribute('data-no-sound') || interactive.getAttribute('aria-disabled') === 'true') {
-      return;
-    }
-
-    const explicitVariant = interactive.getAttribute('data-sound') as UiSoundVariant | null;
-    if (explicitVariant) {
-      playUiSound(explicitVariant);
-      return;
-    }
-
-    const isPrimary =
-      interactive.classList.contains('btn-primary') ||
-      interactive.getAttribute('type') === 'submit' ||
-      interactive.classList.contains('bg-gold');
-
-    playUiSound(isPrimary ? 'primary' : 'soft');
-  };
-
-  document.addEventListener('pointerdown', handleFirstGesture, { capture: true, passive: true });
-  document.addEventListener('keydown', handleFirstGesture, { capture: true, passive: true });
-  document.addEventListener('click', handleClick, { capture: true });
-
-  return () => {
-    document.removeEventListener('pointerdown', handleFirstGesture, { capture: true });
-    document.removeEventListener('keydown', handleFirstGesture, { capture: true });
-    document.removeEventListener('click', handleClick, { capture: true });
-  };
+  // Interactive click sounds intentionally disabled across the application.
+  return () => {};
 }

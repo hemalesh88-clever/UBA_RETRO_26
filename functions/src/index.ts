@@ -152,7 +152,6 @@ export const registerStudent = onCall(async (request) => {
   if (!/^\d{13}$/.test(cleanRoll)) {
     throw new HttpsError('invalid-argument', 'Exact 13-digit numeric roll number is required.');
   }
-  if (!cleanSport) throw new HttpsError('invalid-argument', 'Priority sport selection is required.');
 
   const settingsSnap = await db.collection('eventSettings').doc('main').get();
   const settings = settingsSnap.data() || {};
@@ -176,9 +175,9 @@ export const registerStudent = onCall(async (request) => {
   const rollLockRef = db.collection('studentUniqueLocks').doc(`roll_${cleanRoll}`);
   const emailLockRef = db.collection('studentUniqueLocks').doc(`email_${cleanEmail}`);
   const studentRef = db.collection('students').doc(uid);
-  const sportRef = db.collection('sports').doc(cleanSport);
-  const anySportSnap = await db.collection('sports').limit(1).get();
-  const hasSeededSports = !anySportSnap.empty;
+  const sportRef = cleanSport ? db.collection('sports').doc(cleanSport) : null;
+  const anySportSnap = sportRef ? await db.collection('sports').limit(1).get() : null;
+  const hasSeededSports = anySportSnap ? !anySportSnap.empty : false;
 
   await db.runTransaction(async (tx) => {
     const [sSnap, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
@@ -186,7 +185,7 @@ export const registerStudent = onCall(async (request) => {
       tx.get(mobileLockRef),
       tx.get(rollLockRef),
       tx.get(emailLockRef),
-      tx.get(sportRef),
+      sportRef ? tx.get(sportRef) : Promise.resolve(null),
     ]);
 
     if (sSnap.exists) throw new HttpsError('already-exists', 'Student profile already exists.');
@@ -194,12 +193,14 @@ export const registerStudent = onCall(async (request) => {
     if (rSnap.exists) throw new HttpsError('already-exists', 'Roll number already registered.');
     if (eSnap.exists) throw new HttpsError('already-exists', 'Email address already registered.');
 
-    if (sportSnap.exists) {
-      if (sportSnap.data()?.active !== true) {
-        throw new HttpsError('failed-precondition', 'Selected sport is currently inactive or unavailable.');
+    if (cleanSport) {
+      if (sportSnap && sportSnap.exists) {
+        if (sportSnap.data()?.active !== true) {
+          throw new HttpsError('failed-precondition', 'Selected sport is currently inactive or unavailable.');
+        }
+      } else if (hasSeededSports || !OFFICIAL_SPORT_IDS.has(cleanSport)) {
+        throw new HttpsError('failed-precondition', 'Selected sport does not exist or is unavailable.');
       }
-    } else if (hasSeededSports || !OFFICIAL_SPORT_IDS.has(cleanSport)) {
-      throw new HttpsError('failed-precondition', 'Selected sport does not exist or is unavailable.');
     }
 
     const now = FieldValue.serverTimestamp();

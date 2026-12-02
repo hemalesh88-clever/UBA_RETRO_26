@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
-import { playUiSound } from '../../lib/soundEffects';
 import { SportCategorySvg } from './MotionPrimitives';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -82,12 +81,11 @@ export function HeroSportCarousel({
   }, [paused, prefersReducedMotion, safeLength, normalizedIndex, sports, activeSport, onSelectSport]);
 
   const goTo = useCallback(
-    (targetIdx: number, dir?: number, playTick = true) => {
+    (targetIdx: number, dir?: number) => {
       if (safeLength === 0) return;
       const next = ((targetIdx % safeLength) + safeLength) % safeLength;
       setDirection(dir ?? (next >= normalizedIndex ? 1 : -1));
       setFallbackIndex(next);
-      if (playTick) playUiSound('slide');
       if (sports[next]) onSelectSport(sports[next]);
     },
     [safeLength, normalizedIndex, sports, onSelectSport]
@@ -143,7 +141,7 @@ export function HeroSportCarousel({
           <button
             type="button"
             data-sound="slide"
-            onClick={() => goTo(normalizedIndex - 1, -1, false)}
+            onClick={() => goTo(normalizedIndex - 1, -1)}
             aria-label="Previous sport"
             className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
           >
@@ -152,7 +150,7 @@ export function HeroSportCarousel({
           <button
             type="button"
             data-sound="slide"
-            onClick={() => goTo(normalizedIndex + 1, 1, false)}
+            onClick={() => goTo(normalizedIndex + 1, 1)}
             aria-label="Next sport"
             className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
           >
@@ -264,7 +262,7 @@ export function HeroSportCarousel({
                 layout
                 type="button"
                 data-sound="slide"
-                onClick={() => goTo(idx, undefined, false)}
+                onClick={() => goTo(idx, undefined)}
                 transition={{ type: 'spring', stiffness: 320, damping: 28 }}
                 className={`${
                   isOuterSlot ? 'hidden sm:inline-flex lg:hidden xl:inline-flex' : 'inline-flex'

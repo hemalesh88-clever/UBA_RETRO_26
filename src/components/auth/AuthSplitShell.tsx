@@ -72,14 +72,14 @@ export function AuthSplitLayout() {
           </Link>
         </div>
 
-        <div className="relative z-10 w-full min-h-[calc(100vh-64px)] lg:min-h-screen lg:h-screen flex flex-col lg:block">
+        <div className="relative z-10 w-full min-h-[calc(100vh-64px)] lg:min-h-screen flex flex-col lg:block">
           {/* Desktop 50% Forest Showcase Panel — glides x: 0% <-> 100% */}
           <motion.aside
             aria-label="Event showcase"
             initial={false}
             animate={{ x: isDesktop ? (isLogin ? '0%' : '100%') : '0%' }}
             transition={panelTransition}
-            className="hidden lg:flex lg:w-1/2 lg:h-full lg:absolute lg:left-0 lg:top-0 z-20 overflow-hidden bg-forest-deep"
+            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-forest-deep"
           >
             <div className="relative w-full h-full flex overflow-hidden">
               <motion.img
@@ -148,7 +148,7 @@ export function AuthSplitLayout() {
                         ? 'Access your team dashboard, manage join requests, and open your QR gate pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : `Pick one sport across ${activeSports.length} events, build your team, and unlock your QR pass.`}
+                        : 'Complete your personal & academic profile, then choose your sport and build your team inside your dashboard.'}
                     </p>
 
                     {activeShowcaseSport && (
@@ -177,7 +177,7 @@ export function AuthSplitLayout() {
             initial={false}
             animate={{ x: isDesktop ? (isLogin ? '0%' : '-100%') : '0%' }}
             transition={panelTransition}
-            className="w-full lg:w-1/2 lg:h-full lg:overflow-y-auto lg:absolute lg:right-0 lg:top-0 z-10 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-5 sm:py-6 bg-cream"
+            className="w-full lg:w-1/2 lg:min-h-screen lg:ml-auto z-10 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-5 bg-cream"
           >
             <div className={`w-full my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
               <AnimatePresence mode="wait">

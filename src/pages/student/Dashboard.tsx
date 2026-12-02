@@ -299,7 +299,7 @@ export default function StudentDashboard() {
                   ? `Registered for ${sportData.name} (${sportData.teamCapacity} ${
                       sportData.teamCapacity === 1 ? 'player' : 'players'
                     } per team).`
-                  : 'Manage your registration and team status.'}
+                  : 'Complete your registration by picking a priority sport on your dashboard.'}
               </p>
             </div>
 
@@ -532,12 +532,27 @@ export default function StudentDashboard() {
                 <div className="space-y-4">
                   <div className="p-6 bg-cream border border-dashed border-stone-dark rounded-xl text-center">
                     <Clock className="w-9 h-9 text-gold-ink mx-auto mb-2.5" />
-                    <div className="text-forest font-semibold">Not Assigned to a Team Yet</div>
+                    <div className="text-forest font-semibold">
+                      {!studentProfile?.selectedSport
+                        ? 'Choose Your Priority Sport'
+                        : 'Not Assigned to a Team Yet'}
+                    </div>
                     <p className="text-charcoal-muted text-xs mt-1">
-                      {isSoloSport
+                      {!studentProfile?.selectedSport
+                        ? 'Select one event sport on your dashboard to create a squad or request to join an existing team.'
+                        : isSoloSport
                         ? `${sportData?.name} is a solo event (1 player valid). Click Create Team below to activate your entry and unlock your QR Pass.`
                         : `Create a new squad or request to join an existing ${sportData?.name || ''} team (requires team leader approval).`}
                     </p>
+                    {!studentProfile?.selectedSport && (
+                      <button
+                        type="button"
+                        onClick={() => setChangeSportOpen(true)}
+                        className="btn-primary text-xs py-2.5 px-5 mt-4 inline-flex"
+                      >
+                        <Dumbbell className="w-4 h-4" /> Select Priority Sport
+                      </button>
+                    )}
                   </div>
 
                   {pendingJoinRequests.length > 0 && (

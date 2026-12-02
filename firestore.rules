@@ -450,7 +450,7 @@ service cloud.firestore {
              data.rollNumber is string &&
              data.rollNumber.size() >= 1 && data.rollNumber.size() <= 64 &&
              data.rollNumber.lower().trim().matches("^[a-z0-9._-]{1,64}$") &&
-             isValidDocId(data.selectedSport) &&
+             (data.selectedSport == '' || isValidDocId(data.selectedSport)) &&
              ((data.teamId == null && data.teamRole == null) ||
               (isValidDocId(data.teamId) &&
                data.teamRole is string && data.teamRole in ['leader', 'member'])) &&
@@ -574,7 +574,7 @@ service cloud.firestore {
              request.auth.token.email is string &&
              data.email.lower() == request.auth.token.email.lower() &&
              isAuthorizedEmailDomain(data.email) &&
-             isSportActiveIfSeeded(data.selectedSport) &&
+             (data.selectedSport == '' || isSportActiveIfSeeded(data.selectedSport)) &&
              hasValidUniqueLocksAfter(data, uid);
     }
 

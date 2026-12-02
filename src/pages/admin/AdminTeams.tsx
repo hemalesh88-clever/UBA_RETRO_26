@@ -487,7 +487,7 @@ export default function AdminTeams() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card max-w-2xl w-full border-stone max-h-[90vh] overflow-y-auto shadow-2xl"
+              className="card max-w-2xl w-full border-stone shadow-2xl"
             >
               <div className="flex items-start justify-between gap-4 mb-5">
                 <div>

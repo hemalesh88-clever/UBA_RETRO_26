@@ -57,7 +57,7 @@ export default function JoinTeamPage() {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [changeSportOpen, setChangeSportOpen] = useState(false);
 
-  const sportFilter = sportFilterOverride ?? studentProfile?.selectedSport ?? 'all';
+  const sportFilter = sportFilterOverride ?? (studentProfile?.selectedSport || 'all');
   const mySport = getSportById(studentProfile?.selectedSport, sports);
 
   const fetchTeams = async (force = false, filterVal = sportFilter) => {
@@ -228,7 +228,7 @@ export default function JoinTeamPage() {
               className="btn-secondary text-xs py-2 px-3.5"
             >
               <Edit2 className="w-3.5 h-3.5" />
-              Change Sport ({mySport?.name || studentProfile.selectedSport})
+              {mySport?.name ? `Change Sport (${mySport.name})` : 'Select Priority Sport'}
             </button>
           )}
         </div>

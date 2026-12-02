@@ -1138,7 +1138,7 @@ export default function AdminQRScanner() {
                               Verified Roster ({result.members.length})
                             </span>
                           </div>
-                          <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                          <div className="space-y-2">
                             {result.members.map((m, i) => (
                               <div
                                 key={m.uid}
@@ -1263,8 +1263,8 @@ export default function AdminQRScanner() {
                     : 'No matching active teams found.'}
                 </div>
               ) : (
-                <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                  {filteredArrivalList.map((team) => (
+                <div className="space-y-2">
+                  {filteredArrivalList.slice(0, 15).map((team) => (
                     <div
                       key={team.id}
                       className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cream border border-stone text-xs"
@@ -1330,8 +1330,8 @@ export default function AdminQRScanner() {
                   No scans recorded in this session yet
                 </div>
               ) : (
-                <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                  {history.map((item) => (
+                <div className="space-y-2">
+                  {history.slice(0, 12).map((item) => (
                     <div
                       key={item.id}
                       className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cream border border-stone text-xs"

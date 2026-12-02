@@ -95,7 +95,7 @@ function ChangeSportModalForm({
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="card max-w-2xl w-full border-stone max-h-[90vh] overflow-y-auto shadow-2xl"
+        className="card max-w-2xl w-full border-stone shadow-2xl"
       >
             <div className="flex items-center justify-between gap-3 mb-4">
               <div>
@@ -117,7 +117,7 @@ function ChangeSportModalForm({
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-4">
                 {(
                   [
                     { label: 'Outdoor Sports', list: groupedSports.outdoor },
@@ -135,7 +135,7 @@ function ChangeSportModalForm({
                           {grp.list.length} active
                         </span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         {grp.list.map((sport) => {
                           const isActive = selectedId === sport.id;
                           return (
@@ -143,7 +143,7 @@ function ChangeSportModalForm({
                               key={sport.id}
                               type="button"
                               onClick={() => handleSelectSport(sport)}
-                              className={`text-left relative rounded-xl overflow-hidden border-2 transition-all aspect-[4/3] bg-forest-deep ${
+                              className={`text-left relative rounded-xl overflow-hidden border-2 transition-all aspect-[16/10] bg-forest-deep ${
                                 isActive
                                   ? 'border-forest shadow-md ring-2 ring-gold/60'
                                   : 'border-stone hover:border-forest/50'

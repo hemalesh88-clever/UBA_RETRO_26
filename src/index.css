@@ -64,12 +64,15 @@
     padding: 0;
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 84px;
     background-color: var(--color-cream);
+    overflow-x: clip;
   }
 
   body {
@@ -89,14 +92,9 @@
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    @apply bg-cream;
-  }
-  ::-webkit-scrollbar-thumb {
-    @apply bg-forest/45 hover:bg-forest rounded-full;
+    display: none;
+    width: 0;
+    height: 0;
   }
 }
 

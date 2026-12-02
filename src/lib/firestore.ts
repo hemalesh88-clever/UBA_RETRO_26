@@ -318,12 +318,15 @@ export async function createStudentProfileAtomically(
     throw new Error('Roll number must be an exact 13-digit numeric integer (0-9 only).');
   }
 
+  const cleanSport = (data.selectedSport || '').trim();
   const mobileLockRef = doc(db, 'studentUniqueLocks', lockId('mobile', mobile));
   const rollLockRef = doc(db, 'studentUniqueLocks', lockId('roll', rollNumber));
   const emailLockRef = doc(db, 'studentUniqueLocks', lockId('email', email));
   const studentRef = doc(db, 'students', uid);
-  const sportRef = doc(db, 'sports', data.selectedSport);
-  const hasSeededSports = !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty;
+  const sportRef = cleanSport ? doc(db, 'sports', cleanSport) : null;
+  const hasSeededSports = sportRef
+    ? !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty
+    : false;
 
   await runTxWithRetry(async (tx) => {
     const [existingStudent, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
@@ -331,7 +334,7 @@ export async function createStudentProfileAtomically(
       tx.get(mobileLockRef),
       tx.get(rollLockRef),
       tx.get(emailLockRef),
-      tx.get(sportRef),
+      sportRef ? tx.get(sportRef) : Promise.resolve(null),
     ]);
 
     if (existingStudent.exists()) {
@@ -347,12 +350,14 @@ export async function createStudentProfileAtomically(
       throw new Error('This email address is already registered.');
     }
 
-    if (sportSnap.exists()) {
-      if (sportSnap.data().active === false) {
-        throw new Error(`"${sportSnap.data().name || data.selectedSport}" is currently inactive or unavailable.`);
+    if (cleanSport) {
+      if (sportSnap && sportSnap.exists()) {
+        if (sportSnap.data().active === false) {
+          throw new Error(`"${sportSnap.data().name || cleanSport}" is currently inactive or unavailable.`);
+        }
+      } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(cleanSport)) {
+        throw new Error('Selected sport does not exist or is currently unavailable.');
       }
-    } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(data.selectedSport)) {
-      throw new Error('Selected sport does not exist or is currently unavailable.');
     }
 
     tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
@@ -361,6 +366,7 @@ export async function createStudentProfileAtomically(
 
     tx.set(studentRef, {
       ...data,
+      selectedSport: cleanSport,
       uid,
       mobile,
       email,
