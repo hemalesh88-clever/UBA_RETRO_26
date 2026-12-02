@@ -170,9 +170,9 @@ export default function LandingPage() {
     {
       icon: Award,
       title: '₹25L Equipment Pool',
-      desc: 'Official sports equipment & kit pool worth ₹25 lakhs for participating athletes.',
+      desc: 'Official sports equipment & limited-stock goods pool for participating students.',
       detail:
-        'Select your priority sport and complimentary Meal pass individually inside your student dashboard.',
+        'Some official goods are available in limited stock — review and pick your items properly during your one-time profile finalization.',
       ctaLabel: 'Browse Sports',
       ctaHref: '#sports',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
@@ -184,7 +184,7 @@ export default function LandingPage() {
       title: 'Individual Sign-In',
       desc: 'Each student registers individually with verified @ritchennai.edu.in login.',
       detail:
-        'Pick or switch your official sport anytime inside your personal dashboard.',
+        'Choose your priority sport inside your dashboard before completing your one-time Consent Form in My Profile.',
       ctaLabel: 'Register Now',
       ctaTo: '/register',
       accent: 'text-forest bg-forest/10 border-forest/25',
@@ -193,10 +193,10 @@ export default function LandingPage() {
     },
     {
       icon: QrCode,
-      title: 'Virtual QR E-Pass',
-      desc: 'Every registered student unlocks a verified Virtual QR E-Pass with Meal preference.',
+      title: 'Unique Non-Shareable QR',
+      desc: 'Submit your Consent Form once to unlock a strictly personal, non-shareable Virtual QR E-Pass.',
       detail:
-        'Includes a tamper-proof SHA-256 credential tied to your profile, chosen sport, and Veg/Non-Veg Meal selection.',
+        'Includes parent emergency verification, uploaded signature, 6th December consent, chosen sport, and meal order.',
       ctaLabel: 'View E-Pass',
       ctaHref: '#rewards',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
@@ -205,10 +205,10 @@ export default function LandingPage() {
     },
     {
       icon: Utensils,
-      title: 'Veg & Non-Veg Meals',
-      desc: 'Free vegetarian and non-vegetarian meals on event day for registered students.',
+      title: 'Limited-Stock Goods & Meal',
+      desc: 'Complimentary Veg/Non-Veg meal & limited-stock event goods — one-time lock only.',
       detail:
-        'Choose your Veg or Non-Veg Meal inside My Profile and tap Generate QR to lock your pass.',
+        'Some goods are in limited stock, so make sure to pick them carefully in My Profile before generating your one-time QR.',
       ctaLabel: 'Student Login',
       ctaTo: '/login',
       accent: 'text-success bg-success/10 border-success/30',
@@ -220,18 +220,18 @@ export default function LandingPage() {
   const journeySteps = [
     {
       step: '01',
-      title: 'Register with RIT Email',
-      desc: 'Sign up individually with your @ritchennai.edu.in account and 13-digit roll number.',
+      title: 'Register & Enter Student Portal',
+      desc: 'Sign up individually with your @ritchennai.edu.in account and choose one priority sport inside your dashboard.',
     },
     {
       step: '02',
-      title: 'Choose Sport & Meal Option',
-      desc: 'Pick your priority sport and choose your complimentary Veg or Non-Veg Meal.',
+      title: 'Submit Consent Form (One-Time)',
+      desc: 'In My Profile, verify your details, add Father & Mother contact numbers, upload your signature, and confirm 6th December attendance.',
     },
     {
       step: '03',
-      title: 'Generate Virtual QR E-Pass',
-      desc: 'Download your Virtual QR E-Pass immediately inside your Dashboard and My Profile.',
+      title: 'Pick Limited-Stock Goods & Lock Unique QR',
+      desc: 'Select your meal and goods carefully (some items have limited stock) to finalize your one-time non-shareable QR E-Pass.',
     },
   ];
 
@@ -441,7 +441,7 @@ export default function LandingPage() {
                 Sports Equipment Pool
               </h2>
               <span className="text-xs sm:text-sm text-cream/75">
-                Individual kit &amp; venue equipment allocation across all {activeSports.length} sports, plus free meals &amp; Virtual E-Pass.
+                Individual kit &amp; venue equipment allocation across all {activeSports.length} sports — <strong>some goods are in limited stock</strong>, so choose and lock your one-time pass carefully.
               </span>
             </div>
 
@@ -1095,20 +1095,20 @@ export default function LandingPage() {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {[
                 {
-                  q: 'Can I switch my sport after registering?',
-                  a: 'Yes! You can switch your selected sport anytime from your Student Dashboard or Discover Sports page.',
+                  q: 'Can I switch my sport before locking my pass?',
+                  a: 'Yes! You can pick or change your priority sport anytime on your Dashboard before submitting the one-time Consent Form and locking your QR Pass.',
                 },
                 {
-                  q: 'When does my Virtual QR E-Pass unlock?',
-                  a: 'Immediately after selecting your sport and confirming your Veg or Non-Veg Meal preference inside My Profile.',
+                  q: 'When does my Unique QR E-Pass unlock?',
+                  a: 'After choosing a sport, go to My Profile, complete the one-time Consent Form (with parent numbers, signature upload & Dec 6 confirmation), and lock your selection.',
                 },
                 {
-                  q: 'Is registration individual for each student?',
-                  a: 'Yes. Every student registers individually with their college email and receives their own Virtual QR E-Pass.',
+                  q: 'Can I share or change my pass after locking?',
+                  a: 'No. Pass finalization is a strictly one-time process, and your Unique QR E-Pass is strictly non-shareable and bound to your verified Register No.',
                 },
                 {
-                  q: 'What does my Official Meal Order include?',
-                  a: 'Registered participants choose between complimentary Veg or Non-Veg Meal options included directly on their QR E-Pass.',
+                  q: 'Are event goods in limited stock?',
+                  a: 'Yes — some official goods are available in limited stock, so review carefully and pick your options properly before finalizing your one-time pass.',
                 },
               ].map((faq, idx) => {
                 const open = openFaqIndex === idx;

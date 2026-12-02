@@ -1143,13 +1143,59 @@ export const respondToTeamRequestServer = onCall(async (request) => {
 export const issueStudentGoodsQRServer = onCall(async (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
   const uid = request.auth.uid;
-  const { goods: rawGoods, purchaseRef } = (request.data || {}) as {
+  const { goods: rawGoods, purchaseRef, consentForm: rawConsent } = (request.data || {}) as {
     goods?: unknown;
     purchaseRef?: unknown;
+    consentForm?: unknown;
   };
 
   const validatedGoods = validateServerGoodsList(rawGoods);
   const cleanRef = String(purchaseRef || '').trim().slice(0, 80);
+
+  let validatedConsent: Record<string, unknown> | null = null;
+  if (rawConsent && typeof rawConsent === 'object') {
+    const c = rawConsent as Record<string, unknown>;
+    const studentName = String(c.studentName || '').trim().slice(0, 100);
+    const studentMobile = normalizeMobile(String(c.studentMobile || ''));
+    const studentEmail = normalizeEmail(String(c.studentEmail || ''));
+    const rollNumber = normalizeRoll(String(c.rollNumber || ''));
+    const fatherMobile = normalizeMobile(String(c.fatherMobile || ''));
+    const motherMobile = normalizeMobile(String(c.motherMobile || ''));
+    const signatureDataUrl = String(c.signatureDataUrl || '').trim();
+    const declarationText = String(c.declarationText || '').trim().slice(0, 500);
+    const eventDateOptIn = c.eventDateOptIn === true;
+
+    if (
+      !studentName ||
+      !/^[6-9]\d{9}$/.test(studentMobile) ||
+      !/^[6-9]\d{9}$/.test(fatherMobile) ||
+      !/^[6-9]\d{9}$/.test(motherMobile) ||
+      !studentEmail ||
+      !rollNumber ||
+      !eventDateOptIn ||
+      declarationText.length < 10 ||
+      !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
+      signatureDataUrl.length > 220000
+    ) {
+      throw new HttpsError(
+        'invalid-argument',
+        'Complete the Consent Form with valid parent contacts, uploaded signature, and December 6 consent checkbox.'
+      );
+    }
+
+    validatedConsent = {
+      studentName,
+      studentMobile,
+      studentEmail,
+      rollNumber,
+      fatherMobile,
+      motherMobile,
+      signatureDataUrl,
+      eventDateOptIn: true,
+      declarationText,
+      submittedAt: FieldValue.serverTimestamp(),
+    };
+  }
 
   const result = await db.runTransaction(async (tx) => {
     const studentRef = db.collection('students').doc(uid);
@@ -1192,13 +1238,17 @@ export const issueStudentGoodsQRServer = onCall(async (request) => {
       revokedAt: null,
       goodsDelivered: false,
     });
-    tx.update(studentRef, {
+    const studentUpdate: Record<string, unknown> = {
       purchasedGoods: validatedGoods,
       goodsPurchaseRef: cleanRef,
       goodsLockedAt: now,
       studentQrCredentialId: qrRef.id,
       studentQrHash: goodsHash,
-    });
+    };
+    if (validatedConsent) {
+      studentUpdate.consentForm = validatedConsent;
+    }
+    tx.update(studentRef, studentUpdate);
 
     return { credentialId: qrRef.id, hash: goodsHash };
   });

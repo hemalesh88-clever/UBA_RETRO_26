@@ -68,7 +68,7 @@ export default function StudentEPassCard({
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <BrandLogos variant="pass" />
           <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold inline-flex items-center gap-1.5 bg-white/10 border border-gold/40 px-2.5 py-1 rounded-full">
-            <CreditCard className="w-3 h-3" /> Virtual E-Pass
+            <CreditCard className="w-3 h-3" /> Virtual E-Pass · Non-Shareable
           </span>
         </div>
 
@@ -206,14 +206,12 @@ export default function StudentEPassCard({
 
               <div className="pt-2 border-t border-stone flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted">
                 <span className="font-semibold text-forest">
-                  {mealOrder?.variant || 'Veg'}
+                  {mealOrder?.variant || 'Veg'} · Non-Shareable
                 </span>
                 <span>
-                  {student.goodsPurchaseRef
-                    ? `Ref: ${student.goodsPurchaseRef}`
-                    : student.goodsLockedAt
-                      ? formatDateTime(student.goodsLockedAt)
-                      : 'Active'}
+                  {student.goodsLockedAt
+                    ? formatDateTime(student.goodsLockedAt)
+                    : 'One-Time Locked'}
                 </span>
               </div>
 
@@ -223,7 +221,7 @@ export default function StudentEPassCard({
                     to="/profile"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-forest hover:text-gold-ink transition-colors"
                   >
-                    Download / Manage in Profile <ArrowRight className="w-3.5 h-3.5" />
+                    Download / View Consent in Profile <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               )}
@@ -231,14 +229,14 @@ export default function StudentEPassCard({
           ) : (
             <div className="space-y-2.5 py-0.5">
               <p className="text-xs text-charcoal-muted leading-relaxed">
-                Select your Meal option (<strong>Veg</strong> or <strong>Non-Veg</strong>) and tap <strong>Generate QR</strong> to unlock your Virtual E-Pass.
+                Complete your one-time <strong>Consent Form</strong> &amp; pick your Meal (<strong>Veg</strong> or <strong>Non-Veg</strong>) inside My Profile to unlock your unique non-shareable QR E-Pass.
               </p>
               {variant === 'dashboard' ? (
                 <Link
                   to="/profile"
                   className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl w-full transition-colors"
                 >
-                  Open My Profile <ArrowRight className="w-3.5 h-3.5" />
+                  Open Profile to Finalize Pass <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               ) : (
                 <button
@@ -246,7 +244,7 @@ export default function StudentEPassCard({
                   onClick={onGenerateClick}
                   className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl w-full transition-colors"
                 >
-                  Select Meal &amp; Generate QR <ArrowRight className="w-3.5 h-3.5" />
+                  Complete Consent Form Below <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>

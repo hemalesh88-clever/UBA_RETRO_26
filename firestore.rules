@@ -166,10 +166,10 @@ service cloud.firestore {
     function isVerifiedCaller() {
       return request.auth != null &&
              (request.auth.token.email_verified == true ||
-              isActiveAdmin() ||
               ('email' in request.auth.token &&
                request.auth.token.email is string &&
-               isAuthorizedEmailDomain(request.auth.token.email)));
+               isAuthorizedEmailDomain(request.auth.token.email)) ||
+              isActiveAdmin());
     }
 
     // Verify the caller owns a record via an Auth-verified email address.
@@ -462,42 +462,24 @@ service cloud.firestore {
 
     function isValidExtraFieldsMap(extra) {
       let keys = extra.keys();
-      return extra.size() <= 10 &&
+      return extra.size() <= 5 &&
              isValidExtraFieldEntry(extra, keys, 0) &&
              isValidExtraFieldEntry(extra, keys, 1) &&
              isValidExtraFieldEntry(extra, keys, 2) &&
              isValidExtraFieldEntry(extra, keys, 3) &&
-             isValidExtraFieldEntry(extra, keys, 4) &&
-             isValidExtraFieldEntry(extra, keys, 5) &&
-             isValidExtraFieldEntry(extra, keys, 6) &&
-             isValidExtraFieldEntry(extra, keys, 7) &&
-             isValidExtraFieldEntry(extra, keys, 8) &&
-             isValidExtraFieldEntry(extra, keys, 9);
+             isValidExtraFieldEntry(extra, keys, 4);
     }
 
     function isValidPurchasedGoodMap(item) {
       return item is map &&
              item.keys().hasOnly(['id', 'name', 'quantity', 'variant']) &&
              item.keys().hasAll(['id', 'name', 'quantity']) &&
-             item.id is string &&
+             item.id in ['uba-jersey', 'sport-kit-pack', 'athlete-meal-pass', 'lanyard-wristband', 'track-shorts'] &&
              item.name is string && item.name.size() >= 1 && item.name.size() <= 80 &&
-             item.quantity is int &&
+             item.quantity is int && item.quantity >= 1 && item.quantity <= 3 &&
              (!('variant' in item) || (item.variant is string && item.variant.size() >= 1 && item.variant.size() <= 40)) &&
-             ((item.id == 'uba-jersey' &&
-               item.quantity == 1 &&
-               (!('variant' in item) || item.variant in ['S', 'M', 'L', 'XL', 'XXL'])) ||
-              (item.id == 'sport-kit-pack' &&
-               item.quantity >= 1 && item.quantity <= 2 &&
-               (!('variant' in item) || item.variant in ['Standard', 'Pro Kit'])) ||
-              (item.id == 'athlete-meal-pass' &&
-               item.quantity == 1 &&
-               (!('variant' in item) || item.variant in ['Veg', 'Non-Veg', 'Vegetarian', 'Non-Vegetarian'])) ||
-              (item.id == 'lanyard-wristband' &&
-               item.quantity >= 1 && item.quantity <= 3 &&
-               (!('variant' in item) || item.variant in ['Standard'])) ||
-              (item.id == 'track-shorts' &&
-               item.quantity >= 1 && item.quantity <= 3 &&
-               (!('variant' in item) || item.variant in ['S', 'M', 'L', 'XL', 'XXL'])));
+             (item.id != 'athlete-meal-pass' ||
+              (item.quantity == 1 && (!('variant' in item) || item.variant in ['Veg', 'Non-Veg', 'Vegetarian', 'Non-Vegetarian'])));
     }
 
     function isValidPurchasedGoodAt(items, idx) {
@@ -507,15 +489,35 @@ service cloud.firestore {
     function isValidPurchasedGoodsList(items) {
       return items is list &&
              items.size() >= 1 &&
-             items.size() <= 8 &&
+             items.size() <= 4 &&
              isValidPurchasedGoodAt(items, 0) &&
              isValidPurchasedGoodAt(items, 1) &&
              isValidPurchasedGoodAt(items, 2) &&
-             isValidPurchasedGoodAt(items, 3) &&
-             isValidPurchasedGoodAt(items, 4) &&
-             isValidPurchasedGoodAt(items, 5) &&
-             isValidPurchasedGoodAt(items, 6) &&
-             isValidPurchasedGoodAt(items, 7);
+             isValidPurchasedGoodAt(items, 3);
+    }
+
+    function isValidConsentForm(consent) {
+      return consent is map &&
+             consent.keys().hasOnly([
+               'studentName', 'studentMobile', 'studentEmail', 'rollNumber',
+               'fatherMobile', 'motherMobile', 'signatureDataUrl',
+               'eventDateOptIn', 'declarationText', 'submittedAt'
+             ]) &&
+             consent.keys().hasAll([
+               'studentName', 'studentMobile', 'studentEmail', 'rollNumber',
+               'fatherMobile', 'motherMobile', 'signatureDataUrl',
+               'eventDateOptIn', 'declarationText', 'submittedAt'
+             ]) &&
+             consent.eventDateOptIn == true &&
+             consent.fatherMobile is string && consent.fatherMobile.matches("^\\d{10}$") &&
+             consent.motherMobile is string && consent.motherMobile.matches("^\\d{10}$") &&
+             consent.signatureDataUrl is string &&
+             consent.signatureDataUrl.size() >= 24 &&
+             consent.signatureDataUrl.size() <= 220000 &&
+             consent.signatureDataUrl.matches("^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$") &&
+             consent.studentName is string && consent.studentMobile is string &&
+             consent.studentEmail is string && consent.rollNumber is string &&
+             consent.declarationText is string && consent.submittedAt is timestamp;
     }
 
     function isValidStudent(data, docUid) {
@@ -525,7 +527,7 @@ service cloud.firestore {
                'registrationDate', 'status', 'extraFields',
                'purchasedGoods', 'goodsPurchaseRef', 'goodsLockedAt',
                'studentQrCredentialId', 'studentQrHash',
-               'goodsDelivered', 'goodsDeliveredAt'
+               'goodsDelivered', 'goodsDeliveredAt', 'consentForm'
              ]) &&
              hasRequiredFields([
                'uid', 'name', 'mobile', 'email', 'className', 'section',
@@ -555,7 +557,8 @@ service cloud.firestore {
              (!('studentQrCredentialId' in data) || data.studentQrCredentialId == null || isValidDocId(data.studentQrCredentialId)) &&
              (!('studentQrHash' in data) || data.studentQrHash == null || (data.studentQrHash is string && data.studentQrHash.matches("^[a-f0-9]{64}$"))) &&
              (!('goodsDelivered' in data) || data.goodsDelivered is bool) &&
-             (!('goodsDeliveredAt' in data) || data.goodsDeliveredAt == null || data.goodsDeliveredAt is timestamp);
+             (!('goodsDeliveredAt' in data) || data.goodsDeliveredAt == null || data.goodsDeliveredAt is timestamp) &&
+             (!('consentForm' in data) || data.consentForm == null || isValidConsentForm(data.consentForm));
     }
 
     function matchesCleanDomain(emailDomain, clean) {
@@ -576,24 +579,7 @@ service cloud.firestore {
       return emailDomain in domains ||
              (domains.size() > 0 && matchesDomainEntry(emailDomain, domains[0])) ||
              (domains.size() > 1 && matchesDomainEntry(emailDomain, domains[1])) ||
-             (domains.size() > 2 && matchesDomainEntry(emailDomain, domains[2])) ||
-             (domains.size() > 3 && matchesDomainEntry(emailDomain, domains[3])) ||
-             (domains.size() > 4 && matchesDomainEntry(emailDomain, domains[4])) ||
-             (domains.size() > 5 && matchesDomainEntry(emailDomain, domains[5])) ||
-             (domains.size() > 6 && matchesDomainEntry(emailDomain, domains[6])) ||
-             (domains.size() > 7 && matchesDomainEntry(emailDomain, domains[7])) ||
-             (domains.size() > 8 && matchesDomainEntry(emailDomain, domains[8])) ||
-             (domains.size() > 9 && matchesDomainEntry(emailDomain, domains[9])) ||
-             (domains.size() > 10 && matchesDomainEntry(emailDomain, domains[10])) ||
-             (domains.size() > 11 && matchesDomainEntry(emailDomain, domains[11])) ||
-             (domains.size() > 12 && matchesDomainEntry(emailDomain, domains[12])) ||
-             (domains.size() > 13 && matchesDomainEntry(emailDomain, domains[13])) ||
-             (domains.size() > 14 && matchesDomainEntry(emailDomain, domains[14])) ||
-             (domains.size() > 15 && matchesDomainEntry(emailDomain, domains[15])) ||
-             (domains.size() > 16 && matchesDomainEntry(emailDomain, domains[16])) ||
-             (domains.size() > 17 && matchesDomainEntry(emailDomain, domains[17])) ||
-             (domains.size() > 18 && matchesDomainEntry(emailDomain, domains[18])) ||
-             (domains.size() > 19 && matchesDomainEntry(emailDomain, domains[19]));
+             (domains.size() > 2 && matchesDomainEntry(emailDomain, domains[2]));
     }
 
     function isAuthorizedEmailDomain(email) {
@@ -696,7 +682,10 @@ service cloud.firestore {
              (!('studentQrCredentialId' in resource.data) || resource.data.studentQrCredentialId == null) &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selectedSport', 'extraFields']) &&
              isValidDocId(request.resource.data.selectedSport) &&
-             isSportActiveIfSeeded(request.resource.data.selectedSport);
+             isSportActiveIfSeeded(request.resource.data.selectedSport) &&
+             (!('extraFields' in request.resource.data) ||
+              (request.resource.data.extraFields is map &&
+               isValidExtraFieldsMap(request.resource.data.extraFields)));
     }
 
     function isStudentQrDocCreatedAfter(credId, uid, hash) {
@@ -714,9 +703,14 @@ service cloud.firestore {
              (!('studentQrCredentialId' in resource.data) || resource.data.studentQrCredentialId == null) &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                'purchasedGoods', 'goodsPurchaseRef', 'goodsLockedAt',
-               'studentQrCredentialId', 'studentQrHash'
+               'studentQrCredentialId', 'studentQrHash', 'consentForm'
              ]) &&
              'purchasedGoods' in request.resource.data &&
+             isValidPurchasedGoodsList(request.resource.data.purchasedGoods) &&
+             isValidOptionalString('goodsPurchaseRef', 0, 80) &&
+             (!('consentForm' in request.resource.data) ||
+              request.resource.data.consentForm == null ||
+              isValidConsentForm(request.resource.data.consentForm)) &&
              isValidDocId(request.resource.data.studentQrCredentialId) &&
              request.resource.data.studentQrHash is string &&
              request.resource.data.studentQrHash.matches("^[a-f0-9]{64}$") &&
@@ -1322,15 +1316,15 @@ service cloud.firestore {
                          'department' in request.resource.data &&
                          isRecent(request.resource.data.registrationDate)));
       allow update: if isVerifiedCaller() &&
-                       isValidStudent(request.resource.data, uid) &&
                        areImmutableFieldsUnchanged(['uid', 'registrationDate']) &&
-                       (('rollNumber' in resource.data &&
-                         request.resource.data.rollNumber == resource.data.rollNumber) ||
-                        isValidRollNumber(request.resource.data.rollNumber)) &&
                        (isValidStudentMembershipUpdate(uid) ||
                         isValidStudentSportUpdate(uid) ||
                         isValidStudentGoodsLockUpdate(uid) ||
-                        isActiveAdmin());
+                        (isActiveAdmin() &&
+                         isValidStudent(request.resource.data, uid) &&
+                         (('rollNumber' in resource.data &&
+                           request.resource.data.rollNumber == resource.data.rollNumber) ||
+                          isValidRollNumber(request.resource.data.rollNumber))));
       allow delete: if isActiveAdmin();
     }
 

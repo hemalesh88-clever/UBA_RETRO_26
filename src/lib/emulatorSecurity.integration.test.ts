@@ -941,6 +941,247 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       }
     );
     expect(reclaimCommit.status).toBe(200);
+
+    // 11. Sport change works before lock; Consent Form + one-time QR pass lock enforces opt-in & parent contacts
+    const sportPatchRes = await fetch(
+      `http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}?updateMask.fieldPaths=selectedSport&updateMask.fieldPaths=extraFields`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${reclaimUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            selectedSport: { stringValue: 'handball' },
+            extraFields: { mapValue: {} },
+          },
+        }),
+      }
+    );
+    expect(sportPatchRes.status).toBe(200);
+
+    const credId = `cred_${suffix}`;
+    const validHash = 'a'.repeat(64);
+    const badConsentCommit = await fetch(
+      'http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents:commit',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${reclaimUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          writes: [
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/qrCredentials/${credId}`,
+                fields: {
+                  kind: { stringValue: 'student' },
+                  studentId: { stringValue: reclaimUser.localId },
+                  rollNumber: { stringValue: orphanRoll },
+                  selectedSport: { stringValue: 'handball' },
+                  goodsSnapshot: {
+                    arrayValue: {
+                      values: [
+                        {
+                          mapValue: {
+                            fields: {
+                              id: { stringValue: 'athlete-meal-pass' },
+                              name: { stringValue: 'Meal' },
+                              quantity: { integerValue: '1' },
+                              variant: { stringValue: 'Veg' },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  goodsHash: { stringValue: validHash },
+                  purchaseRef: { stringValue: '' },
+                  token: { stringValue: 'tok_' + 'x'.repeat(28) },
+                  status: { stringValue: 'active' },
+                  createdAt: { timestampValue: nowIso },
+                  revokedAt: { nullValue: null },
+                  goodsDelivered: { booleanValue: false },
+                },
+              },
+            },
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  name: { stringValue: 'Reclaim Verified Student' },
+                  mobile: { stringValue: reclaimMobile },
+                  email: { stringValue: reclaimUser.email },
+                  className: { stringValue: 'III Year' },
+                  department: { stringValue: 'CSE' },
+                  section: { stringValue: 'A' },
+                  rollNumber: { stringValue: orphanRoll },
+                  selectedSport: { stringValue: 'handball' },
+                  teamId: { nullValue: null },
+                  teamRole: { nullValue: null },
+                  status: { stringValue: 'active' },
+                  registrationDate: { timestampValue: nowIso },
+                  extraFields: { mapValue: {} },
+                  purchasedGoods: {
+                    arrayValue: {
+                      values: [
+                        {
+                          mapValue: {
+                            fields: {
+                              id: { stringValue: 'athlete-meal-pass' },
+                              name: { stringValue: 'Meal' },
+                              quantity: { integerValue: '1' },
+                              variant: { stringValue: 'Veg' },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  goodsPurchaseRef: { stringValue: '' },
+                  goodsLockedAt: { timestampValue: nowIso },
+                  studentQrCredentialId: { stringValue: credId },
+                  studentQrHash: { stringValue: validHash },
+                  consentForm: {
+                    mapValue: {
+                      fields: {
+                        studentName: { stringValue: 'Reclaim Verified Student' },
+                        studentMobile: { stringValue: reclaimMobile },
+                        studentEmail: { stringValue: reclaimUser.email },
+                        rollNumber: { stringValue: orphanRoll },
+                        fatherMobile: { stringValue: '9876543211' },
+                        motherMobile: { stringValue: '9876543212' },
+                        signatureDataUrl: { stringValue: 'data:image/png;base64,AAAA' },
+                        eventDateOptIn: { booleanValue: false },
+                        declarationText: {
+                          stringValue:
+                            'I opt to come for this event on 6th December with my own consent and with the complete knowledge and permission of my parents.',
+                        },
+                        submittedAt: { timestampValue: nowIso },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        }),
+      }
+    );
+    expect(badConsentCommit.status).toBe(403);
+
+    const goodConsentCommit = await fetch(
+      'http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents:commit',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${reclaimUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          writes: [
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/qrCredentials/${credId}`,
+                fields: {
+                  kind: { stringValue: 'student' },
+                  studentId: { stringValue: reclaimUser.localId },
+                  rollNumber: { stringValue: orphanRoll },
+                  selectedSport: { stringValue: 'handball' },
+                  goodsSnapshot: {
+                    arrayValue: {
+                      values: [
+                        {
+                          mapValue: {
+                            fields: {
+                              id: { stringValue: 'athlete-meal-pass' },
+                              name: { stringValue: 'Meal' },
+                              quantity: { integerValue: '1' },
+                              variant: { stringValue: 'Veg' },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  goodsHash: { stringValue: validHash },
+                  purchaseRef: { stringValue: '' },
+                  token: { stringValue: 'tok_' + 'x'.repeat(28) },
+                  status: { stringValue: 'active' },
+                  createdAt: { timestampValue: nowIso },
+                  revokedAt: { nullValue: null },
+                  goodsDelivered: { booleanValue: false },
+                },
+              },
+            },
+            {
+              update: {
+                name: `projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}`,
+                fields: {
+                  uid: { stringValue: reclaimUser.localId },
+                  name: { stringValue: 'Reclaim Verified Student' },
+                  mobile: { stringValue: reclaimMobile },
+                  email: { stringValue: reclaimUser.email },
+                  className: { stringValue: 'III Year' },
+                  department: { stringValue: 'CSE' },
+                  section: { stringValue: 'A' },
+                  rollNumber: { stringValue: orphanRoll },
+                  selectedSport: { stringValue: 'handball' },
+                  teamId: { nullValue: null },
+                  teamRole: { nullValue: null },
+                  status: { stringValue: 'active' },
+                  registrationDate: { timestampValue: nowIso },
+                  extraFields: { mapValue: {} },
+                  purchasedGoods: {
+                    arrayValue: {
+                      values: [
+                        {
+                          mapValue: {
+                            fields: {
+                              id: { stringValue: 'athlete-meal-pass' },
+                              name: { stringValue: 'Meal' },
+                              quantity: { integerValue: '1' },
+                              variant: { stringValue: 'Veg' },
+                            },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                  goodsPurchaseRef: { stringValue: '' },
+                  goodsLockedAt: { timestampValue: nowIso },
+                  studentQrCredentialId: { stringValue: credId },
+                  studentQrHash: { stringValue: validHash },
+                  consentForm: {
+                    mapValue: {
+                      fields: {
+                        studentName: { stringValue: 'Reclaim Verified Student' },
+                        studentMobile: { stringValue: reclaimMobile },
+                        studentEmail: { stringValue: reclaimUser.email },
+                        rollNumber: { stringValue: orphanRoll },
+                        fatherMobile: { stringValue: '9876543211' },
+                        motherMobile: { stringValue: '9876543212' },
+                        signatureDataUrl: { stringValue: 'data:image/png;base64,AAAA' },
+                        eventDateOptIn: { booleanValue: true },
+                        declarationText: {
+                          stringValue:
+                            'I opt to come for this event on 6th December with my own consent and with the complete knowledge and permission of my parents.',
+                        },
+                        submittedAt: { timestampValue: nowIso },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        }),
+      }
+    );
+    expect(goodConsentCommit.status).toBe(200);
     } finally {
       await Promise.all(
         [duoSportId, soloSportId].map((sportDocId) =>

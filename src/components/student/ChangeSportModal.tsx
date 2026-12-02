@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Dumbbell, Loader2, Lock, UserCheck, X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -368,7 +369,7 @@ export default function ChangeSportModal({
   sports,
   initialSportId,
 }: ChangeSportModalProps) {
-  return (
+  const modalNode = (
     <AnimatePresence>
       {open && (
         <ChangeSportModalForm
@@ -381,4 +382,9 @@ export default function ChangeSportModal({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalNode, document.body);
+  }
+  return modalNode;
 }

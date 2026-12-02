@@ -11,6 +11,19 @@ import type { PurchasedGoodItem } from '../data/officialGoods';
 
 export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData, SportDiscipline };
 
+export interface ConsentFormRecord {
+  studentName: string;
+  studentMobile: string;
+  studentEmail: string;
+  rollNumber: string;
+  fatherMobile: string;
+  motherMobile: string;
+  signatureDataUrl: string;
+  eventDateOptIn: boolean;
+  declarationText: string;
+  submittedAt: Date | null;
+}
+
 export interface StudentProfile {
   uid: string;
   name: string;
@@ -33,6 +46,7 @@ export interface StudentProfile {
   studentQrHash?: string | null;
   goodsDelivered?: boolean;
   goodsDeliveredAt?: Date | null;
+  consentForm?: ConsentFormRecord | null;
 }
 
 export const DEPARTMENT_OPTIONS = [

@@ -38,6 +38,7 @@ import {
   type EventSettings,
   type AdminUserRecord,
   type AuditLogRecord,
+  type ConsentFormRecord,
   type PurchasedGoodItem,
 } from '../store/appStore';
 import {
@@ -424,6 +425,23 @@ export async function createStudentProfileAtomically(
 // ─── Students ────────────────────────────────────────────────────────────────
 
 function mapStudentDoc(id: string, data: Record<string, unknown>): StudentProfile {
+  const rawConsent = data.consentForm as Record<string, unknown> | null | undefined;
+  const mappedConsent: ConsentFormRecord | null | undefined =
+    rawConsent && typeof rawConsent === 'object'
+      ? {
+          studentName: String(rawConsent.studentName || ''),
+          studentMobile: String(rawConsent.studentMobile || ''),
+          studentEmail: String(rawConsent.studentEmail || ''),
+          rollNumber: String(rawConsent.rollNumber || ''),
+          fatherMobile: String(rawConsent.fatherMobile || ''),
+          motherMobile: String(rawConsent.motherMobile || ''),
+          signatureDataUrl: String(rawConsent.signatureDataUrl || ''),
+          eventDateOptIn: rawConsent.eventDateOptIn === true,
+          declarationText: String(rawConsent.declarationText || ''),
+          submittedAt: (rawConsent.submittedAt as Timestamp)?.toDate?.() || null,
+        }
+      : undefined;
+
   return {
     ...data,
     uid: id,
@@ -434,6 +452,7 @@ function mapStudentDoc(id: string, data: Record<string, unknown>): StudentProfil
     purchasedGoods: Array.isArray(data.purchasedGoods)
       ? (data.purchasedGoods as PurchasedGoodItem[])
       : undefined,
+    consentForm: mappedConsent ?? null,
   } as StudentProfile;
 }
 
@@ -508,23 +527,76 @@ export function subscribeStudentProfile(
   );
 }
 
+export interface ConsentFormSubmission {
+  studentName: string;
+  studentMobile: string;
+  studentEmail: string;
+  rollNumber: string;
+  fatherMobile: string;
+  motherMobile: string;
+  signatureDataUrl: string;
+  eventDateOptIn: boolean;
+  declarationText: string;
+}
+
 export async function issueImmutableStudentGoodsQR(
   uid: string,
   rawGoods: PurchasedGoodItem[],
-  purchaseRef = ''
+  purchaseRef = '',
+  consentForm?: ConsentFormSubmission
 ): Promise<{ credentialId: string; hash: string }> {
   const goods = validatePurchasedGoodsSelection(rawGoods);
   const cleanRef = purchaseRef.trim().slice(0, 80);
 
+  if (consentForm) {
+    const cleanFather = normalizeMobile(consentForm.fatherMobile);
+    const cleanMother = normalizeMobile(consentForm.motherMobile);
+    if (!/^[6-9]\d{9}$/.test(cleanFather)) {
+      throw new Error("Enter a valid 10-digit Father's mobile number starting with 6–9.");
+    }
+    if (!/^[6-9]\d{9}$/.test(cleanMother)) {
+      throw new Error("Enter a valid 10-digit Mother's mobile number starting with 6–9.");
+    }
+    if (!consentForm.signatureDataUrl?.startsWith('data:image/')) {
+      throw new Error('Please upload your signature image in the Consent Form.');
+    }
+    if (!consentForm.eventDateOptIn) {
+      throw new Error('Please tick the 6th December Consent confirmation checkbox.');
+    }
+  }
+
+  const normalizedConsent = consentForm
+    ? {
+        studentName: consentForm.studentName.trim().slice(0, 100),
+        studentMobile: normalizeMobile(consentForm.studentMobile),
+        studentEmail: normalizeEmail(consentForm.studentEmail),
+        rollNumber: normalizeRollNumber(consentForm.rollNumber),
+        fatherMobile: normalizeMobile(consentForm.fatherMobile),
+        motherMobile: normalizeMobile(consentForm.motherMobile),
+        signatureDataUrl: consentForm.signatureDataUrl.trim(),
+        eventDateOptIn: true,
+        declarationText: consentForm.declarationText.trim().slice(0, 500),
+      }
+    : undefined;
+
   if (useCloudFunctions) {
     const res = await callServerFn<
-      { goods: PurchasedGoodItem[]; purchaseRef: string },
+      {
+        goods: PurchasedGoodItem[];
+        purchaseRef: string;
+        consentForm?: ConsentFormSubmission;
+      },
       { credentialId: string; hash: string }
-    >('issueStudentGoodsQRServer', { goods, purchaseRef: cleanRef });
+    >('issueStudentGoodsQRServer', {
+      goods,
+      purchaseRef: cleanRef,
+      ...(normalizedConsent ? { consentForm: normalizedConsent } : {}),
+    });
     invalidateStudentReadCaches();
     return res;
   }
 
+  await auth.currentUser?.getIdToken().catch(() => null);
   const currentStudent = await getStudentProfile(uid);
   if (!currentStudent) throw new Error('Student profile not found.');
   if (currentStudent.studentQrCredentialId) {
@@ -542,7 +614,7 @@ export async function issueImmutableStudentGoodsQR(
   });
 
   const credId = await runTxWithRetry(async (tx) => {
-    const studentRef = doc(db, 'students', uid);
+    const studentRef = doc(db, 'students', currentStudent.uid);
     const sSnap = await tx.get(studentRef);
     if (!sSnap.exists()) throw new Error('Student profile not found.');
     const sData = sSnap.data();
@@ -554,7 +626,7 @@ export async function issueImmutableStudentGoodsQR(
     const qrRef = doc(collection(db, 'qrCredentials'));
     tx.set(qrRef, {
       kind: 'student',
-      studentId: uid,
+      studentId: currentStudent.uid,
       rollNumber: sData.rollNumber,
       selectedSport: sData.selectedSport,
       goodsSnapshot: goods,
@@ -567,13 +639,21 @@ export async function issueImmutableStudentGoodsQR(
       goodsDelivered: false,
     });
 
-    tx.update(studentRef, {
+    const studentUpdate: Record<string, unknown> = {
       purchasedGoods: goods,
       goodsPurchaseRef: cleanRef,
       goodsLockedAt: serverTimestamp(),
       studentQrCredentialId: qrRef.id,
       studentQrHash: goodsHash,
-    });
+    };
+    if (normalizedConsent) {
+      studentUpdate.consentForm = {
+        ...normalizedConsent,
+        submittedAt: serverTimestamp(),
+      };
+    }
+
+    tx.update(studentRef, studentUpdate);
 
     return qrRef.id;
   });
@@ -1149,8 +1229,12 @@ export async function changeStudentSport(
   newSportId: string,
   extraFields: Record<string, string> = {}
 ): Promise<void> {
+  if (!auth.currentUser) {
+    throw new Error('Your session expired. Please sign in again before updating your sport.');
+  }
+  await auth.currentUser.getIdToken().catch(() => null);
   const hasSeededSports = !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty;
-  await runTransaction(db, async (tx) => {
+  await runTxWithRetry(async (tx) => {
     const studentRef = doc(db, 'students', uid);
     const sportRef = doc(db, 'sports', newSportId);
     const [studentSnap, sportSnap] = await Promise.all([tx.get(studentRef), tx.get(sportRef)]);
@@ -1158,9 +1242,14 @@ export async function changeStudentSport(
     if (!studentSnap.exists()) throw new Error('Student profile not found.');
     const student = studentSnap.data();
     if (student.status !== 'active') throw new Error('Student account is not active.');
+    if (student.studentQrCredentialId) {
+      throw new Error(
+        'Your sport cannot be changed because your one-time Consent Form & Unique QR E-Pass are already locked.'
+      );
+    }
     if (student.teamId) {
       throw new Error(
-        'Leave your current team (with team leader approval) before changing your sport.'
+        'Leave your current group before changing your sport.'
       );
     }
 
