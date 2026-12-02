@@ -50,7 +50,7 @@ export default function LoginPage() {
   const allowedDomains = eventSettings?.authorizedDomains?.length
     ? eventSettings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
-  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? false;
+  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
   const handleLogin = async (e: React.FormEvent) => {

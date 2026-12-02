@@ -309,7 +309,7 @@ export default function AdminSettings() {
               {
                 key: 'emailPasswordAuthEnabled' as const,
                 title: 'Email & Password Login Enabled',
-                desc: 'Recommended OFF (uses verified College Google OAuth; when ON, enforces inbox email verification)',
+                desc: 'Allow password login & signup forms alongside Google Sign-In (strictly enforces email verification)',
               },
             ].map((toggle) => (
               <div

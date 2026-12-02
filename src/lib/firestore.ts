@@ -103,7 +103,7 @@ async function runTxWithRetry<T>(
 const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
 const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v5';
-const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v5';
+const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v6';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -2246,7 +2246,7 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
   authorizedDomains: [...DEFAULT_AUTHORIZED_DOMAINS],
   registrationOpen: true,
   sportRegistrationOpen: true,
-  emailPasswordAuthEnabled: false,
+  emailPasswordAuthEnabled: true,
 };
 
 export async function getEventSettings(forceRefresh = false): Promise<EventSettings> {

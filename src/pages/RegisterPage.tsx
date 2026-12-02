@@ -79,6 +79,33 @@ const baseSchema = z.object({
   confirmPassword: z.string().optional(),
 });
 
+type PendingRegDraft = {
+  email?: string;
+  name?: string;
+  mobile?: string;
+  className?: string;
+  department?: string;
+  customDepartment?: string;
+  section?: string;
+  rollNumber?: string;
+  selectedSport?: string;
+  extraFields?: Record<string, string>;
+};
+
+function readPendingRegDraft(userEmail?: string | null): PendingRegDraft | null {
+  try {
+    const rawDraft = sessionStorage.getItem('uba_pending_reg_draft_v1');
+    if (!rawDraft) return null;
+    const draft = JSON.parse(rawDraft) as PendingRegDraft;
+    if (draft.email && userEmail && draft.email !== normalizeEmail(userEmail)) {
+      return null;
+    }
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
 type FormData = z.infer<typeof baseSchema>;
 
 export default function RegisterPage() {
@@ -96,9 +123,13 @@ export default function RegisterPage() {
   const submittingRef = useRef(false);
   const [checkingStep, setCheckingStep] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [extraFields, setExtraFields] = useState<Record<string, string>>({});
+  const [extraFields, setExtraFields] = useState<Record<string, string>>(
+    () => readPendingRegDraft(user?.email)?.extraFields || {}
+  );
   const [extraFieldErrors, setExtraFieldErrors] = useState<Record<string, string>>({});
-  const [customDepartment, setCustomDepartment] = useState('');
+  const [customDepartment, setCustomDepartment] = useState(
+    () => readPendingRegDraft(user?.email)?.customDepartment || ''
+  );
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
@@ -108,7 +139,7 @@ export default function RegisterPage() {
     ? eventSettings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
   const domainLabel = formatAuthorizedDomainsLabel(allowedDomains);
-  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? false;
+  const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
   const registrationOpen = eventSettings?.registrationOpen ?? true;
   const sportRegistrationOpen = eventSettings?.sportRegistrationOpen ?? true;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
@@ -134,6 +165,16 @@ export default function RegisterPage() {
     if (user && !studentProfile) {
       if (user.displayName) setValue('name', user.displayName);
       if (user.email) setValue('email', user.email);
+      const draft = readPendingRegDraft(user.email);
+      if (draft) {
+        if (draft.name) setValue('name', draft.name);
+        if (draft.mobile) setValue('mobile', draft.mobile);
+        if (draft.className) setValue('className', draft.className);
+        if (draft.department) setValue('department', draft.department);
+        if (draft.section) setValue('section', draft.section);
+        if (draft.rollNumber) setValue('rollNumber', draft.rollNumber);
+        if (draft.selectedSport) setValue('selectedSport', draft.selectedSport);
+      }
     }
   }, [user, studentProfile, setValue]);
 
@@ -342,11 +383,30 @@ export default function RegisterPage() {
         );
         await updateProfile(cred.user, { displayName: data.name.trim() });
         if (!cred.user.emailVerified) {
+          try {
+            sessionStorage.setItem(
+              'uba_pending_reg_draft_v1',
+              JSON.stringify({
+                email: normalizeEmail(data.email),
+                name: data.name.trim(),
+                mobile: normalizeMobile(data.mobile),
+                className: data.className,
+                department: data.department,
+                customDepartment: customDepartment.trim(),
+                section: data.section,
+                rollNumber: normalizeRollNumber(data.rollNumber),
+                selectedSport: data.selectedSport,
+                extraFields,
+              })
+            );
+          } catch {
+            // Ignore storage quota errors
+          }
           await sendEmailVerification(cred.user).catch(() => {});
           await signOut(auth).catch(() => {});
           setPendingVerificationEmail(normalizeEmail(data.email));
           toast.success(
-            'Verification email sent! Confirm the link in your RIT inbox, then sign in on Student Login to complete your profile.',
+            'Verification email sent! Confirm the link in your RIT inbox, then sign in on Login to complete your profile.',
             { duration: 7000 }
           );
           return;
@@ -377,6 +437,11 @@ export default function RegisterPage() {
           teamRole: null,
           extraFields,
         });
+        try {
+          sessionStorage.removeItem('uba_pending_reg_draft_v1');
+        } catch {
+          // Ignore storage errors
+        }
       } catch (txErr) {
         if (createdNewAuthUser) {
           await createdNewAuthUser.delete().catch(() => {});
