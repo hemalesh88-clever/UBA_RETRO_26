@@ -497,10 +497,21 @@ export default function SquadHub() {
                 </div>
               )}
 
+              {mySport?.teamCapacity === 1 && (
+                <div className="p-3 rounded-xl bg-success/10 border border-success/30 text-success text-xs font-medium flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 flex-shrink-0" />
+                  <span>
+                    <strong>{mySport.name}</strong> supports individual participation — joining a multi-player team is not required. Use this form only if you want an optional Solo Entry Gate QR Pass.
+                  </span>
+                </div>
+              )}
+
               <form onSubmit={handleCreate} className="space-y-3">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="label mb-0">Team / Squad Name *</label>
+                    <label className="label mb-0">
+                      {mySport?.teamCapacity === 1 ? 'Solo Entry Label *' : 'Team / Squad Name *'}
+                    </label>
                     <span className="text-[11px] text-charcoal-muted font-mono">{teamName.length}/40</span>
                   </div>
                   <input
@@ -508,7 +519,11 @@ export default function SquadHub() {
                     onChange={(e) => setTeamName(e.target.value)}
                     disabled={alreadyInTeam}
                     className="input-field"
-                    placeholder="Enter your squad name"
+                    placeholder={
+                      mySport?.teamCapacity === 1
+                        ? `e.g. ${studentProfile?.name?.split(' ')[0] || 'My'} Solo Entry`
+                        : 'Enter your squad name'
+                    }
                     maxLength={40}
                     required
                   />

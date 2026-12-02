@@ -42,7 +42,9 @@ import {
 } from '../store/appStore';
 import {
   computeStudentGoodsHash,
+  formatGoodsSummary,
   normalizePurchasedGoods,
+  validatePurchasedGoodsSelection,
 } from '../data/officialGoods';
 import {
   EXCLUDED_LEGACY_SPORT_IDS,
@@ -110,7 +112,8 @@ const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
 const ADMIN_CACHE_TTL_MS = 60_000;
 const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v5';
-const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v6';
+const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v7';
+const SPORTS_STORAGE_KEY = 'uba_sports_cache_v5';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -168,7 +171,7 @@ function invalidatePublicConfigCache() {
   sportsCache = null;
   try {
     localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_${SETTINGS_STORAGE_KEY}`);
-    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_uba_sports_cache_v4`);
+    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_${SPORTS_STORAGE_KEY}`);
   } catch {
     // Ignore storage errors
   }
@@ -427,12 +430,18 @@ export async function issueImmutableStudentGoodsQR(
   rawGoods: PurchasedGoodItem[],
   purchaseRef = ''
 ): Promise<{ credentialId: string; hash: string }> {
-  const goods = normalizePurchasedGoods(rawGoods);
-  if (goods.length === 0) {
-    throw new Error('Select at least one good or kit item before issuing your QR pass.');
+  const goods = validatePurchasedGoodsSelection(rawGoods);
+  const cleanRef = purchaseRef.trim().slice(0, 80);
+
+  if (useCloudFunctions) {
+    const res = await callServerFn<
+      { goods: PurchasedGoodItem[]; purchaseRef: string },
+      { credentialId: string; hash: string }
+    >('issueStudentGoodsQRServer', { goods, purchaseRef: cleanRef });
+    invalidateStudentReadCaches();
+    return res;
   }
 
-  const cleanRef = purchaseRef.trim().slice(0, 80);
   const currentStudent = await getStudentProfile(uid);
   if (!currentStudent) throw new Error('Student profile not found.');
   if (currentStudent.studentQrCredentialId) {
@@ -490,10 +499,121 @@ export async function issueImmutableStudentGoodsQR(
   return { credentialId: credId, hash: goodsHash };
 }
 
+export async function adminCorrectStudentGoodsOrder(
+  uid: string,
+  rawGoods: PurchasedGoodItem[],
+  purchaseRef: string,
+  reason: string,
+  actorId?: string
+): Promise<{ previousCredentialId: string | null; credentialId: string; hash: string }> {
+  const goods = validatePurchasedGoodsSelection(rawGoods);
+  const cleanRef = purchaseRef.trim().slice(0, 80);
+  const cleanReason = reason.trim().slice(0, 300);
+  if (cleanReason.length < 5) {
+    throw new Error('Provide an audit reason of at least 5 characters before correcting goods.');
+  }
+
+  if (useCloudFunctions) {
+    const res = await callServerFn<
+      { uid: string; goods: PurchasedGoodItem[]; purchaseRef: string; reason: string },
+      { previousCredentialId: string | null; credentialId: string; hash: string }
+    >('adminCorrectStudentGoodsServer', {
+      uid,
+      goods,
+      purchaseRef: cleanRef,
+      reason: cleanReason,
+    });
+    invalidateStudentReadCaches();
+    invalidateAuditLogCaches();
+    return res;
+  }
+
+  const currentStudent = await getStudentProfile(uid);
+  if (!currentStudent) throw new Error('Student profile not found.');
+
+  const token = nanoid(32);
+  const goodsHash = await computeStudentGoodsHash({
+    uid: currentStudent.uid,
+    rollNumber: currentStudent.rollNumber,
+    email: currentStudent.email,
+    selectedSport: currentStudent.selectedSport,
+    goods,
+    token,
+  });
+
+  const outcome = await runTxWithRetry(async (tx) => {
+    const studentRef = doc(db, 'students', uid);
+    const sSnap = await tx.get(studentRef);
+    if (!sSnap.exists()) throw new Error('Student profile not found.');
+    const sData = sSnap.data();
+    const oldCredId = sData.studentQrCredentialId ? String(sData.studentQrCredentialId) : null;
+    const oldSnap = oldCredId ? await tx.get(doc(db, 'qrCredentials', oldCredId)) : null;
+
+    if (oldCredId && oldSnap?.exists() && oldSnap.data()?.status === 'active') {
+      tx.update(doc(db, 'qrCredentials', oldCredId), {
+        status: 'revoked',
+        revokedAt: serverTimestamp(),
+      });
+    }
+
+    const nextQrRef = doc(collection(db, 'qrCredentials'));
+    tx.set(nextQrRef, {
+      kind: 'student',
+      studentId: uid,
+      rollNumber: sData.rollNumber,
+      selectedSport: sData.selectedSport,
+      goodsSnapshot: goods,
+      goodsHash,
+      purchaseRef: cleanRef,
+      token,
+      status: 'active',
+      createdAt: serverTimestamp(),
+      revokedAt: null,
+      goodsDelivered: false,
+    });
+
+    tx.update(studentRef, {
+      purchasedGoods: goods,
+      goodsPurchaseRef: cleanRef,
+      goodsLockedAt: serverTimestamp(),
+      studentQrCredentialId: nextQrRef.id,
+      studentQrHash: goodsHash,
+      goodsDelivered: false,
+      goodsDeliveredAt: null,
+    });
+
+    return { previousCredentialId: oldCredId, credentialId: nextQrRef.id, hash: goodsHash };
+  });
+
+  const resolvedActor = auth.currentUser?.uid || actorId || '';
+  if (resolvedActor) {
+    await logAudit(
+      resolvedActor,
+      'CORRECT_STUDENT_GOODS_QR',
+      `students/${uid}`,
+      `Corrected goods (${currentStudent.rollNumber}) · Revoked ${
+        outcome.previousCredentialId || 'none'
+      } -> Issued ${outcome.credentialId} · Items: ${formatGoodsSummary(goods)} · Reason: ${cleanReason}`
+    );
+  }
+  invalidateStudentReadCaches();
+  return outcome;
+}
+
 export async function confirmStudentGoodsDelivery(
   credId: string,
   actorId?: string
 ): Promise<{ deliveredAt: Date }> {
+  if (useCloudFunctions) {
+    const res = await callServerFn<
+      { credId: string },
+      { deliveredAtMs: number }
+    >('markStudentGoodsDeliveredServer', { credId });
+    invalidateStudentReadCaches();
+    invalidateAuditLogCaches();
+    return { deliveredAt: new Date(res.deliveredAtMs || Date.now()) };
+  }
+
   const resolvedActor = auth.currentUser?.uid || actorId || '';
   const studentId = await runTxWithRetry(async (tx) => {
     const credRef = doc(db, 'qrCredentials', credId);
@@ -501,6 +621,7 @@ export async function confirmStudentGoodsDelivery(
     if (!credSnap.exists()) throw new Error('Student QR credential not found.');
     const cred = credSnap.data();
     if (cred.kind !== 'student') throw new Error('Not a student goods credential.');
+    if (cred.status !== 'active') throw new Error('Cannot deliver against a revoked QR credential.');
     const targetStudentId = String(cred.studentId);
     const studentRef = doc(db, 'students', targetStudentId);
     await tx.get(studentRef);
@@ -757,7 +878,7 @@ export async function getAllSports(): Promise<SportData[]> {
   if (sportsCache && Date.now() < sportsCache.expiresAt) {
     return sportsCache.data;
   }
-  const persisted = readLocalCacheWithTtl<SportData[]>('uba_sports_cache_v4');
+  const persisted = readLocalCacheWithTtl<SportData[]>(SPORTS_STORAGE_KEY);
   if (persisted && persisted.length > 0) {
     sportsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
     return persisted;
@@ -774,11 +895,12 @@ export async function getAllSports(): Promise<SportData[]> {
               ...raw,
               id: d.id,
               category: raw.category ?? fallback?.category,
+              disciplines: Array.isArray(raw.disciplines) ? raw.disciplines : fallback?.disciplines,
             } as SportData;
           })
           .filter((s) => s.active !== false);
         sportsCache = { data: list, expiresAt: Date.now() + PUBLIC_TTL_MS };
-        writeLocalCacheTtl('uba_sports_cache_v4', list);
+        writeLocalCacheTtl(SPORTS_STORAGE_KEY, list);
         return list;
       })
       .finally(() => {
@@ -837,7 +959,7 @@ export async function initializeDefaultSports(
   let updated = 0;
   let deactivated = 0;
 
-  // 1. Upsert all 14 official active sports (7 Outdoor Sports + 7 Indoor Sports) using stable IDs
+  // 1. Upsert all official active sports (8 Outdoor Sports + 7 Indoor Sports) using stable IDs
   OFFICIAL_SPORTS.forEach(({ id, ...sport }) => {
     const existingDoc = existingMap.get(id);
     const ref = doc(db, 'sports', id);
@@ -869,6 +991,9 @@ export async function initializeDefaultSports(
           teamCapacity: sport.teamCapacity,
           participationModel: sport.participationModel,
           category: sport.category,
+          disciplines: Array.isArray(existingDoc.disciplines)
+            ? existingDoc.disciplines
+            : sport.disciplines || [],
           equipmentRequirements: existingDoc.equipmentRequirements ?? sport.equipmentRequirements ?? '',
           active: true,
           displayOrder: sport.displayOrder,
@@ -878,12 +1003,12 @@ export async function initializeDefaultSports(
     }
   });
 
-  // 2. Preserve legacy/excluded (e.g. Athletics) & duplicate docs cleanly by setting active: false instead of deleting
+  // 2. Preserve legacy excluded (e.g. skating, boxing) & duplicate docs cleanly by setting active: false instead of deleting
   existing.docs.forEach((docSnap) => {
     if (OFFICIAL_ACTIVE_SPORT_IDS.has(docSnap.id)) return;
     const data = docSnap.data();
     const docNameLower = String(data.name || '').trim().toLowerCase();
-    const isLegacyExcluded = legacyExcludedSet.has(docSnap.id) || docNameLower === 'athletics';
+    const isLegacyExcluded = legacyExcludedSet.has(docSnap.id);
     const isDuplicateOfficialName = officialNamesLower.has(docNameLower);
 
     if ((isLegacyExcluded || isDuplicateOfficialName) && data.active !== false) {
@@ -900,7 +1025,7 @@ export async function initializeDefaultSports(
         actorId,
         'SYNC_OFFICIAL_SPORTS',
         'sports',
-        `Synced 14 official sports (${added} added, ${updated} updated, ${deactivated} deactivated)`
+        `Synced ${OFFICIAL_SPORTS.length} official sports (${added} added, ${updated} updated, ${deactivated} deactivated)`
       );
     }
   }
@@ -2332,6 +2457,13 @@ interface SerializedServerStudent {
   teamRole: 'leader' | 'member' | null;
   status: 'active' | 'inactive';
   extraFields?: Record<string, string>;
+  purchasedGoods?: PurchasedGoodItem[];
+  goodsPurchaseRef?: string;
+  goodsLockedAtMs?: number | null;
+  studentQrCredentialId?: string | null;
+  studentQrHash?: string | null;
+  goodsDelivered?: boolean;
+  goodsDeliveredAtMs?: number | null;
   registrationDateMs?: number | null;
 }
 
@@ -2371,6 +2503,13 @@ function deserializeServerStudent(raw: SerializedServerStudent): StudentProfile 
     teamRole: raw.teamRole,
     status: raw.status,
     extraFields: raw.extraFields,
+    purchasedGoods: raw.purchasedGoods,
+    goodsPurchaseRef: raw.goodsPurchaseRef,
+    goodsLockedAt: raw.goodsLockedAtMs ? new Date(raw.goodsLockedAtMs) : null,
+    studentQrCredentialId: raw.studentQrCredentialId ?? null,
+    studentQrHash: raw.studentQrHash ?? null,
+    goodsDelivered: raw.goodsDelivered === true,
+    goodsDeliveredAt: raw.goodsDeliveredAtMs ? new Date(raw.goodsDeliveredAtMs) : null,
     registrationDate: raw.registrationDateMs ? new Date(raw.registrationDateMs) : new Date(),
   };
 }
@@ -2433,6 +2572,49 @@ export async function verifyQRToken(
   }
 
   const isRollLookup = /^\d{13}$/.test(credId);
+  if (useCloudFunctions && (payloadKind === 'student' || isRollLookup)) {
+    const res = await callServerFn<
+      { rawInput: string },
+      {
+        valid: boolean;
+        verificationKind: 'student';
+        statusType: 'valid' | 'revoked' | 'invalid';
+        credentialId?: string;
+        issuedAtMs?: number;
+        student?: SerializedServerStudent;
+        team?: SerializedServerTeam;
+        purchasedGoods?: PurchasedGoodItem[];
+        purchaseRef?: string;
+        goodsDelivered?: boolean;
+        deliveredAtMs?: number | null;
+        crossMatch?: { profileMatch: boolean; hashMatch: boolean; goodsMatch: boolean };
+        alreadyCheckedIn?: boolean;
+        checkedInAtMs?: number | null;
+        message: string;
+      }
+    >('verifyStudentGoodsQRServer', { rawInput: trimmed });
+
+    if (res.valid) invalidateAuditLogCaches();
+
+    return {
+      valid: res.valid,
+      verificationKind: 'student',
+      statusType: res.statusType,
+      credentialId: res.credentialId,
+      issuedAt: res.issuedAtMs ? new Date(res.issuedAtMs) : undefined,
+      student: res.student ? deserializeServerStudent(res.student) : undefined,
+      team: res.team ? deserializeServerTeam(res.team) : undefined,
+      purchasedGoods: res.purchasedGoods,
+      purchaseRef: res.purchaseRef,
+      goodsDelivered: res.goodsDelivered,
+      deliveredAt: res.deliveredAtMs ? new Date(res.deliveredAtMs) : null,
+      crossMatch: res.crossMatch,
+      alreadyCheckedIn: res.alreadyCheckedIn,
+      checkedInAt: res.checkedInAtMs ? new Date(res.checkedInAtMs) : null,
+      message: res.message,
+    };
+  }
+
   if (isRollLookup) {
     const rollSnap = await getDocs(
       query(collection(db, 'students'), where('rollNumber', '==', credId), limit(1))
@@ -2714,7 +2896,7 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
   officialEventTitle: 'RETRO 26',
   officialTitlePublished: true,
   eventDescription:
-    'A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across 14 official outdoor and indoor sporting disciplines.',
+    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across ${OFFICIAL_SPORTS.length} official outdoor and indoor sporting disciplines.`,
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
   clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',
@@ -2787,12 +2969,14 @@ export async function isAdminUser(uid: string, forceRefreshToken = false): Promi
   }
 
   try {
-    const snap = await getDoc(doc(db, 'adminUsers', uid));
+    const adminRef = doc(db, 'adminUsers', uid);
+    const snap = forceRefreshToken ? await getDocFromServer(adminRef) : await getDoc(adminRef);
     if (snap.exists()) {
       return snap.data().status === 'active';
     }
   } catch {
-    if (hasAdminClaim) return true;
+    if (!forceRefreshToken && hasAdminClaim) return true;
+    return false;
   }
 
   return hasAdminClaim;
@@ -2851,6 +3035,60 @@ export async function getAuditLogs(max = 50, forceRefresh = false): Promise<Audi
 
   inflightAuditLogsPromise = { max, promise };
   return promise;
+}
+
+export async function getAuditLogsPage(
+  pageSize = 50,
+  lastDoc?: QueryDocumentSnapshot,
+  actionFilter?: string
+): Promise<{ docs: QueryDocumentSnapshot[]; logs: AuditLogRecord[]; hasMore: boolean }> {
+  const cleanAction = actionFilter && actionFilter !== 'all' ? actionFilter.trim() : '';
+  const constraints: import('firebase/firestore').QueryConstraint[] = [];
+  if (cleanAction) constraints.push(where('action', '==', cleanAction));
+  constraints.push(orderBy('timestamp', 'desc'));
+  if (lastDoc) constraints.push(startAfter(lastDoc));
+  constraints.push(limit(pageSize + 1));
+
+  const snap = await getDocs(query(collection(db, 'auditLogs'), ...constraints));
+  const hasMore = snap.docs.length > pageSize;
+  const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+  const logs = pageDocs.map((d) => ({
+    ...d.data(),
+    id: d.id,
+    timestamp: (d.data().timestamp as Timestamp)?.toDate() || new Date(),
+  })) as AuditLogRecord[];
+  return { docs: pageDocs, logs, hasMore };
+}
+
+export async function getStudentsPage(params: {
+  pageSize?: number;
+  lastDoc?: QueryDocumentSnapshot;
+  sportId?: string;
+  status?: string;
+}): Promise<{
+  docs: QueryDocumentSnapshot[];
+  students: StudentProfile[];
+  hasMore: boolean;
+}> {
+  const safeLimit = Math.min(500, Math.max(10, params.pageSize || 100));
+  const constraints: import('firebase/firestore').QueryConstraint[] = [];
+  if (params.sportId && params.sportId !== 'all') {
+    constraints.push(where('selectedSport', '==', params.sportId));
+  } else if (params.status && params.status !== 'all') {
+    constraints.push(where('status', '==', params.status));
+  }
+  constraints.push(orderBy('registrationDate', 'desc'));
+  if (params.lastDoc) constraints.push(startAfter(params.lastDoc));
+  constraints.push(limit(safeLimit + 1));
+
+  const snap = await getDocs(query(collection(db, 'students'), ...constraints));
+  const hasMore = snap.docs.length > safeLimit;
+  const pageDocs = hasMore ? snap.docs.slice(0, safeLimit) : snap.docs;
+  return {
+    docs: pageDocs,
+    students: pageDocs.map((d) => mapStudentDoc(d.id, d.data())),
+    hasMore,
+  };
 }
 
 // ─── Reports & Queries ───────────────────────────────────────────────────────

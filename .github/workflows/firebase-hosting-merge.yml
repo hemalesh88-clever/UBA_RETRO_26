@@ -1,21 +1,26 @@
-# This file builds and deploys UBA RETRO'26 to Firebase Hosting live channel on pushes to main.
+# Protected Production Hosting Release Workflow
+# Requires explicit manual dispatch and approval via the GitHub "production" environment.
+# Never deploys unreviewed commits automatically on push.
 
-name: Deploy to Firebase Hosting on merge
+name: Deploy Production Hosting (Protected)
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
+    inputs:
+      release_note:
+        description: 'Release note or change ticket reference'
+        required: true
+        default: 'Verified release from main'
 
 permissions:
   contents: read
 
 concurrency:
-  group: firebase-hosting-live-${{ github.ref }}
-  cancel-in-progress: true
+  group: firebase-hosting-live-production
+  cancel-in-progress: false
 
 jobs:
-  build_and_deploy:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -27,7 +32,43 @@ jobs:
           node-version: 20
           cache: npm
 
-      - name: Install dependencies and build
+      - name: Set up Java 21 for Firebase Emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install root & functions dependencies
+        run: |
+          npm ci
+          npm --prefix functions ci
+
+      - name: Lint, build frontend & build functions
+        run: |
+          npm run lint
+          npm run build
+          npm --prefix functions run build
+
+      - name: Run unit & live Firebase Emulator security tests
+        run: npx --yes firebase-tools emulators:exec --only auth,firestore,functions --project uba-event "npm test"
+
+  deploy_hosting:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://uba-event.web.app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies and build production bundle
         run: |
           npm ci
           npm run build
@@ -40,7 +81,7 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
 
-      - name: Deploy to Firebase Hosting live channel
+      - name: Deploy verified bundle to Firebase Hosting live channel
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

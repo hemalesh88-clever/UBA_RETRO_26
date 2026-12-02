@@ -271,9 +271,16 @@ export default function StudentDashboard() {
     {
       icon: Users,
       label: 'Team Status',
-      value: team ? team.status.toUpperCase() : 'UNASSIGNED',
-      color: team?.status === 'full' ? 'text-success' : 'text-gold-ink',
-      bg: team?.status === 'full' ? 'bg-success/10 border-success/30' : 'bg-gold/18 border-gold/45',
+      value: team
+        ? team.status.toUpperCase()
+        : isSoloSport
+          ? 'INDIVIDUAL'
+          : 'UNASSIGNED',
+      color: team?.status === 'full' || isSoloSport ? 'text-success' : 'text-gold-ink',
+      bg:
+        team?.status === 'full' || isSoloSport
+          ? 'bg-success/10 border-success/30'
+          : 'bg-gold/18 border-gold/45',
       to: team ? '/my-team' : '/squads',
     },
     {
@@ -404,9 +411,9 @@ export default function StudentDashboard() {
                 </h1>
                 <p className="text-cream/85 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
                   {sportData
-                    ? `Active Priority Sport: ${sportData.name} (${sportData.teamCapacity} ${
-                        sportData.teamCapacity === 1 ? 'player' : 'players'
-                      } per squad). Manage your squad roster and QR gate pass below.`
+                    ? isSoloSport
+                      ? `Active Priority Sport: ${sportData.name} (Individual Participation — no multi-player team required). Your profile and Goods QR pass remain active.`
+                      : `Active Priority Sport: ${sportData.name} (${sportData.teamCapacity} players per squad). Manage your squad roster and QR gate pass below.`
                     : 'Discover the official sports below, lock your priority sport, and build or join your championship squad.'}
                 </p>
               </div>
@@ -862,13 +869,15 @@ export default function StudentDashboard() {
                   <div className="text-forest font-semibold">
                     {!studentProfile?.selectedSport
                       ? 'Choose Your Priority Sport'
+                      : isSoloSport
+                      ? 'Individual Participation Ready'
                       : 'Not Assigned to a Team Yet'}
                   </div>
                   <p className="text-charcoal-muted text-xs mt-1">
                     {!studentProfile?.selectedSport
                       ? 'Pick one event sport above to create a squad or request to join an existing team.'
                       : isSoloSport
-                      ? `${sportData?.name} is a solo event (1 player valid). Click Activate Solo Team below to unlock your QR Pass.`
+                      ? `${sportData?.name} uses individual participation — no multi-player team is required. You can optionally activate a Solo Gate Pass below.`
                       : `Create a new squad or request to join an existing ${sportData?.name || ''} team (requires team leader approval).`}
                   </p>
                   {!studentProfile?.selectedSport && (

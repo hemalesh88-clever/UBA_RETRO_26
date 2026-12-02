@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { QueryDocumentSnapshot } from 'firebase/firestore';
 import {
   FileSpreadsheet,
   FileText,
@@ -19,11 +21,17 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Layers,
+  Shield,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import { TableSkeleton } from '../../components/ui/Skeleton';
-import { getAllSportsAdmin, getAllStudents, getTeamsByStatus } from '../../lib/firestore';
+import {
+  getAllSportsAdmin,
+  getAuditLogsPage,
+  getStudentsPage,
+  getTeamsByStatus,
+} from '../../lib/firestore';
 import { formatGoodsSummary } from '../../data/officialGoods';
 import {
   exportReportCSV,
@@ -32,6 +40,7 @@ import {
 } from '../../lib/reportExports';
 import {
   useAppStore,
+  type AuditLogRecord,
   type SportData,
   type StudentProfile,
   type TeamData,
@@ -46,7 +55,7 @@ import {
 } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
-type ReportLevelKey = 'overview' | 'teams' | 'students';
+type ReportLevelKey = 'overview' | 'teams' | 'students' | 'audit';
 type ReportKey =
   | 'sport_summary'
   | 'full_teams'
@@ -56,7 +65,8 @@ type ReportKey =
   | 'all_participants'
   | 'unassigned_students'
   | 'sport_participants'
-  | 'student_goods_qr';
+  | 'student_goods_qr'
+  | 'audit_trail';
 
 interface ReportDefinition {
   key: ReportKey;
@@ -133,6 +143,14 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
     desc: 'Individual player breakdown with custom sport fields',
     icon: Dumbbell,
   },
+  // Level 4: Governance & Immutable Audit Trail
+  {
+    key: 'audit_trail',
+    level: 'audit',
+    label: 'Immutable Audit Trail',
+    desc: 'Append-only log of QR verifications, goods handovers, corrections & admin edits',
+    icon: Shield,
+  },
 ];
 
 const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; subtitle: string }> = [
@@ -154,20 +172,40 @@ const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; sub
     title: 'Students & Purchased Goods',
     subtitle: 'Individual participants, locked goods & QR state',
   },
+  {
+    key: 'audit',
+    badge: 'Level 4',
+    title: 'Audit Trail',
+    subtitle: 'Append-only admin & QR verification logs',
+  },
 ];
 
 const PAGE_SIZE = 25;
 
 export default function AdminReports() {
   const { eventSettings } = useAppStore();
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'audit' ? 'audit' : 'students';
   const [students, setStudents] = useState<StudentProfile[]>([]);
+  const [studentCursor, setStudentCursor] = useState<QueryDocumentSnapshot | undefined>(undefined);
+  const [hasMoreStudents, setHasMoreStudents] = useState(false);
+  const [loadingMoreStudents, setLoadingMoreStudents] = useState(false);
+
   const [teams, setTeams] = useState<TeamData[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [auditCursor, setAuditCursor] = useState<QueryDocumentSnapshot | undefined>(undefined);
+  const [hasMoreAudit, setHasMoreAudit] = useState(false);
+  const [loadingMoreAudit, setLoadingMoreAudit] = useState(false);
+  const [auditActionFilter, setAuditActionFilter] = useState<string>('all');
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [activeLevel, setActiveLevel] = useState<ReportLevelKey>('students');
-  const [selectedReport, setSelectedReport] = useState<ReportKey>('all_participants');
+  const [activeLevel, setActiveLevel] = useState<ReportLevelKey>(initialTab);
+  const [selectedReport, setSelectedReport] = useState<ReportKey>(
+    initialTab === 'audit' ? 'audit_trail' : 'all_participants'
+  );
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
   const [sportFilter, setSportFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -179,23 +217,74 @@ export default function AdminReports() {
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState(0);
 
-  const loadReportsData = useCallback(async (forceRefresh = false) => {
-    const [sRes, tRes, spRes] = await Promise.all([
-      getAllStudents(5000, undefined, forceRefresh),
-      getTeamsByStatus(undefined, forceRefresh),
+  const loadReportsData = useCallback(async () => {
+    const [sRes, tRes, spRes, aRes] = await Promise.all([
+      getStudentsPage({ pageSize: 500 }),
+      getTeamsByStatus(undefined, true),
       getAllSportsAdmin(),
+      getAuditLogsPage(100, undefined, auditActionFilter),
     ]);
-    return { students: sRes.students, teams: tRes, sports: spRes };
-  }, []);
+    return {
+      students: sRes.students,
+      studentCursor: sRes.docs[sRes.docs.length - 1],
+      hasMoreStudents: sRes.hasMore,
+      teams: tRes,
+      sports: spRes,
+      auditLogs: aRes.logs,
+      auditCursor: aRes.docs[aRes.docs.length - 1],
+      hasMoreAudit: aRes.hasMore,
+    };
+  }, [auditActionFilter]);
+
+  const handleLoadMoreStudents = async () => {
+    if (!hasMoreStudents || !studentCursor || loadingMoreStudents) return;
+    setLoadingMoreStudents(true);
+    try {
+      const next = await getStudentsPage({ pageSize: 500, lastDoc: studentCursor });
+      setStudents((prev) => {
+        const seen = new Set(prev.map((s) => s.uid));
+        return [...prev, ...next.students.filter((s) => !seen.has(s.uid))];
+      });
+      setStudentCursor(next.docs[next.docs.length - 1]);
+      setHasMoreStudents(next.hasMore);
+    } catch {
+      toast.error('Unable to load additional student page');
+    } finally {
+      setLoadingMoreStudents(false);
+    }
+  };
+
+  const handleLoadMoreAudit = async () => {
+    if (!hasMoreAudit || !auditCursor || loadingMoreAudit) return;
+    setLoadingMoreAudit(true);
+    try {
+      const next = await getAuditLogsPage(100, auditCursor, auditActionFilter);
+      setAuditLogs((prev) => {
+        const seen = new Set(prev.map((l) => l.id));
+        return [...prev, ...next.logs.filter((l) => !seen.has(l.id))];
+      });
+      setAuditCursor(next.docs[next.docs.length - 1]);
+      setHasMoreAudit(next.hasMore);
+    } catch {
+      toast.error('Unable to load additional audit logs');
+    } finally {
+      setLoadingMoreAudit(false);
+    }
+  };
 
   const handleRefresh = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await loadReportsData(true);
+      const res = await loadReportsData();
       setStudents(res.students);
+      setStudentCursor(res.studentCursor);
+      setHasMoreStudents(res.hasMoreStudents);
       setTeams(res.teams);
       setSports(res.sports);
+      setAuditLogs(res.auditLogs);
+      setAuditCursor(res.auditCursor);
+      setHasMoreAudit(res.hasMoreAudit);
       setGeneratedAt(new Date());
     } catch {
       setLoadError('Unable to load report datasets. Check your connection and retry.');
@@ -211,8 +300,13 @@ export default function AdminReports() {
       .then((res) => {
         if (!active) return;
         setStudents(res.students);
+        setStudentCursor(res.studentCursor);
+        setHasMoreStudents(res.hasMoreStudents);
         setTeams(res.teams);
         setSports(res.sports);
+        setAuditLogs(res.auditLogs);
+        setAuditCursor(res.auditCursor);
+        setHasMoreAudit(res.hasMoreAudit);
         setGeneratedAt(new Date());
         setLoadError(null);
       })
@@ -449,9 +543,20 @@ export default function AdminReports() {
                   : '—',
               };
             });
+
+        case 'audit_trail':
+          return auditLogs
+            .filter((log) => auditActionFilter === 'all' || log.action === auditActionFilter)
+            .map((log) => ({
+              Timestamp: formatDateTime(log.timestamp),
+              Action: log.action,
+              Target: log.target,
+              Actor: log.actorId,
+              Summary: log.summary,
+            }));
       }
     },
-    [categoryFilter, sportFilter, sports, students, teams, studentMap, teamMap]
+    [categoryFilter, sportFilter, sports, students, teams, auditLogs, auditActionFilter, studentMap, teamMap]
   );
 
   const filterRowsBySearch = useCallback(
@@ -648,8 +753,8 @@ export default function AdminReports() {
           </button>
         </div>
 
-        {/* 3 Structured Report Levels — Each Level Has Direct Download Bar */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+        {/* 4 Structured Report Levels — Each Level Has Direct Download Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
           {LEVEL_META.map((lvl) => {
             const isCurrent = activeLevel === lvl.key;
             const defaultReportForLevel =
@@ -775,20 +880,41 @@ export default function AdminReports() {
               />
             </div>
             <div className="col-span-1 lg:col-span-3">
-              <select
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value as 'all' | 'outdoor' | 'indoor');
-                  setSportFilter('all');
-                  setPage(1);
-                }}
-                aria-label="Filter report by sport category"
-                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
-              >
-                <option value="all">All Categories</option>
-                <option value="outdoor">Outdoor Sports</option>
-                <option value="indoor">Indoor Sports</option>
-              </select>
+              {activeLevel === 'audit' ? (
+                <select
+                  value={auditActionFilter}
+                  onChange={(e) => {
+                    setAuditActionFilter(e.target.value);
+                    setPage(1);
+                  }}
+                  aria-label="Filter audit logs by action"
+                  className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+                >
+                  <option value="all">All Audit Actions</option>
+                  <option value="VERIFY_TEAM_QR">Team QR Verification</option>
+                  <option value="VERIFY_STUDENT_GOODS_QR">Goods QR Verification</option>
+                  <option value="DELIVER_STUDENT_GOODS">Goods Handover</option>
+                  <option value="CORRECT_STUDENT_GOODS_QR">Goods Correction</option>
+                  <option value="UPDATE_STUDENT">Student Updates</option>
+                  <option value="UPDATE_TEAM">Team Updates</option>
+                  <option value="UPDATE_EVENT_SETTINGS">Event Settings</option>
+                </select>
+              ) : (
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => {
+                    setCategoryFilter(e.target.value as 'all' | 'outdoor' | 'indoor');
+                    setSportFilter('all');
+                    setPage(1);
+                  }}
+                  aria-label="Filter report by sport category"
+                  className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+                >
+                  <option value="all">All Categories</option>
+                  <option value="outdoor">Outdoor Sports</option>
+                  <option value="indoor">Indoor Sports</option>
+                </select>
+              )}
             </div>
             <div className="col-span-1 lg:col-span-3">
               <select
@@ -882,6 +1008,28 @@ export default function AdminReports() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {activeLevel === 'audit' && hasMoreAudit && (
+                <button
+                  type="button"
+                  onClick={handleLoadMoreAudit}
+                  disabled={loadingMoreAudit}
+                  className="btn-secondary text-xs py-2 px-3"
+                >
+                  {loadingMoreAudit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Load Next Audit Page
+                </button>
+              )}
+              {activeLevel !== 'audit' && hasMoreStudents && (
+                <button
+                  type="button"
+                  onClick={handleLoadMoreStudents}
+                  disabled={loadingMoreStudents}
+                  className="btn-secondary text-xs py-2 px-3"
+                >
+                  {loadingMoreStudents ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  Load Next 500 Students
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => runDownload('csv', selectedReport)}

@@ -10,7 +10,13 @@ import {
   deleteSport,
   initializeDefaultSports,
 } from '../../lib/firestore';
-import { useAppStore, type CustomSportField, type SportData } from '../../store/appStore';
+import {
+  useAppStore,
+  type CustomSportField,
+  type SportData,
+  type SportDiscipline,
+} from '../../store/appStore';
+import { OFFICIAL_TOTAL_SPORTS_COUNT } from '../../data/officialSports';
 import { getSportCategoryLabel, getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
@@ -35,6 +41,7 @@ const emptySport: Omit<SportData, 'id'> = {
   participationModel: 'team',
   category: 'outdoor',
   customFields: [],
+  disciplines: [],
   equipmentRequirements: '',
   active: true,
   displayOrder: 99,
@@ -60,6 +67,13 @@ export default function AdminSports() {
   const [newFieldType, setNewFieldType] = useState<'text' | 'select' | 'number'>('text');
   const [newFieldRequired, setNewFieldRequired] = useState(true);
   const [newFieldOptions, setNewFieldOptions] = useState('');
+
+  // Configurable discipline draft (for multi-discipline sports like Athletics)
+  const [newDiscName, setNewDiscName] = useState('');
+  const [newDiscType, setNewDiscType] = useState('Track');
+  const [newDiscModel, setNewDiscModel] = useState<'individual' | 'team'>('individual');
+  const [newDiscMax, setNewDiscMax] = useState(1);
+  const [newDiscRequiredInfo, setNewDiscRequiredInfo] = useState('');
 
   const buildCounts = (
     studentsList: Array<{ selectedSport: string }>,
@@ -139,6 +153,7 @@ export default function AdminSports() {
       participationModel: sport.participationModel || 'team',
       category: sport.category || 'outdoor',
       customFields: sport.customFields || [],
+      disciplines: sport.disciplines || [],
       equipmentRequirements: sport.equipmentRequirements || '',
       active: sport.active,
       displayOrder: sport.displayOrder,
@@ -163,8 +178,8 @@ export default function AdminSports() {
       const res = await initializeDefaultSports(user?.uid);
       toast.success(
         res.added + res.updated + res.deactivated > 0
-          ? `Synced 14 official sports (${res.added} added, ${res.updated} updated, ${res.deactivated} deactivated)!`
-          : 'All 14 official sports are already up to date!'
+          ? `Synced ${OFFICIAL_TOTAL_SPORTS_COUNT} official sports (${res.added} added, ${res.updated} updated, ${res.deactivated} deactivated)!`
+          : `All ${OFFICIAL_TOTAL_SPORTS_COUNT} official sports are already up to date!`
       );
       await fetchSports();
     } catch (err: unknown) {
@@ -232,6 +247,49 @@ export default function AdminSports() {
     setForm((f) => ({
       ...f,
       customFields: (f.customFields || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const addDiscipline = () => {
+    const cleanName = newDiscName.trim();
+    if (!cleanName) {
+      toast.error('Enter a discipline name');
+      return;
+    }
+    const id = cleanName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40);
+    const current = form.disciplines || [];
+    const nextItem: SportDiscipline = {
+      id: id || `disc_${Date.now()}`,
+      name: cleanName,
+      participationType: newDiscType.trim() || 'Track',
+      participationModel: newDiscModel,
+      maxParticipants: newDiscModel === 'individual' ? 1 : Math.max(2, Math.min(100, newDiscMax || 2)),
+      registrationOpen: true,
+      ...(newDiscRequiredInfo.trim() ? { requiredInfo: newDiscRequiredInfo.trim() } : {}),
+      displayOrder: current.length + 1,
+    };
+    setForm((f) => ({ ...f, disciplines: [...(f.disciplines || []), nextItem] }));
+    setNewDiscName('');
+    setNewDiscRequiredInfo('');
+  };
+
+  const toggleDisciplineOpen = (idx: number) => {
+    setForm((f) => ({
+      ...f,
+      disciplines: (f.disciplines || []).map((d, i) =>
+        i === idx ? { ...d, registrationOpen: !d.registrationOpen } : d
+      ),
+    }));
+  };
+
+  const removeDiscipline = (idx: number) => {
+    setForm((f) => ({
+      ...f,
+      disciplines: (f.disciplines || []).filter((_, i) => i !== idx),
     }));
   };
 
@@ -315,7 +373,7 @@ export default function AdminSports() {
               className="btn-secondary text-sm py-2.5 px-4"
             >
               {seeding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              Sync 14 Official Sports
+              Sync {OFFICIAL_TOTAL_SPORTS_COUNT} Official Sports
             </button>
             <button type="button" onClick={openCreate} className="btn-primary text-sm py-2.5 px-5">
               <Plus className="w-4 h-4" /> Add Sport
@@ -557,6 +615,133 @@ export default function AdminSports() {
                 </div>
               </div>
 
+              {/* Configurable Event Disciplines Builder (e.g. Athletics Track & Field events) */}
+              <div className="mt-6 pt-5 border-t border-stone">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2 text-forest font-semibold text-sm">
+                    <Sparkles className="w-4 h-4 text-gold-ink" />
+                    Configurable Event Disciplines ({form.disciplines?.length || 0})
+                  </div>
+                  <span className="text-[11px] text-charcoal-muted">
+                    Admin-configured only · Optional per sport
+                  </span>
+                </div>
+
+                {form.disciplines && form.disciplines.length > 0 && (
+                  <div className="space-y-2 mb-4">
+                    {form.disciplines.map((disc, idx) => (
+                      <div
+                        key={`${disc.id}-${idx}`}
+                        className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-cream border border-stone text-xs"
+                      >
+                        <div className="min-w-0">
+                          <span className="text-charcoal font-semibold">
+                            #{disc.displayOrder} {disc.name}
+                          </span>{' '}
+                          <span className="text-charcoal-muted">
+                            ({disc.participationType} ·{' '}
+                            {disc.participationModel === 'individual'
+                              ? 'Individual (1)'
+                              : `Team (max ${disc.maxParticipants})`}
+                            {disc.requiredInfo ? ` · Req: ${disc.requiredInfo}` : ''})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleDisciplineOpen(idx)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              disc.registrationOpen
+                                ? 'bg-success/15 text-success border border-success/30'
+                                : 'bg-stone/60 text-charcoal-muted'
+                            }`}
+                          >
+                            {disc.registrationOpen ? 'Open' : 'Paused'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDiscipline(idx)}
+                            aria-label={`Remove ${disc.name}`}
+                            className="text-terracotta hover:text-terracotta-dark p-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end bg-cream p-3 rounded-xl border border-stone">
+                  <div className="sm:col-span-3">
+                    <label className="label text-[10px]">Discipline Name</label>
+                    <input
+                      value={newDiscName}
+                      onChange={(e) => setNewDiscName(e.target.value)}
+                      className="input-field py-2 text-xs"
+                      placeholder="e.g. Track Event"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="label text-[10px]">Type</label>
+                    <input
+                      value={newDiscType}
+                      onChange={(e) => setNewDiscType(e.target.value)}
+                      className="input-field py-2 text-xs"
+                      placeholder="Track / Field / Relay"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="label text-[10px]">Participation</label>
+                    <select
+                      value={newDiscModel}
+                      onChange={(e) => {
+                        const model = e.target.value as 'individual' | 'team';
+                        setNewDiscModel(model);
+                        if (model === 'individual') setNewDiscMax(1);
+                        else setNewDiscMax((m) => Math.max(2, m));
+                      }}
+                      className="input-field py-2 text-xs"
+                    >
+                      <option value="individual">Individual</option>
+                      <option value="team">Team</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="label text-[10px]">Max Players</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      disabled={newDiscModel === 'individual'}
+                      value={newDiscModel === 'individual' ? 1 : newDiscMax}
+                      onChange={(e) =>
+                        setNewDiscMax(Math.max(1, parseInt(e.target.value, 10) || 1))
+                      }
+                      className="input-field py-2 text-xs disabled:opacity-60"
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex gap-2 items-end">
+                    <div className="flex-1">
+                      <label className="label text-[10px]">Required Info</label>
+                      <input
+                        value={newDiscRequiredInfo}
+                        onChange={(e) => setNewDiscRequiredInfo(e.target.value)}
+                        className="input-field py-2 text-xs"
+                        placeholder="Optional note"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addDiscipline}
+                      className="btn-secondary py-2 px-3 text-xs whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="flex gap-3 mt-6 pt-4 border-t border-stone">
                 <button type="button" onClick={handleSave} disabled={saving} className="btn-primary text-sm">
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
@@ -678,6 +863,13 @@ export default function AdminSports() {
                             {cf.label}
                           </span>
                         ))}
+                      </div>
+                    )}
+                    {sport.disciplines && sport.disciplines.length > 0 && (
+                      <div className="mt-1 hidden sm:flex flex-wrap gap-1">
+                        <span className="badge badge-gold text-[10px]">
+                          {sport.disciplines.length} {sport.disciplines.length === 1 ? 'Discipline' : 'Disciplines'}
+                        </span>
                       </div>
                     )}
                   </div>

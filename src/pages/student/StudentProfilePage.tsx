@@ -98,7 +98,10 @@ export default function StudentProfilePage() {
                   to="/squads"
                   className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-sm transition-colors"
                 >
-                  <Users className="w-4 h-4" /> Join / Create Squad
+                  <Users className="w-4 h-4" />
+                  {sportData?.participationModel === 'individual' || sportData?.teamCapacity === 1
+                    ? 'Solo Entry Pass'
+                    : 'Join / Create Squad'}
                 </Link>
               )}
             </div>
@@ -124,7 +127,11 @@ export default function StudentProfilePage() {
               icon: Dumbbell,
               label: 'Priority Sport',
               value: getSportName(studentProfile?.selectedSport, sports),
-              sub: sportData ? `${sportData.teamCapacity} per squad` : 'Unselected',
+              sub: sportData
+                ? sportData.participationModel === 'individual' || sportData.teamCapacity === 1
+                  ? 'Individual participation'
+                  : `${sportData.teamCapacity} per squad`
+                : 'Unselected',
             },
             {
               icon: Calendar,

@@ -54,7 +54,8 @@ export async function exportReportXLSX(
     const dataRows = rawRows.map((row) => {
       const sanitizedRow: Record<string, unknown> = {};
       for (const key of Object.keys(row)) {
-        sanitizedRow[key] = neutralizeSpreadsheetValue(row[key]);
+        const safeKey = String(neutralizeSpreadsheetValue(key));
+        sanitizedRow[safeKey] = neutralizeSpreadsheetValue(row[key]);
       }
       return sanitizedRow;
     });

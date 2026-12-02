@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   formatAuthorizedDomainsLabel,
   formatStudentAcademic,
+  formatStudentPassId,
+  formatTeamPassId,
   getDisplayEventTitle,
   getPublicActiveSports,
   getSportFallbackImage,
@@ -106,16 +108,17 @@ describe('event title, countdown, status badges & image helpers', () => {
     expect(getSportFallbackImage({ id: 'boxing', name: 'Boxing' })).toBe('/sports/boxing.jpg');
   });
 
-  it('deduplicates and excludes test/legacy artifacts in getPublicActiveSports', () => {
+  it('deduplicates and excludes test/legacy artifacts in getPublicActiveSports while preserving Athletics', () => {
     const mockList = [
       { id: 'cricket', name: 'Cricket', description: '', imageUrl: '/sports/cricket.jpg', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 1 },
       { id: 'cricket-dup', name: 'Cricket', description: '', imageUrl: '', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 2 },
-      { id: 'athletics', name: 'Athletics', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 3 },
+      { id: 'athletics', name: 'Athletics', description: '', imageUrl: '/sports/athletics.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 8 },
+      { id: 'skating', name: 'Skating', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 98 },
       { id: 'duo_12345', name: 'Duo Test Badminton', description: '', imageUrl: '', teamCapacity: 2, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 99 },
       { id: 'solo_12345', name: 'Solo Test Chess', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 99 },
-      { id: 'yoga', name: 'Yoga', description: '', imageUrl: '/sports/yoga.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 14 },
+      { id: 'yoga', name: 'Yoga', description: '', imageUrl: '/sports/yoga.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 15 },
     ];
-    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'yoga']);
+    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'athletics', 'yoga']);
   });
 });
 
@@ -126,5 +129,12 @@ describe('CSV formula injection neutralization', () => {
     expect(sanitizeCsvCell('-1+1')).toBe('"\'-1+1"');
     expect(sanitizeCsvCell('@HYPERLINK("http://evil")')).toBe('"\'@HYPERLINK(""http://evil"")"');
     expect(sanitizeCsvCell('Normal Name')).toBe('"Normal Name"');
+  });
+});
+
+describe('readable QR pass ID formatters', () => {
+  it('formats consistent student order pass IDs and team gate pass IDs', () => {
+    expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('UBA-ORD-4001-F999');
+    expect(formatTeamPassId('UBA-7K9M2P', 'cred_team_01')).toBe('UBA-GATE-7K9M2P');
   });
 });

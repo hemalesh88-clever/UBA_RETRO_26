@@ -339,11 +339,54 @@ service cloud.firestore {
              isValidCustomFieldAt(fields, 19);
     }
 
+    function isValidDisciplineItem(item) {
+      return item is map &&
+             item.keys().hasOnly([
+               'id', 'name', 'participationType', 'participationModel',
+               'maxParticipants', 'registrationOpen', 'requiredInfo', 'displayOrder'
+             ]) &&
+             item.keys().hasAll([
+               'id', 'name', 'participationType', 'participationModel',
+               'maxParticipants', 'registrationOpen', 'displayOrder'
+             ]) &&
+             isValidDocId(item.id) &&
+             item.name is string && item.name.size() >= 1 && item.name.size() <= 80 &&
+             item.participationType is string && item.participationType.size() >= 1 && item.participationType.size() <= 40 &&
+             item.participationModel is string && item.participationModel in ['individual', 'team'] &&
+             item.maxParticipants is int && item.maxParticipants >= 1 && item.maxParticipants <= 100 &&
+             item.registrationOpen is bool &&
+             (!('requiredInfo' in item) || (item.requiredInfo is string && item.requiredInfo.size() <= 300)) &&
+             item.displayOrder is int && item.displayOrder >= 0 && item.displayOrder <= 1000;
+    }
+
+    function isValidDisciplineAt(list, idx) {
+      return list.size() <= idx || isValidDisciplineItem(list[idx]);
+    }
+
+    function isValidDisciplinesList(list) {
+      return isValidList(list, 15) &&
+             isValidDisciplineAt(list, 0) &&
+             isValidDisciplineAt(list, 1) &&
+             isValidDisciplineAt(list, 2) &&
+             isValidDisciplineAt(list, 3) &&
+             isValidDisciplineAt(list, 4) &&
+             isValidDisciplineAt(list, 5) &&
+             isValidDisciplineAt(list, 6) &&
+             isValidDisciplineAt(list, 7) &&
+             isValidDisciplineAt(list, 8) &&
+             isValidDisciplineAt(list, 9) &&
+             isValidDisciplineAt(list, 10) &&
+             isValidDisciplineAt(list, 11) &&
+             isValidDisciplineAt(list, 12) &&
+             isValidDisciplineAt(list, 13) &&
+             isValidDisciplineAt(list, 14);
+    }
+
     function isValidSport(data) {
       return hasOnlyAllowedFields([
                'id', 'name', 'description', 'imageUrl', 'teamCapacity',
-               'participationModel', 'category', 'customFields', 'equipmentRequirements',
-               'active', 'displayOrder', 'createdAt', 'updatedAt'
+               'participationModel', 'category', 'customFields', 'disciplines',
+               'equipmentRequirements', 'active', 'displayOrder', 'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields([
                'name', 'description', 'imageUrl', 'teamCapacity',
@@ -364,6 +407,7 @@ service cloud.firestore {
              data.participationModel is string && data.participationModel in ['team', 'individual'] &&
              (!('category' in data) || (data.category is string && data.category in ['outdoor', 'indoor'])) &&
              isValidCustomFieldsList(data.customFields) &&
+             (!('disciplines' in data) || isValidDisciplinesList(data.disciplines)) &&
              isValidOptionalString('equipmentRequirements', 0, 500) &&
              data.active is bool &&
              data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
@@ -418,16 +462,43 @@ service cloud.firestore {
       return item is map &&
              item.keys().hasOnly(['id', 'name', 'quantity', 'variant']) &&
              item.keys().hasAll(['id', 'name', 'quantity']) &&
-             item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+             item.id is string &&
              item.name is string && item.name.size() >= 1 && item.name.size() <= 80 &&
-             item.quantity is int && item.quantity >= 1 && item.quantity <= 10;
+             item.quantity is int &&
+             (!('variant' in item) || (item.variant is string && item.variant.size() >= 1 && item.variant.size() <= 40)) &&
+             ((item.id == 'uba-jersey' &&
+               item.quantity == 1 &&
+               (!('variant' in item) || item.variant in ['S', 'M', 'L', 'XL', 'XXL'])) ||
+              (item.id == 'sport-kit-pack' &&
+               item.quantity >= 1 && item.quantity <= 2 &&
+               (!('variant' in item) || item.variant in ['Standard', 'Pro Kit'])) ||
+              (item.id == 'athlete-meal-pass' &&
+               item.quantity >= 1 && item.quantity <= 2 &&
+               (!('variant' in item) || item.variant in ['Vegetarian', 'Non-Vegetarian'])) ||
+              (item.id == 'lanyard-wristband' &&
+               item.quantity >= 1 && item.quantity <= 3 &&
+               (!('variant' in item) || item.variant in ['Standard'])) ||
+              (item.id == 'track-shorts' &&
+               item.quantity >= 1 && item.quantity <= 3 &&
+               (!('variant' in item) || item.variant in ['S', 'M', 'L', 'XL', 'XXL'])));
+    }
+
+    function isValidPurchasedGoodAt(items, idx) {
+      return items.size() <= idx || isValidPurchasedGoodMap(items[idx]);
     }
 
     function isValidPurchasedGoodsList(items) {
       return items is list &&
              items.size() >= 1 &&
-             items.size() <= 12 &&
-             isValidPurchasedGoodMap(items[0]);
+             items.size() <= 8 &&
+             isValidPurchasedGoodAt(items, 0) &&
+             isValidPurchasedGoodAt(items, 1) &&
+             isValidPurchasedGoodAt(items, 2) &&
+             isValidPurchasedGoodAt(items, 3) &&
+             isValidPurchasedGoodAt(items, 4) &&
+             isValidPurchasedGoodAt(items, 5) &&
+             isValidPurchasedGoodAt(items, 6) &&
+             isValidPurchasedGoodAt(items, 7);
     }
 
     function isValidStudent(data, docUid) {

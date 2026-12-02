@@ -7,6 +7,17 @@ export interface CustomSportField {
   placeholder?: string;
 }
 
+export interface SportDiscipline {
+  id: string;
+  name: string;
+  participationType: string;
+  participationModel: 'individual' | 'team';
+  maxParticipants: number;
+  registrationOpen: boolean;
+  requiredInfo?: string;
+  displayOrder: number;
+}
+
 export type SportCategory = 'outdoor' | 'indoor';
 export type OfficialSportCategoryLabel = 'Outdoor Sports' | 'Indoor Sports';
 
@@ -19,18 +30,18 @@ export interface SportData {
   participationModel: 'team' | 'individual';
   category?: SportCategory;
   customFields: CustomSportField[];
+  disciplines?: SportDiscipline[];
   equipmentRequirements?: string;
   active: boolean;
   displayOrder: number;
 }
 
 /**
- * Authoritative UBA RETRO'26 sports catalogue (14 active sports: 7 Outdoor Sports + 7 Indoor Sports).
+ * Authoritative UBA RETRO'26 sports catalogue (15 active sports: 8 Outdoor Sports + 7 Indoor Sports).
  * Preserves existing document IDs ('hockey', 'table-tennis', etc.) and official category order.
- * Athletics (crossed out in reference) and other non-official legacy items remain excluded by default.
  */
 export const OFFICIAL_SPORTS: SportData[] = [
-  // Category A: Outdoor Sports (1–7)
+  // Category A: Outdoor Sports (1–8)
   {
     id: 'cricket',
     name: 'Cricket',
@@ -122,8 +133,22 @@ export const OFFICIAL_SPORTS: SportData[] = [
     active: true,
     displayOrder: 7,
   },
+  {
+    id: 'athletics',
+    name: 'Athletics',
+    description: 'Outdoor track and field competition testing speed, endurance, and explosive technique.',
+    imageUrl: '/sports/athletics.jpg',
+    teamCapacity: 1,
+    participationModel: 'individual',
+    category: 'outdoor',
+    customFields: [],
+    disciplines: [],
+    equipmentRequirements: 'Running shoes / track attire recommended',
+    active: true,
+    displayOrder: 8,
+  },
 
-  // Category B: Indoor Sports (1–7, displayOrder 8–14)
+  // Category B: Indoor Sports (1–7, displayOrder 9–15)
   {
     id: 'tennis',
     name: 'Tennis',
@@ -135,7 +160,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Tennis racquet and court shoes',
     active: true,
-    displayOrder: 8,
+    displayOrder: 9,
   },
   {
     id: 'swimming',
@@ -148,7 +173,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Swimwear, cap, and goggles required',
     active: true,
-    displayOrder: 9,
+    displayOrder: 10,
   },
   {
     id: 'chess',
@@ -161,7 +186,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Standard tournament boards provided',
     active: true,
-    displayOrder: 10,
+    displayOrder: 11,
   },
   {
     id: 'carrom',
@@ -174,7 +199,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Strikers provided at venue',
     active: true,
-    displayOrder: 11,
+    displayOrder: 12,
   },
   {
     id: 'badminton',
@@ -187,7 +212,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Personal racquet & non-marking indoor shoes',
     active: true,
-    displayOrder: 12,
+    displayOrder: 13,
   },
   {
     id: 'table-tennis',
@@ -200,7 +225,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Personal paddle optional',
     active: true,
-    displayOrder: 13,
+    displayOrder: 14,
   },
   {
     id: 'yoga',
@@ -213,13 +238,16 @@ export const OFFICIAL_SPORTS: SportData[] = [
     customFields: [],
     equipmentRequirements: 'Yoga mat recommended',
     active: true,
-    displayOrder: 14,
+    displayOrder: 15,
   },
 ];
 
 export const OFFICIAL_ACTIVE_SPORT_IDS = new Set(OFFICIAL_SPORTS.map((s) => s.id));
+export const OFFICIAL_OUTDOOR_SPORTS_COUNT = OFFICIAL_SPORTS.filter((s) => s.category !== 'indoor').length;
+export const OFFICIAL_INDOOR_SPORTS_COUNT = OFFICIAL_SPORTS.filter((s) => s.category === 'indoor').length;
+export const OFFICIAL_TOTAL_SPORTS_COUNT = OFFICIAL_SPORTS.length;
 
 /**
- * Legacy or crossed-out entries that must remain inactive by default (preserved if present for historical integrity).
+ * Non-official legacy entries that remain inactive by default (preserved if present in Firestore for historical integrity).
  */
-export const EXCLUDED_LEGACY_SPORT_IDS = ['athletics', 'skating', 'boxing'] as const;
+export const EXCLUDED_LEGACY_SPORT_IDS = ['skating', 'boxing'] as const;

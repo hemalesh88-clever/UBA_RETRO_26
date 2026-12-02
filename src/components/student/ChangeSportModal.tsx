@@ -36,6 +36,12 @@ function ChangeSportModalForm({
   const [saving, setSaving] = useState(false);
 
   const selectedSport = activeSports.find((s) => s.id === selectedId) || null;
+  const openDisciplines = (selectedSport?.disciplines || [])
+    .filter((d) => d.registrationOpen)
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+  const selectedDiscipline =
+    openDisciplines.find((d) => d.name === extraFields.discipline || d.id === extraFields.discipline) ||
+    null;
 
   const handleSelectSport = (sport: SportData) => {
     setSelectedId(sport.id);
@@ -54,22 +60,28 @@ function ChangeSportModalForm({
       return;
     }
 
+    const errs: Record<string, string> = {};
+    if (openDisciplines.length > 0 && !extraFields.discipline?.trim()) {
+      errs.discipline = 'Please choose an event discipline';
+    }
     if (selectedSport?.customFields?.length) {
-      const errs: Record<string, string> = {};
       for (const f of selectedSport.customFields) {
         if (f.required && !extraFields[f.id]?.trim()) {
           errs[f.id] = `${f.label} is required`;
         }
       }
-      if (Object.keys(errs).length > 0) {
-        setExtraErrors(errs);
-        return;
-      }
+    }
+    if (Object.keys(errs).length > 0) {
+      setExtraErrors(errs);
+      return;
     }
 
     setSaving(true);
     try {
       const filteredExtra: Record<string, string> = {};
+      if (openDisciplines.length > 0 && extraFields.discipline?.trim()) {
+        filteredExtra.discipline = extraFields.discipline.trim();
+      }
       if (selectedSport?.customFields?.length) {
         for (const f of selectedSport.customFields) {
           const val = extraFields[f.id]?.trim();
@@ -189,10 +201,55 @@ function ChangeSportModalForm({
                   ))}
               </div>
 
-              {selectedSport?.equipmentRequirements && (
-                <div className="p-3 rounded-xl bg-cream border border-stone text-xs text-charcoal-muted">
-                  <span className="text-gold-ink font-semibold">Equipment Note: </span>
-                  {selectedSport.equipmentRequirements}
+              {selectedSport && (
+                <div className="p-3 rounded-xl bg-cream border border-stone text-xs text-charcoal-muted space-y-1">
+                  <div>
+                    <span className="text-forest font-semibold">Participation Mode: </span>
+                    {selectedSport.participationModel === 'individual' || selectedSport.teamCapacity === 1
+                      ? 'Individual Participation (no multi-player team required)'
+                      : `Team Event (Squad of ${selectedSport.teamCapacity} players)`}
+                  </div>
+                  {selectedSport.equipmentRequirements && (
+                    <div>
+                      <span className="text-gold-ink font-semibold">Equipment Note: </span>
+                      {selectedSport.equipmentRequirements}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {openDisciplines.length > 0 && (
+                <div className="space-y-2 border-t border-stone pt-3">
+                  <div className="text-xs font-semibold uppercase tracking-wider text-forest">
+                    {selectedSport?.name} — Event Discipline *
+                  </div>
+                  <select
+                    className="input-field py-2 text-sm"
+                    value={extraFields.discipline || ''}
+                    onChange={(e) => {
+                      setExtraFields((prev) => ({ ...prev, discipline: e.target.value }));
+                      setExtraErrors((prev) => ({ ...prev, discipline: '' }));
+                    }}
+                  >
+                    <option value="">Select Discipline</option>
+                    {openDisciplines.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name} ({d.participationType} ·{' '}
+                        {d.participationModel === 'individual'
+                          ? 'Individual'
+                          : `Team max ${d.maxParticipants}`}
+                        )
+                      </option>
+                    ))}
+                  </select>
+                  {selectedDiscipline?.requiredInfo && (
+                    <p className="text-[11px] text-charcoal-muted">
+                      Required Info: {selectedDiscipline.requiredInfo}
+                    </p>
+                  )}
+                  {extraErrors.discipline && (
+                    <p className="text-terracotta text-xs">{extraErrors.discipline}</p>
+                  )}
                 </div>
               )}
 

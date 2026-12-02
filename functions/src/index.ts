@@ -37,14 +37,157 @@ function normalizeRoll(roll: string): string {
 async function assertAdmin(
   uid: string,
   token?: Record<string, unknown>
-): Promise<void> {
+): Promise<{ uid: string; role: string }> {
   const snap = await db.collection('adminUsers').doc(uid).get();
   if (snap.exists) {
-    if (snap.data()?.status === 'active') return;
-    throw new HttpsError('permission-denied', 'Administrator privileges required.');
+    const data = snap.data();
+    if (data?.status === 'active') {
+      return { uid, role: String(data?.role || 'admin') };
+    }
+    throw new HttpsError('permission-denied', 'Administrator privileges revoked or inactive.');
   }
-  if (token?.admin === true) return;
+  if (token?.admin === true) {
+    return { uid, role: 'admin' };
+  }
   throw new HttpsError('permission-denied', 'Administrator privileges required.');
+}
+
+async function isActiveAdminUid(
+  uid: string,
+  token?: Record<string, unknown>
+): Promise<boolean> {
+  const snap = await db.collection('adminUsers').doc(uid).get();
+  if (snap.exists) return snap.data()?.status === 'active';
+  return token?.admin === true;
+}
+
+async function writeAuditLog(
+  actorId: string,
+  action: string,
+  target: string,
+  summary: string
+): Promise<void> {
+  await db.collection('auditLogs').add({
+    actorId,
+    action: action.slice(0, 100),
+    target: target.slice(0, 200),
+    summary: summary.slice(0, 1000),
+    timestamp: FieldValue.serverTimestamp(),
+  });
+}
+
+interface ServerCatalogItem {
+  id: string;
+  name: string;
+  variants: string[];
+  maxQuantity: number;
+}
+
+const SERVER_GOODS_CATALOG: Record<string, ServerCatalogItem> = {
+  'uba-jersey': {
+    id: 'uba-jersey',
+    name: 'Official RETRO 26 Jersey',
+    variants: ['S', 'M', 'L', 'XL', 'XXL'],
+    maxQuantity: 1,
+  },
+  'sport-kit-pack': {
+    id: 'sport-kit-pack',
+    name: 'Sport Discipline Equipment Kit',
+    variants: ['Standard', 'Pro Kit'],
+    maxQuantity: 2,
+  },
+  'athlete-meal-pass': {
+    id: 'athlete-meal-pass',
+    name: 'Athlete Meal & Hydration Pack',
+    variants: ['Vegetarian', 'Non-Vegetarian'],
+    maxQuantity: 2,
+  },
+  'lanyard-wristband': {
+    id: 'lanyard-wristband',
+    name: 'ID Lanyard & Wristband Set',
+    variants: ['Standard'],
+    maxQuantity: 3,
+  },
+  'track-shorts': {
+    id: 'track-shorts',
+    name: 'Athletic Track Shorts',
+    variants: ['S', 'M', 'L', 'XL', 'XXL'],
+    maxQuantity: 3,
+  },
+};
+
+interface ValidatedServerGood {
+  id: string;
+  name: string;
+  quantity: number;
+  variant: string;
+}
+
+function validateServerGoodsList(rawItems: unknown): ValidatedServerGood[] {
+  if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 8) {
+    throw new HttpsError('invalid-argument', 'Select between 1 and 8 official goods items.');
+  }
+  const seen = new Set<string>();
+  const validated: ValidatedServerGood[] = [];
+
+  for (const entry of rawItems) {
+    const raw = (entry || {}) as Record<string, unknown>;
+    const id = String(raw.id || '').trim();
+    const spec = SERVER_GOODS_CATALOG[id];
+    if (!spec) {
+      throw new HttpsError('invalid-argument', `Unsupported goods catalogue item "${id || 'unknown'}".`);
+    }
+    const qty = Number(raw.quantity);
+    if (!Number.isInteger(qty) || qty < 1 || qty > spec.maxQuantity) {
+      throw new HttpsError(
+        'invalid-argument',
+        `Quantity for "${spec.name}" must be between 1 and ${spec.maxQuantity}.`
+      );
+    }
+    const variant = String(raw.variant || spec.variants[0] || 'Standard').trim();
+    if (!spec.variants.includes(variant)) {
+      throw new HttpsError(
+        'invalid-argument',
+        `Invalid variant "${variant}" for "${spec.name}".`
+      );
+    }
+    const dedupe = `${spec.id}::${variant}`;
+    if (seen.has(dedupe)) {
+      throw new HttpsError('invalid-argument', `Duplicate goods item "${spec.name} (${variant})".`);
+    }
+    seen.add(dedupe);
+    validated.push({ id: spec.id, name: spec.name, quantity: qty, variant });
+  }
+
+  return validated.sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`));
+}
+
+function computeServerStudentGoodsHash(params: {
+  uid: string;
+  rollNumber: string;
+  email: string;
+  selectedSport: string;
+  goods: ValidatedServerGood[];
+  token: string;
+}): string {
+  const normalized = [...params.goods]
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      quantity: g.quantity,
+      variant: g.variant,
+    }))
+    .sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`));
+
+  const canonical = JSON.stringify({
+    uid: params.uid,
+    rollNumber: params.rollNumber.trim(),
+    email: params.email.trim().toLowerCase(),
+    selectedSport: params.selectedSport.trim(),
+    goods: normalized,
+    token: params.token,
+  });
+  return crypto.createHash('sha256').update(canonical).digest('hex');
 }
 
 function generateTeamCode(): string {
@@ -87,9 +230,14 @@ function serializeTeam(id: string, data: DocumentData): Record<string, unknown> 
 }
 
 function serializeStudent(id: string, data: DocumentData): Record<string, unknown> {
-  const regDate = data.registrationDate;
-  const registrationDateMs =
-    regDate instanceof Timestamp ? regDate.toMillis() : null;
+  const toMs = (val: unknown): number | null => {
+    if (!val) return null;
+    if (val instanceof Timestamp) return val.toMillis();
+    if (typeof (val as { toMillis?: () => number }).toMillis === 'function') {
+      return (val as { toMillis: () => number }).toMillis();
+    }
+    return null;
+  };
   return {
     uid: id,
     name: data.name || '',
@@ -104,7 +252,14 @@ function serializeStudent(id: string, data: DocumentData): Record<string, unknow
     teamRole: data.teamRole || null,
     status: data.status || 'active',
     extraFields: data.extraFields || {},
-    registrationDateMs,
+    purchasedGoods: Array.isArray(data.purchasedGoods) ? data.purchasedGoods : undefined,
+    goodsPurchaseRef: typeof data.goodsPurchaseRef === 'string' ? data.goodsPurchaseRef : undefined,
+    goodsLockedAtMs: toMs(data.goodsLockedAt),
+    studentQrCredentialId: data.studentQrCredentialId || null,
+    studentQrHash: data.studentQrHash || null,
+    goodsDelivered: data.goodsDelivered === true,
+    goodsDeliveredAtMs: toMs(data.goodsDeliveredAt),
+    registrationDateMs: toMs(data.registrationDate),
   };
 }
 
@@ -116,6 +271,7 @@ const OFFICIAL_SPORT_IDS = new Set([
   'basketball',
   'handball',
   'throwball',
+  'athletics',
   'tennis',
   'swimming',
   'chess',
@@ -854,10 +1010,7 @@ export const respondToTeamRequestServer = onCall(async (request) => {
     throw new HttpsError('invalid-argument', 'Decision must be approved or rejected.');
   }
 
-  const adminSnap = await db.collection('adminUsers').doc(actorUid).get();
-  const isAdminActor = adminSnap.exists
-    ? adminSnap.data()?.status === 'active'
-    : request.auth.token?.admin === true;
+  const isAdminActor = await isActiveAdminUid(actorUid, request.auth.token);
 
   const resultMessage = await db.runTransaction(async (tx) => {
     const reqRef = db.collection('teamRequests').doc(cleanReqId);
@@ -1009,4 +1162,448 @@ export const respondToTeamRequestServer = onCall(async (request) => {
   });
 
   return { success: true, message: resultMessage };
+});
+
+export const issueStudentGoodsQRServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  const uid = request.auth.uid;
+  const { goods: rawGoods, purchaseRef } = (request.data || {}) as {
+    goods?: unknown;
+    purchaseRef?: unknown;
+  };
+
+  const validatedGoods = validateServerGoodsList(rawGoods);
+  const cleanRef = String(purchaseRef || '').trim().slice(0, 80);
+
+  const result = await db.runTransaction(async (tx) => {
+    const studentRef = db.collection('students').doc(uid);
+    const sSnap = await tx.get(studentRef);
+    if (!sSnap.exists) throw new HttpsError('not-found', 'Student profile not found.');
+    const s = sSnap.data()!;
+    if (s.status !== 'active') {
+      throw new HttpsError('failed-precondition', 'Your student account is inactive.');
+    }
+    if (s.studentQrCredentialId) {
+      throw new HttpsError(
+        'already-exists',
+        'Your Student & Goods QR Pass has already been issued and is locked.'
+      );
+    }
+
+    const token = crypto.randomBytes(24).toString('hex');
+    const goodsHash = computeServerStudentGoodsHash({
+      uid,
+      rollNumber: String(s.rollNumber || ''),
+      email: String(s.email || ''),
+      selectedSport: String(s.selectedSport || ''),
+      goods: validatedGoods,
+      token,
+    });
+
+    const qrRef = db.collection('qrCredentials').doc();
+    const now = FieldValue.serverTimestamp();
+    tx.set(qrRef, {
+      kind: 'student',
+      studentId: uid,
+      rollNumber: String(s.rollNumber || ''),
+      selectedSport: String(s.selectedSport || ''),
+      goodsSnapshot: validatedGoods,
+      goodsHash,
+      purchaseRef: cleanRef,
+      token,
+      status: 'active',
+      createdAt: now,
+      revokedAt: null,
+      goodsDelivered: false,
+    });
+    tx.update(studentRef, {
+      purchasedGoods: validatedGoods,
+      goodsPurchaseRef: cleanRef,
+      goodsLockedAt: now,
+      studentQrCredentialId: qrRef.id,
+      studentQrHash: goodsHash,
+    });
+
+    return { credentialId: qrRef.id, hash: goodsHash };
+  });
+
+  return result;
+});
+
+export const verifyStudentGoodsQRServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const rawInput = String((request.data as Record<string, unknown>)?.rawInput || '').trim();
+  if (!rawInput) {
+    throw new HttpsError('invalid-argument', 'QR payload, credential ID, or roll number required.');
+  }
+
+  let credId = rawInput;
+  let payloadUid: string | null = null;
+  let payloadHash: string | null = null;
+
+  try {
+    const parsed = JSON.parse(rawInput) as Record<string, unknown>;
+    if (typeof parsed.credId === 'string') credId = parsed.credId.trim();
+    if (typeof parsed.uid === 'string') payloadUid = parsed.uid.trim();
+    if (typeof parsed.hash === 'string') payloadHash = parsed.hash.trim();
+  } catch {
+    // Allow direct credential ID or 13-digit roll number
+  }
+
+  if (/^\d{13}$/.test(credId)) {
+    const rSnap = await db.collection('students').where('rollNumber', '==', credId).limit(1).get();
+    if (rSnap.empty) {
+      return { valid: false, verificationKind: 'student', statusType: 'invalid', message: `No student found with roll number ${credId}.` };
+    }
+    const sDoc = rSnap.docs[0];
+    const sData = sDoc.data();
+    if (!sData.studentQrCredentialId) {
+      return {
+        valid: false,
+        verificationKind: 'student',
+        statusType: 'invalid',
+        student: serializeStudent(sDoc.id, sData),
+        purchasedGoods: Array.isArray(sData.purchasedGoods) ? sData.purchasedGoods : [],
+        message: `${sData.name} (${sData.rollNumber}) has not issued a Goods QR Pass yet.`,
+      };
+    }
+    credId = String(sData.studentQrCredentialId);
+  }
+
+  if (!credId || credId.includes('/')) {
+    return { valid: false, verificationKind: 'student', statusType: 'invalid', message: 'Malformed student QR credential ID.' };
+  }
+
+  const credSnap = await db.collection('qrCredentials').doc(credId).get();
+  if (!credSnap.exists) {
+    return { valid: false, verificationKind: 'student', statusType: 'invalid', message: 'QR credential does not exist.' };
+  }
+  const cred = credSnap.data()!;
+  if (cred.kind !== 'student') {
+    throw new HttpsError('invalid-argument', 'Credential is not a student goods QR pass.');
+  }
+
+  const targetUid = String(cred.studentId || payloadUid || '');
+  const studentSnap = targetUid ? await db.collection('students').doc(targetUid).get() : null;
+  if (!studentSnap || !studentSnap.exists) {
+    return { valid: false, verificationKind: 'student', statusType: 'invalid', message: 'Associated student profile not found.' };
+  }
+  const studentData = studentSnap.data()!;
+  const teamSnap = studentData.teamId
+    ? await db.collection('teams').doc(String(studentData.teamId)).get()
+    : null;
+
+  const credGoods = Array.isArray(cred.goodsSnapshot)
+    ? (cred.goodsSnapshot as ValidatedServerGood[])
+    : [];
+  const profileGoods = Array.isArray(studentData.purchasedGoods)
+    ? (studentData.purchasedGoods as ValidatedServerGood[])
+    : [];
+
+  const expectedHash = computeServerStudentGoodsHash({
+    uid: studentSnap.id,
+    rollNumber: String(studentData.rollNumber || ''),
+    email: String(studentData.email || ''),
+    selectedSport: String(studentData.selectedSport || ''),
+    goods: credGoods,
+    token: String(cred.token || ''),
+  });
+
+  const profileMatch =
+    (!payloadUid || payloadUid === studentSnap.id) &&
+    cred.studentId === studentSnap.id &&
+    studentData.studentQrCredentialId === credId &&
+    cred.rollNumber === studentData.rollNumber &&
+    cred.selectedSport === studentData.selectedSport &&
+    studentData.status === 'active';
+
+  const hashMatch =
+    expectedHash === cred.goodsHash &&
+    studentData.studentQrHash === cred.goodsHash &&
+    (!payloadHash || payloadHash === cred.goodsHash);
+
+  const goodsMatch =
+    credGoods.length > 0 &&
+    JSON.stringify([...credGoods].sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`))) ===
+      JSON.stringify([...profileGoods].sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`)));
+
+  const isCredentialActive = cred.status === 'active';
+  const allMatched = profileMatch && hashMatch && goodsMatch && isCredentialActive;
+  const delivered = cred.goodsDelivered === true;
+  const deliveredAtMs =
+    cred.deliveredAt instanceof Timestamp ? cred.deliveredAt.toMillis() : null;
+  const issuedAtMs =
+    cred.createdAt instanceof Timestamp ? cred.createdAt.toMillis() : Date.now();
+
+  if (!allMatched) {
+    return {
+      valid: false,
+      verificationKind: 'student',
+      statusType: !isCredentialActive ? 'revoked' : 'invalid',
+      credentialId: credId,
+      student: serializeStudent(studentSnap.id, studentData),
+      team: teamSnap?.exists ? serializeTeam(teamSnap.id, teamSnap.data()!) : undefined,
+      purchasedGoods: credGoods,
+      purchaseRef: String(cred.purchaseRef || studentData.goodsPurchaseRef || ''),
+      goodsDelivered: delivered,
+      deliveredAtMs,
+      crossMatch: { profileMatch, hashMatch, goodsMatch },
+      message: !isCredentialActive
+        ? 'Student QR credential is revoked.'
+        : 'Cross-match integrity failure: QR payload does not match saved student profile or goods.',
+    };
+  }
+
+  await writeAuditLog(
+    request.auth.uid,
+    'VERIFY_STUDENT_GOODS_QR',
+    `students/${studentSnap.id}`,
+    `Server-verified student QR ${credId} (${studentData.rollNumber}) · ${credGoods.length} goods item(s)`
+  );
+
+  return {
+    valid: true,
+    verificationKind: 'student',
+    statusType: 'valid',
+    credentialId: credId,
+    issuedAtMs,
+    student: serializeStudent(studentSnap.id, studentData),
+    team: teamSnap?.exists ? serializeTeam(teamSnap.id, teamSnap.data()!) : undefined,
+    purchasedGoods: credGoods,
+    purchaseRef: String(cred.purchaseRef || studentData.goodsPurchaseRef || ''),
+    goodsDelivered: delivered,
+    deliveredAtMs,
+    crossMatch: { profileMatch, hashMatch, goodsMatch },
+    alreadyCheckedIn: delivered,
+    checkedInAtMs: deliveredAtMs,
+    message: delivered
+      ? `Cross-match verified for ${studentData.name} — goods already handed over earlier.`
+      : `Cross-match verified: profile, cryptographic hash & ${credGoods.length} purchased item(s) match.`,
+  };
+});
+
+export const markStudentGoodsDeliveredServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const credId = String((request.data as Record<string, unknown>)?.credId || '').trim();
+  if (!credId || credId.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid student QR credential ID required.');
+  }
+
+  const out = await db.runTransaction(async (tx) => {
+    const credRef = db.collection('qrCredentials').doc(credId);
+    const credSnap = await tx.get(credRef);
+    if (!credSnap.exists) throw new HttpsError('not-found', 'Student QR credential not found.');
+    const cred = credSnap.data()!;
+    if (cred.kind !== 'student') {
+      throw new HttpsError('invalid-argument', 'Not a student goods credential.');
+    }
+    if (cred.status !== 'active') {
+      throw new HttpsError('failed-precondition', 'Cannot deliver against a revoked QR credential.');
+    }
+    if (cred.goodsDelivered === true) {
+      const existingAt =
+        cred.deliveredAt instanceof Timestamp ? cred.deliveredAt.toMillis() : Date.now();
+      return { studentId: String(cred.studentId), alreadyDelivered: true, deliveredAtMs: existingAt };
+    }
+
+    const studentRef = db.collection('students').doc(String(cred.studentId));
+    const sSnap = await tx.get(studentRef);
+    if (!sSnap.exists) throw new HttpsError('not-found', 'Student profile missing.');
+
+    const now = FieldValue.serverTimestamp();
+    tx.update(credRef, {
+      goodsDelivered: true,
+      deliveredAt: now,
+      deliveredBy: request.auth!.uid,
+    });
+    tx.update(studentRef, {
+      goodsDelivered: true,
+      goodsDeliveredAt: now,
+    });
+    return { studentId: String(cred.studentId), alreadyDelivered: false, deliveredAtMs: Date.now() };
+  });
+
+  if (!out.alreadyDelivered) {
+    await writeAuditLog(
+      request.auth.uid,
+      'DELIVER_STUDENT_GOODS',
+      `students/${out.studentId}`,
+      `Server-confirmed purchased goods handover for credential ${credId}`
+    );
+  }
+
+  return out;
+});
+
+export const adminCorrectStudentGoodsServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const { uid, goods: rawGoods, purchaseRef, reason } = (request.data || {}) as {
+    uid?: unknown;
+    goods?: unknown;
+    purchaseRef?: unknown;
+    reason?: unknown;
+  };
+  const targetUid = String(uid || '').trim();
+  const cleanReason = String(reason || '').trim().slice(0, 300);
+  if (!targetUid || targetUid.includes('/')) {
+    throw new HttpsError('invalid-argument', 'Valid student UID is required.');
+  }
+  if (cleanReason.length < 5) {
+    throw new HttpsError(
+      'invalid-argument',
+      'A clear audit reason (minimum 5 characters) is required for goods correction.'
+    );
+  }
+
+  const validatedGoods = validateServerGoodsList(rawGoods);
+  const cleanRef = String(purchaseRef || '').trim().slice(0, 80);
+
+  const outcome = await db.runTransaction(async (tx) => {
+    const studentRef = db.collection('students').doc(targetUid);
+    const sSnap = await tx.get(studentRef);
+    if (!sSnap.exists) throw new HttpsError('not-found', 'Student record not found.');
+    const s = sSnap.data()!;
+    const oldCredId = s.studentQrCredentialId ? String(s.studentQrCredentialId) : null;
+    const oldSnap = oldCredId ? await tx.get(db.collection('qrCredentials').doc(oldCredId)) : null;
+
+    const now = FieldValue.serverTimestamp();
+    if (oldCredId && oldSnap?.exists && oldSnap.data()?.status === 'active') {
+      tx.update(db.collection('qrCredentials').doc(oldCredId), {
+        status: 'revoked',
+        revokedAt: now,
+      });
+    }
+
+    const token = crypto.randomBytes(24).toString('hex');
+    const goodsHash = computeServerStudentGoodsHash({
+      uid: targetUid,
+      rollNumber: String(s.rollNumber || ''),
+      email: String(s.email || ''),
+      selectedSport: String(s.selectedSport || ''),
+      goods: validatedGoods,
+      token,
+    });
+
+    const nextQrRef = db.collection('qrCredentials').doc();
+    tx.set(nextQrRef, {
+      kind: 'student',
+      studentId: targetUid,
+      rollNumber: String(s.rollNumber || ''),
+      selectedSport: String(s.selectedSport || ''),
+      goodsSnapshot: validatedGoods,
+      goodsHash,
+      purchaseRef: cleanRef,
+      token,
+      status: 'active',
+      createdAt: now,
+      revokedAt: null,
+      goodsDelivered: false,
+    });
+
+    tx.update(studentRef, {
+      purchasedGoods: validatedGoods,
+      goodsPurchaseRef: cleanRef,
+      goodsLockedAt: now,
+      studentQrCredentialId: nextQrRef.id,
+      studentQrHash: goodsHash,
+      goodsDelivered: false,
+      goodsDeliveredAt: null,
+    });
+
+    return {
+      previousCredentialId: oldCredId,
+      credentialId: nextQrRef.id,
+      hash: goodsHash,
+      rollNumber: String(s.rollNumber || ''),
+    };
+  });
+
+  await writeAuditLog(
+    request.auth.uid,
+    'CORRECT_STUDENT_GOODS_QR',
+    `students/${targetUid}`,
+    `Corrected goods order (${outcome.rollNumber}) · Revoked ${
+      outcome.previousCredentialId || 'none'
+    } -> Issued ${outcome.credentialId} · Items: ${validatedGoods
+      .map((g) => `${g.id}(${g.variant})x${g.quantity}`)
+      .join(', ')} · Reason: ${cleanReason}`
+  );
+
+  return outcome;
+});
+
+export const generateReportBatchServer = onCall(async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Authentication required.');
+  await assertAdmin(request.auth.uid, request.auth.token);
+
+  const { collectionName, pageSize, cursorId, sportId, status, action } = (request.data || {}) as {
+    collectionName?: unknown;
+    pageSize?: unknown;
+    cursorId?: unknown;
+    sportId?: unknown;
+    status?: unknown;
+    action?: unknown;
+  };
+
+  const target = String(collectionName || 'students');
+  if (target !== 'students' && target !== 'teams' && target !== 'auditLogs') {
+    throw new HttpsError('invalid-argument', 'Unsupported report collection requested.');
+  }
+
+  const safeLimit = Math.min(500, Math.max(10, Math.trunc(Number(pageSize) || 250)));
+  const cleanSport = typeof sportId === 'string' && sportId !== 'all' ? sportId.trim() : '';
+  const cleanStatus = typeof status === 'string' && status !== 'all' ? status.trim() : '';
+  const cleanAction = typeof action === 'string' && action !== 'all' ? action.trim() : '';
+  const cleanCursor = typeof cursorId === 'string' && cursorId && !cursorId.includes('/') ? cursorId.trim() : '';
+
+  const baseCol = db.collection(target);
+  let queryRef: FirebaseFirestore.Query = baseCol;
+
+  if (target === 'students') {
+    if (cleanSport) queryRef = queryRef.where('selectedSport', '==', cleanSport);
+    if (cleanStatus) queryRef = queryRef.where('status', '==', cleanStatus);
+    queryRef = queryRef.orderBy('registrationDate', 'desc');
+  } else if (target === 'teams') {
+    if (cleanSport) queryRef = queryRef.where('sportId', '==', cleanSport);
+    if (cleanStatus) queryRef = queryRef.where('status', '==', cleanStatus);
+    queryRef = queryRef.orderBy('createdAt', 'desc');
+  } else {
+    if (cleanAction) queryRef = queryRef.where('action', '==', cleanAction);
+    queryRef = queryRef.orderBy('timestamp', 'desc');
+  }
+
+  if (cleanCursor) {
+    const cursorSnap = await baseCol.doc(cleanCursor).get();
+    if (cursorSnap.exists) {
+      queryRef = queryRef.startAfter(cursorSnap);
+    }
+  }
+
+  const snap = await queryRef.limit(safeLimit + 1).get();
+  const hasMore = snap.docs.length > safeLimit;
+  const pageDocs = hasMore ? snap.docs.slice(0, safeLimit) : snap.docs;
+  const nextCursorId = hasMore && pageDocs.length > 0 ? pageDocs[pageDocs.length - 1].id : null;
+
+  const records = pageDocs.map((d) => {
+    const data = d.data();
+    if (target === 'students') return serializeStudent(d.id, data);
+    if (target === 'teams') return serializeTeam(d.id, data);
+    const ts = data.timestamp instanceof Timestamp ? data.timestamp.toMillis() : Date.now();
+    return {
+      id: d.id,
+      actorId: String(data.actorId || ''),
+      action: String(data.action || ''),
+      target: String(data.target || ''),
+      summary: String(data.summary || ''),
+      timestampMs: ts,
+    };
+  });
+
+  return { records, nextCursorId, hasMore };
 });

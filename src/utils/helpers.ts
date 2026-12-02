@@ -141,7 +141,7 @@ const SPORT_FALLBACK_IMAGES: Array<[RegExp, string]> = [
   [/basketball/, '/sports/basketball.jpg'],
   [/handball/, '/sports/handball.jpg'],
   [/throwball/, '/sports/throwball.jpg'],
-  [/athletic|track|sprint|relay|running/, 'https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=1200&q=80'],
+  [/athletic|track|sprint|relay|running/, '/sports/athletics.jpg'],
   [/table[\s-]?tennis|ping[\s-]?pong/, '/sports/table-tennis.jpg'],
   [/tennis/, '/sports/tennis.jpg'],
   [/swim/, '/sports/swimming.jpg'],
@@ -210,7 +210,7 @@ export function groupSportsByCategory(sports: SportData[]): {
   };
 }
 
-const EXCLUDED_PUBLIC_SPORT_IDS = new Set(['athletics', 'skating', 'boxing']);
+const EXCLUDED_PUBLIC_SPORT_IDS = new Set(['skating', 'boxing']);
 
 /**
  * Returns clean, deduplicated public sports ordered for landing showcases & tickers
@@ -330,4 +330,40 @@ export function scrollPortalToTop(): void {
   window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
+}
+
+/**
+ * Formats a clean human-readable Pass ID for student Kit/Order QR cards & E-Passes.
+ */
+export function formatStudentPassId(
+  rollNumber?: string | null,
+  credId?: string | null
+): string {
+  const rollTail = String(rollNumber || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
+  const credTail = String(credId || '0000')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-4)
+    .toUpperCase()
+    .padStart(4, '0');
+  return `UBA-ORD-${rollTail}-${credTail}`;
+}
+
+/**
+ * Formats a clean human-readable Gate Pass ID for Team / Arena Entry QR cards.
+ */
+export function formatTeamPassId(
+  teamCode?: string | null,
+  credId?: string | null
+): string {
+  const cleanCode = String(teamCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^UBA-/, '')
+    .replace(/[^A-Z0-9]/g, '');
+  if (cleanCode) return `UBA-GATE-${cleanCode}`;
+  const fallback = String(credId || 'ENTRY')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(-6)
+    .toUpperCase();
+  return `UBA-GATE-${fallback}`;
 }

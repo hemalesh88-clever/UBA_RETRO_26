@@ -57,6 +57,8 @@ export const OFFICIAL_GOODS_CATALOG: OfficialGoodCatalogItem[] = [
   },
 ];
 
+export const OFFICIAL_GOODS_BY_ID = new Map(OFFICIAL_GOODS_CATALOG.map((item) => [item.id, item]));
+
 export function normalizePurchasedGoods(items: PurchasedGoodItem[]): PurchasedGoodItem[] {
   return [...items]
     .filter((item) => item.id && item.name && Number(item.quantity) > 0)
@@ -67,6 +69,56 @@ export function normalizePurchasedGoods(items: PurchasedGoodItem[]): PurchasedGo
       variant: String(item.variant || 'Standard').trim().slice(0, 40),
     }))
     .sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`));
+}
+
+/**
+ * Strictly validates purchased goods against OFFICIAL_GOODS_CATALOG:
+ * - Rejects unknown item IDs, disallowed variants, duplicate item+variant pairs,
+ *   or quantities outside each item's configured maxQuantity (e.g. Jersey strictly 1).
+ */
+export function validatePurchasedGoodsSelection(items: PurchasedGoodItem[]): PurchasedGoodItem[] {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error('Select at least one official good or kit item.');
+  }
+  const seen = new Set<string>();
+  const validated: PurchasedGoodItem[] = [];
+
+  for (const raw of items) {
+    const id = String(raw?.id || '').trim();
+    const catalogItem = OFFICIAL_GOODS_BY_ID.get(id);
+    if (!catalogItem) {
+      throw new Error(`Unsupported or unrecognized official item "${id || 'unknown'}".`);
+    }
+
+    const qtyNum = Number(raw?.quantity);
+    if (!Number.isInteger(qtyNum) || qtyNum < 1 || qtyNum > catalogItem.maxQuantity) {
+      throw new Error(
+        `Invalid quantity for "${catalogItem.name}". Allowed range: 1 to ${catalogItem.maxQuantity}.`
+      );
+    }
+
+    const requestedVariant = String(raw?.variant || catalogItem.variants[0] || 'Standard').trim();
+    if (!catalogItem.variants.includes(requestedVariant)) {
+      throw new Error(
+        `Invalid option "${requestedVariant}" for "${catalogItem.name}". Allowed: ${catalogItem.variants.join(', ')}.`
+      );
+    }
+
+    const dedupeKey = `${catalogItem.id}::${requestedVariant}`;
+    if (seen.has(dedupeKey)) {
+      throw new Error(`Duplicate entry detected for "${catalogItem.name} (${requestedVariant})".`);
+    }
+    seen.add(dedupeKey);
+
+    validated.push({
+      id: catalogItem.id,
+      name: catalogItem.name,
+      quantity: qtyNum,
+      variant: requestedVariant,
+    });
+  }
+
+  return validated.sort((a, b) => `${a.id}:${a.variant}`.localeCompare(`${b.id}:${b.variant}`));
 }
 
 export function formatGoodsSummary(items?: PurchasedGoodItem[] | null): string {

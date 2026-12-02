@@ -5,10 +5,11 @@ import {
   type CustomSportField,
   type SportCategory,
   type SportData,
+  type SportDiscipline,
 } from '../data/officialSports';
 import type { PurchasedGoodItem } from '../data/officialGoods';
 
-export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData };
+export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData, SportDiscipline };
 
 export interface StudentProfile {
   uid: string;
@@ -147,7 +148,7 @@ export const INITIAL_EVENT_SETTINGS: EventSettings = {
   officialEventTitle: 'RETRO 26',
   officialTitlePublished: true,
   eventDescription:
-    'A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across 14 official sporting disciplines.',
+    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across ${OFFICIAL_SPORTS.length} official sporting disciplines.`,
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
   clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',
@@ -191,15 +192,15 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   user: null,
   studentProfile: null,
-  eventSettings: loadCached<EventSettings>('uba_settings_cache_v4', INITIAL_EVENT_SETTINGS),
-  sports: loadCached<SportData[]>('uba_sports_cache_v4', INITIAL_SPORTS),
+  eventSettings: loadCached<EventSettings>('uba_settings_cache_v5', INITIAL_EVENT_SETTINGS),
+  sports: loadCached<SportData[]>('uba_sports_cache_v5', INITIAL_SPORTS),
   isAdmin: false,
   isLoading: true,
   setUser: (user) => set({ user }),
   setStudentProfile: (profile) => set({ studentProfile: profile }),
   setEventSettings: (settings) => {
     try {
-      localStorage.setItem('uba_settings_cache_v4', JSON.stringify(settings));
+      localStorage.setItem('uba_settings_cache_v5', JSON.stringify(settings));
     } catch {
       // Ignore storage quota errors
     }
@@ -207,7 +208,7 @@ export const useAppStore = create<AppState>((set) => ({
   },
   setSports: (sports) => {
     try {
-      localStorage.setItem('uba_sports_cache_v4', JSON.stringify(sports));
+      localStorage.setItem('uba_sports_cache_v5', JSON.stringify(sports));
     } catch {
       // Ignore storage quota errors
     }

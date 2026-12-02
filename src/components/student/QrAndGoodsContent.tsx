@@ -14,6 +14,8 @@ import { useAppStore, type TeamData } from '../../store/appStore';
 import {
   formatDateTime,
   formatStudentAcademic,
+  formatStudentPassId,
+  formatTeamPassId,
   getDisplayEventTitle,
   getSportById,
 } from '../../utils/helpers';
@@ -179,20 +181,20 @@ export default function QrAndGoodsContent() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      {/* ── 1. PERSONALISED STUDENT & PURCHASED GOODS QR PASS ── */}
+      {/* ── 1. PERSONALISED KIT & ORDER PICKUP QR PASS ── */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-ink">
-              Personal Identity &amp; Purchases
+              Kit Desk &amp; Distribution
             </div>
             <h2 className="font-display text-2xl font-bold text-forest uppercase">
-              Student &amp; Goods QR Pass
+              Kit &amp; Order QR Pass
             </h2>
           </div>
           {hasPersonalQr && (
             <span className="badge badge-green text-[11px] inline-flex items-center gap-1">
-              <Lock className="w-3 h-3" /> Immutable
+              <CheckCircle className="w-3 h-3" /> Order Active
             </span>
           )}
         </div>
@@ -203,12 +205,25 @@ export default function QrAndGoodsContent() {
               ref={personalPassRef}
               className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-forest/50 shadow-xl shadow-charcoal/15"
             >
-              <div className="bg-forest border-b border-gold/40 px-5 py-3 flex items-center justify-between gap-2">
+              <div className="bg-forest border-b border-gold/40 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
                 <BrandLogos variant="pass" />
                 <div className="bg-cream text-forest border border-gold px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-success" />
-                  {studentProfile.goodsDelivered ? 'DELIVERED' : 'LOCKED & VALID'}
+                  {studentProfile.goodsDelivered ? 'DELIVERED' : 'READY FOR PICKUP'}
                 </div>
+              </div>
+              <div className="bg-gradient-to-r from-forest to-[#215241] px-5 py-2.5 text-cream border-b-2 border-gold flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">
+                    {eventTitle} · Personal Pass
+                  </div>
+                  <div className="font-display text-lg font-bold uppercase tracking-wide leading-tight">
+                    Kit &amp; Order Pickup Pass
+                  </div>
+                </div>
+                <span className="font-mono text-xs font-bold text-gold bg-black/25 px-2.5 py-1 rounded-lg border border-gold/35">
+                  {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
+                </span>
               </div>
 
               <div className="p-5 sm:p-6">
@@ -230,29 +245,29 @@ export default function QrAndGoodsContent() {
                       {studentProfile.name}
                     </h3>
                     <div className="text-xs font-mono text-charcoal font-semibold">
-                      Roll: {studentProfile.rollNumber}
+                      Roll No: {studentProfile.rollNumber}
                     </div>
                     <div className="text-xs text-charcoal-muted truncate">
                       {formatStudentAcademic(studentProfile)}
                     </div>
                     {studentProfile.goodsPurchaseRef && (
                       <div className="text-[11px] font-mono text-forest bg-forest/10 inline-block px-2 py-0.5 rounded">
-                        Ref: {studentProfile.goodsPurchaseRef}
+                        Receipt Ref: {studentProfile.goodsPurchaseRef}
                       </div>
                     )}
                   </div>
                 </div>
 
-                {/* Locked Purchased Goods Breakdown */}
+                {/* Simple Order Section */}
                 <div className="mt-5 pt-4 border-t border-stone">
                   <div className="flex items-center justify-between text-xs mb-2.5">
                     <span className="font-bold uppercase tracking-wider text-forest flex items-center gap-1.5">
-                      <ShoppingBag className="w-3.5 h-3.5 text-gold-ink" /> Verified Goods Purchased
+                      <ShoppingBag className="w-3.5 h-3.5 text-gold-ink" /> Order
                     </span>
                     <span className="text-[11px] text-charcoal-muted">
                       {studentProfile.goodsLockedAt
                         ? formatDateTime(studentProfile.goodsLockedAt)
-                        : 'Locked'}
+                        : 'Confirmed'}
                     </span>
                   </div>
                   <div className="space-y-1.5">
@@ -275,13 +290,11 @@ export default function QrAndGoodsContent() {
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-stone/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted font-mono">
-                  <span className="truncate max-w-[200px]">
-                    ID: {studentProfile.studentQrCredentialId}
+                <div className="mt-4 pt-3 border-t border-stone/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted">
+                  <span className="font-mono font-semibold text-forest">
+                    Pass ID: {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
                   </span>
-                  <span className="truncate max-w-[200px]">
-                    Hash: {studentProfile.studentQrHash?.slice(0, 14)}…
-                  </span>
+                  <span>Show at UBA Kit Desk to collect order</span>
                 </div>
               </div>
             </div>
@@ -521,23 +534,30 @@ export default function QrAndGoodsContent() {
                   <CheckCircle className="w-3.5 h-3.5 text-success" /> VALID
                 </div>
               </div>
-              <div className="bg-gradient-to-r from-forest to-[#215241] px-6 py-3 text-cream border-b-2 border-gold">
-                <div className="text-[10px] font-bold uppercase tracking-[0.25em] text-gold">
-                  {eventTitle} · Official Pass
+              <div className="bg-gradient-to-r from-forest to-[#215241] px-6 py-3 text-cream border-b-2 border-gold flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">
+                    {eventTitle} · Match Gate Entry
+                  </div>
+                  <div className="font-display text-lg font-bold uppercase tracking-wide leading-tight">
+                    Arena Entry Gate Pass
+                  </div>
                 </div>
-                <div className="font-display text-xl font-bold uppercase tracking-wide">
-                  Verified Team Pass
-                </div>
+                <span className="font-mono text-xs font-bold text-gold bg-black/25 px-2.5 py-1 rounded-lg border border-gold/35">
+                  {formatTeamPassId(team.code, team.qrCredentialId)}
+                </span>
               </div>
 
               <div className="p-6 text-center">
                 <div className="text-gold-ink text-xs font-bold uppercase tracking-widest mb-1">
-                  {sport?.name}
+                  {sport?.name} · {team.capacity === 1 ? 'Individual Entry' : 'Squad Entry'}
                 </div>
                 <h3 className="font-display text-3xl font-bold text-forest uppercase">
                   {team.name}
                 </h3>
-                <div className="text-charcoal-muted text-xs mt-1 font-mono">{team.code}</div>
+                <div className="text-charcoal-muted text-xs mt-1 font-mono">
+                  Team Code: {team.code}
+                </div>
 
                 <div className="relative inline-block my-5">
                   <div className="p-4 sm:p-5 bg-white rounded-2xl border border-stone shadow-md">
@@ -551,15 +571,15 @@ export default function QrAndGoodsContent() {
 
                 <div className="relative my-4 grid grid-cols-3 gap-2 text-left bg-cream rounded-xl p-3.5 border border-stone">
                   <div>
-                    <div className="text-[10px] text-charcoal-muted uppercase">Roster</div>
+                    <div className="text-[10px] text-charcoal-muted uppercase">Players</div>
                     <div className="text-forest font-bold text-sm">
-                      {team.memberCount}/{team.capacity} Full
+                      {team.memberCount}/{team.capacity} Ready
                     </div>
                   </div>
                   <div>
-                    <div className="text-[10px] text-charcoal-muted uppercase">Credential</div>
+                    <div className="text-[10px] text-charcoal-muted uppercase">Gate Pass ID</div>
                     <div className="text-gold-ink font-mono text-xs truncate font-semibold">
-                      {team.qrCredentialId}
+                      {formatTeamPassId(team.code, team.qrCredentialId)}
                     </div>
                   </div>
                   <div>
@@ -572,7 +592,7 @@ export default function QrAndGoodsContent() {
 
                 <div className="flex items-center justify-center gap-2 text-[11px] text-charcoal-muted mt-2">
                   <Shield className="w-3.5 h-3.5 text-forest" />
-                  Official verified squad pass — present to event administrators at venue entry
+                  Show this QR at the venue entrance gate for match attendance check-in
                 </div>
               </div>
             </div>

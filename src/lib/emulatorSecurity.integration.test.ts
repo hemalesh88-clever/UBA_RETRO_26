@@ -584,7 +584,9 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(updateStudentRes.status).toBe(200);
 
-    // 9. Student cannot write directly to sports collection or register for inactive/excluded Athletics or invalid sport IDs
+    // 9. Student cannot write directly to sports collection or register for inactive/fabricated sports;
+    //    active official Athletics (outdoor, individual) CAN be seeded with configurable disciplines,
+    //    registered by students, and verified in server reports.
     const writeSportAsStudent = await fetch(`${FIRESTORE_EMU}/sports?documentId=hacked_sport`, {
       method: 'POST',
       headers: {
@@ -606,39 +608,58 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(writeSportAsStudent.status).toBe(403);
 
-    const seedAthleticsInactive = await fetch(`${FIRESTORE_EMU}/sports?documentId=athletics`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    // Seed Athletics as active official Outdoor Sport via admin Firestore rules (including optional disciplines validation)
+    const seedAthleticsRes = await fetch(`${FIRESTORE_EMU}/sports/athletics`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.idToken}` },
       body: JSON.stringify({
         fields: {
           id: { stringValue: 'athletics' },
           name: { stringValue: 'Athletics' },
-          description: { stringValue: 'Excluded by default' },
-          imageUrl: { stringValue: '' },
+          description: { stringValue: 'Outdoor track and field competition' },
+          imageUrl: { stringValue: '/sports/athletics.jpg' },
           teamCapacity: { integerValue: '1' },
           participationModel: { stringValue: 'individual' },
           category: { stringValue: 'outdoor' },
           customFields: { arrayValue: { values: [] } },
-          active: { booleanValue: false },
-          displayOrder: { integerValue: '98' },
+          disciplines: { arrayValue: { values: [] } },
+          active: { booleanValue: true },
+          displayOrder: { integerValue: '8' },
         },
       }),
     });
-    expect([200, 409]).toContain(seedAthleticsInactive.status);
+    expect(seedAthleticsRes.status).toBe(200);
 
-    const stInvalidSport = await signUpEmulatorUser(`invalidsp_${tail5}@ritchennai.edu.in`, 'Secret123!');
-    const regAthletics = await callCallable('registerStudent', stInvalidSport.idToken, {
-      name: 'Invalid Athletics User',
+    const stAthletics = await signUpEmulatorUser(`athletics_${tail5}@ritchennai.edu.in`, 'Secret123!');
+    const regAthletics = await callCallable('registerStudent', stAthletics.idToken, {
+      name: 'Official Athletics Runner',
       mobile: `94567${tail5}`,
-      email: stInvalidSport.email,
+      email: stAthletics.email,
       className: 'II Year',
       department: 'CSE',
       section: 'A',
       rollNumber: `21172477${tail5}`,
       selectedSport: 'athletics',
     });
-    expect([400, 412]).toContain(regAthletics.status);
+    expect(regAthletics.status).toBe(200);
 
+    const createSoloAthleticsRes = await callCallable('createTeamServer', stAthletics.idToken, {
+      teamName: `Runner ${tail5}`,
+    });
+    expect(createSoloAthleticsRes.status).toBe(200);
+
+    const athleticsReportRes = await callCallable('generateReportBatchServer', admin.idToken, {
+      collectionName: 'students',
+      sportId: 'athletics',
+      pageSize: 50,
+    });
+    expect(athleticsReportRes.status).toBe(200);
+    const athleticsRows =
+      (athleticsReportRes.json as { result?: { records?: Array<{ selectedSport: string }> } })
+        .result?.records || [];
+    expect(athleticsRows.some((r) => r.selectedSport === 'athletics')).toBe(true);
+
+    const stInvalidSport = await signUpEmulatorUser(`invalidsp_${tail5}@ritchennai.edu.in`, 'Secret123!');
     const regFabricated = await callCallable('registerStudent', stInvalidSport.idToken, {
       name: 'Invalid Fake Sport User',
       mobile: `94568${tail5}`,
@@ -696,6 +717,149 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       headers: { Authorization: `Bearer ${admin.idToken}` },
     });
     expect(deleteAuditAsAdmin.status).toBe(403);
+
+    // 11. Student + Goods QR issuance, catalogue enforcement, cross-match verification, delivery & audited correction
+    const badJerseyQty = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
+      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 2, variant: 'L' }],
+      purchaseRef: 'RCPT-BAD',
+    });
+    expect(badJerseyQty.status).toBe(400);
+
+    const unknownGood = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
+      goods: [{ id: 'fabricated-item', name: 'Fake', quantity: 1, variant: 'Standard' }],
+      purchaseRef: 'RCPT-FAKE',
+    });
+    expect(unknownGood.status).toBe(400);
+
+    // Direct Firestore rules reject Jersey quantity > 1 even if student bypasses client validation
+    const bypassJerseyRes = await fetch(`${FIRESTORE_EMU}/students/${stC.localId}?updateMask.fieldPaths=purchasedGoods`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${stC.idToken}`,
+      },
+      body: JSON.stringify({
+        fields: {
+          purchasedGoods: {
+            arrayValue: {
+              values: [
+                {
+                  mapValue: {
+                    fields: {
+                      id: { stringValue: 'uba-jersey' },
+                      name: { stringValue: 'Official RETRO 26 Jersey' },
+                      quantity: { integerValue: '3' },
+                      variant: { stringValue: 'L' },
+                    },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      }),
+    });
+    expect(bypassJerseyRes.status).toBe(403);
+
+    // Valid issuance for stC
+    const issueGoodRes = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
+      goods: [
+        { id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'L' },
+        { id: 'athlete-meal-pass', name: 'Athlete Meal & Hydration Pack', quantity: 1, variant: 'Vegetarian' },
+      ],
+      purchaseRef: 'RCPT-OK-101',
+    });
+    expect(issueGoodRes.status).toBe(200);
+    const issuedCredId = (issueGoodRes.json as { result: { credentialId: string; hash: string } }).result.credentialId;
+    expect(issuedCredId).toBeTruthy();
+
+    // Duplicate issuance blocked
+    const dupIssueRes = await callCallable('issueStudentGoodsQRServer', stC.idToken, {
+      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'M' }],
+    });
+    expect(dupIssueRes.status).toBe(409);
+
+    // Non-admin cannot call verifyStudentGoodsQRServer or markStudentGoodsDeliveredServer or generateReportBatchServer
+    const studentVerifyAttempt = await callCallable('verifyStudentGoodsQRServer', stC.idToken, {
+      rawInput: issuedCredId,
+    });
+    expect(studentVerifyAttempt.status).toBe(403);
+
+    const studentReportAttempt = await callCallable('generateReportBatchServer', stC.idToken, {
+      collectionName: 'students',
+    });
+    expect(studentReportAttempt.status).toBe(403);
+
+    // Admin verifies student QR cleanly
+    const adminVerifyRes = await callCallable('verifyStudentGoodsQRServer', admin.idToken, {
+      rawInput: issuedCredId,
+    });
+    expect(adminVerifyRes.status).toBe(200);
+    const verifyBody = (adminVerifyRes.json as {
+      result: {
+        valid: boolean;
+        goodsDelivered: boolean;
+        crossMatch: { profileMatch: boolean; hashMatch: boolean; goodsMatch: boolean };
+      };
+    }).result;
+    expect(verifyBody.valid).toBe(true);
+    expect(verifyBody.goodsDelivered).toBe(false);
+    expect(verifyBody.crossMatch).toEqual({ profileMatch: true, hashMatch: true, goodsMatch: true });
+
+    // Admin confirms goods handover atomically & idempotently
+    const deliverRes1 = await callCallable('markStudentGoodsDeliveredServer', admin.idToken, {
+      credId: issuedCredId,
+    });
+    expect(deliverRes1.status).toBe(200);
+    expect((deliverRes1.json as { result: { alreadyDelivered: boolean } }).result.alreadyDelivered).toBe(false);
+
+    const deliverRes2 = await callCallable('markStudentGoodsDeliveredServer', admin.idToken, {
+      credId: issuedCredId,
+    });
+    expect(deliverRes2.status).toBe(200);
+    expect((deliverRes2.json as { result: { alreadyDelivered: boolean } }).result.alreadyDelivered).toBe(true);
+
+    // Controlled audited correction requires >=5-char reason and atomically revokes old QR
+    const badReasonRes = await callCallable('adminCorrectStudentGoodsServer', admin.idToken, {
+      uid: stC.localId,
+      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'XL' }],
+      reason: 'fix',
+    });
+    expect(badReasonRes.status).toBe(400);
+
+    const correctRes = await callCallable('adminCorrectStudentGoodsServer', admin.idToken, {
+      uid: stC.localId,
+      goods: [{ id: 'uba-jersey', name: 'Official RETRO 26 Jersey', quantity: 1, variant: 'XL' }],
+      purchaseRef: 'RCPT-CORR-202',
+      reason: 'Student accidentally selected size L instead of XL before kit pickup',
+    });
+    expect(correctRes.status).toBe(200);
+    const correctedCredId = (correctRes.json as { result: { credentialId: string; previousCredentialId: string } }).result
+      .credentialId;
+    expect(correctedCredId).not.toBe(issuedCredId);
+
+    // Old revoked QR fails verification cleanly
+    const verifyRevokedOld = await callCallable('verifyStudentGoodsQRServer', admin.idToken, {
+      rawInput: issuedCredId,
+    });
+    expect(verifyRevokedOld.status).toBe(200);
+    expect((verifyRevokedOld.json as { result: { valid: boolean; statusType: string } }).result.valid).toBe(false);
+    expect((verifyRevokedOld.json as { result: { valid: boolean; statusType: string } }).result.statusType).toBe('revoked');
+
+    // Replacement QR passes verification cleanly
+    const verifyNew = await callCallable('verifyStudentGoodsQRServer', admin.idToken, {
+      rawInput: correctedCredId,
+    });
+    expect(verifyNew.status).toBe(200);
+    expect((verifyNew.json as { result: { valid: boolean } }).result.valid).toBe(true);
+
+    // Server report batch endpoint works for active admin
+    const adminReportRes = await callCallable('generateReportBatchServer', admin.idToken, {
+      collectionName: 'students',
+      pageSize: 10,
+    });
+    expect(adminReportRes.status).toBe(200);
+    expect((adminReportRes.json as { result: { records: unknown[] } }).result.records.length).toBeGreaterThan(0);
     } finally {
       await Promise.all(
         [duoSportId, soloSportId].map((sportDocId) =>

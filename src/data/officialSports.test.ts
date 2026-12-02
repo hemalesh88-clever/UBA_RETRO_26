@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   EXCLUDED_LEGACY_SPORT_IDS,
   OFFICIAL_ACTIVE_SPORT_IDS,
+  OFFICIAL_INDOOR_SPORTS_COUNT,
+  OFFICIAL_OUTDOOR_SPORTS_COUNT,
   OFFICIAL_SPORTS,
+  OFFICIAL_TOTAL_SPORTS_COUNT,
 } from './officialSports';
 import {
+  getPublicActiveSports,
   getSportCategoryLabel,
   getSportFallbackImage,
   getSportImage,
@@ -12,12 +16,15 @@ import {
 } from '../utils/helpers';
 
 describe('Official UBA RETRO 26 Sports Catalogue', () => {
-  it('contains exactly 14 active official sports with 7 Outdoor and 7 Indoor entries in handwritten order', () => {
-    expect(OFFICIAL_SPORTS).toHaveLength(14);
+  it('contains 15 active official sports with 8 Outdoor and 7 Indoor entries including Athletics', () => {
+    expect(OFFICIAL_SPORTS).toHaveLength(15);
+    expect(OFFICIAL_TOTAL_SPORTS_COUNT).toBe(15);
+    expect(OFFICIAL_OUTDOOR_SPORTS_COUNT).toBe(8);
+    expect(OFFICIAL_INDOOR_SPORTS_COUNT).toBe(7);
     expect(OFFICIAL_SPORTS.every((s) => s.active === true)).toBe(true);
 
     const grouped = groupSportsByCategory(OFFICIAL_SPORTS);
-    expect(grouped.outdoor).toHaveLength(7);
+    expect(grouped.outdoor).toHaveLength(8);
     expect(grouped.indoor).toHaveLength(7);
 
     expect(grouped.outdoor.map((s) => s.name)).toEqual([
@@ -28,6 +35,7 @@ describe('Official UBA RETRO 26 Sports Catalogue', () => {
       'Basketball',
       'Handball',
       'Throwball',
+      'Athletics',
     ]);
 
     expect(grouped.indoor.map((s) => s.name)).toEqual([
@@ -41,17 +49,25 @@ describe('Official UBA RETRO 26 Sports Catalogue', () => {
     ]);
   });
 
-  it('excludes Athletics from active sports and enforces unique IDs and names', () => {
-    expect(OFFICIAL_ACTIVE_SPORT_IDS.has('athletics')).toBe(false);
-    expect(EXCLUDED_LEGACY_SPORT_IDS).toContain('athletics');
-    expect(
-      OFFICIAL_SPORTS.some((s) => s.name.toLowerCase() === 'athletics')
-    ).toBe(false);
+  it('includes Athletics as an active official outdoor sport while preserving other excluded legacy IDs', () => {
+    expect(OFFICIAL_ACTIVE_SPORT_IDS.has('athletics')).toBe(true);
+    expect(EXCLUDED_LEGACY_SPORT_IDS).not.toContain('athletics');
+    expect(EXCLUDED_LEGACY_SPORT_IDS).toContain('skating');
+    expect(EXCLUDED_LEGACY_SPORT_IDS).toContain('boxing');
+
+    const athletics = OFFICIAL_SPORTS.find((s) => s.id === 'athletics');
+    expect(athletics).toBeDefined();
+    expect(athletics?.name).toBe('Athletics');
+    expect(athletics?.active).toBe(true);
+    expect(athletics?.category).toBe('outdoor');
+    expect(athletics?.participationModel).toBe('individual');
+    expect(athletics?.teamCapacity).toBe(1);
+    expect(getPublicActiveSports(OFFICIAL_SPORTS).some((s) => s.id === 'athletics')).toBe(true);
 
     const ids = new Set(OFFICIAL_SPORTS.map((s) => s.id));
     const names = new Set(OFFICIAL_SPORTS.map((s) => s.name.trim().toLowerCase()));
-    expect(ids.size).toBe(14);
-    expect(names.size).toBe(14);
+    expect(ids.size).toBe(15);
+    expect(names.size).toBe(15);
   });
 
   it('formats category labels cleanly', () => {
@@ -60,7 +76,7 @@ describe('Official UBA RETRO 26 Sports Catalogue', () => {
     expect(getSportCategoryLabel(undefined)).toBe('Outdoor Sports');
   });
 
-  it('binds every official sport to its matching local asset under /sports/', () => {
+  it('binds every official sport (including Athletics) to its matching local asset under /sports/', () => {
     for (const sport of OFFICIAL_SPORTS) {
       const expectedPath = `/sports/${sport.id}.jpg`;
       expect(sport.imageUrl).toBe(expectedPath);

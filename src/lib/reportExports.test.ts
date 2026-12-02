@@ -123,5 +123,43 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
       { Name: '\'\t+1+1', Count: 2 },
       { Name: '\'-CMD("x")', Count: 1 },
     ]);
+
+    const headerBuf = await exportReportXLSX(
+      [
+        {
+          name: 'Headers',
+          data: [{ '=CMD()': '+SUM(A1)', '@Col': '-10' }],
+        },
+      ],
+      'hdr-check',
+      false
+    );
+    const hdrWb = XLSX.read(headerBuf, { type: 'array' });
+    const hdrRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(hdrWb.Sheets.Headers);
+    expect(hdrRows).toEqual([{ '\'=CMD()': '\'+SUM(A1)', '\'@Col': '\'-10' }]);
+  });
+
+  it('exports Athletics outdoor sport rows cleanly in XLSX and PDF', async () => {
+    const summaryRows = [
+      {
+        Category: 'Outdoor Sports',
+        Sport: 'Athletics',
+        Capacity: 1,
+        Registrations: 12,
+        'Active Teams': 4,
+        Status: 'Active',
+      },
+    ];
+    const xlsxBuf = await exportReportXLSX(
+      [{ name: 'Sport Summary', data: summaryRows }],
+      'athletics-summary',
+      false
+    );
+    const wb = XLSX.read(xlsxBuf, { type: 'array' });
+    const parsed = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets['Sport Summary']);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].Sport).toBe('Athletics');
+    expect(parsed[0].Category).toBe('Outdoor Sports');
+    expect(parsed[0].Registrations).toBe(12);
   });
 });

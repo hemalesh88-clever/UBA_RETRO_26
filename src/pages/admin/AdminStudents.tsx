@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  adminCorrectStudentGoodsOrder,
   adminUpdateStudent,
   getAllSportsAdmin,
   getAllStudents,
   getTeamsByStatus,
 } from '../../lib/firestore';
+import {
+  OFFICIAL_GOODS_CATALOG,
+  formatGoodsSummary,
+  type PurchasedGoodItem,
+} from '../../data/officialGoods';
 import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
@@ -16,6 +22,8 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  ShoppingBag,
+  ShieldAlert,
 } from 'lucide-react';
 import { formatDate, formatStudentAcademic, getSportName } from '../../utils/helpers';
 import toast from 'react-hot-toast';
@@ -38,6 +46,15 @@ export default function AdminStudents() {
   const [selectedStudent, setSelectedStudent] = useState<StudentProfile | null>(null);
   const [editForm, setEditForm] = useState<Partial<StudentProfile>>({});
   const [saving, setSaving] = useState(false);
+
+  // Controlled audited goods correction state
+  const [showGoodsCorrection, setShowGoodsCorrection] = useState(false);
+  const [correctionMap, setCorrectionMap] = useState<
+    Record<string, { selected: boolean; quantity: number; variant: string }>
+  >({});
+  const [correctionRef, setCorrectionRef] = useState('');
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [correctingGoods, setCorrectingGoods] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -122,10 +139,86 @@ export default function AdminStudents() {
       selectedSport: student.selectedSport,
       status: student.status,
     });
+    const existingById = new Map((student.purchasedGoods || []).map((g) => [g.id, g]));
+    setCorrectionMap(
+      Object.fromEntries(
+        OFFICIAL_GOODS_CATALOG.map((item) => {
+          const hit = existingById.get(item.id);
+          return [
+            item.id,
+            {
+              selected: Boolean(hit),
+              quantity: hit ? Math.min(item.maxQuantity, Math.max(1, hit.quantity)) : 1,
+              variant: hit?.variant && item.variants.includes(hit.variant)
+                ? hit.variant
+                : item.variants[0] || 'Standard',
+            },
+          ];
+        })
+      )
+    );
+    setCorrectionRef(student.goodsPurchaseRef || '');
+    setCorrectionReason('');
+    setShowGoodsCorrection(false);
+  };
+
+  const handleCorrectGoodsOrder = async () => {
+    if (!selectedStudent || !user) return;
+    const chosen: PurchasedGoodItem[] = OFFICIAL_GOODS_CATALOG.filter(
+      (item) => correctionMap[item.id]?.selected
+    ).map((item) => ({
+      id: item.id,
+      name: item.name,
+      quantity: Math.min(item.maxQuantity, Math.max(1, correctionMap[item.id]?.quantity || 1)),
+      variant: correctionMap[item.id]?.variant || item.variants[0] || 'Standard',
+    }));
+
+    if (chosen.length === 0) {
+      toast.error('Select at least one official good before re-issuing.');
+      return;
+    }
+    if (correctionReason.trim().length < 5) {
+      toast.error('Enter an audit reason (minimum 5 characters) for this correction.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Revoke any prior Goods QR for ${selectedStudent.name} (${selectedStudent.rollNumber}) and issue a corrected E-Pass? This action is logged immutably.`
+      )
+    ) {
+      return;
+    }
+
+    setCorrectingGoods(true);
+    try {
+      await adminCorrectStudentGoodsOrder(
+        selectedStudent.uid,
+        chosen,
+        correctionRef,
+        correctionReason,
+        user.uid
+      );
+      toast.success('Goods order corrected, previous QR revoked, and audit logged!');
+      setSelectedStudent(null);
+      await loadData();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to correct goods order');
+    } finally {
+      setCorrectingGoods(false);
+    }
   };
 
   const saveStudentChanges = async () => {
     if (!selectedStudent || !user) return;
+    if (
+      selectedStudent.status === 'active' &&
+      editForm.status === 'inactive' &&
+      !window.confirm(
+        `Deactivate student account for ${selectedStudent.name} (${selectedStudent.rollNumber})? They will be blocked from team or QR operations.`
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     try {
       const payload: Partial<StudentProfile> = { ...editForm };
@@ -523,6 +616,145 @@ export default function AdminStudents() {
                       ))}
                     </div>
                   )}
+
+                {/* Controlled & Audited Goods Correction Panel */}
+                <div className="p-3.5 bg-cream border border-gold/40 rounded-xl space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold uppercase tracking-wider text-forest flex items-center gap-1.5">
+                        <ShoppingBag className="w-3.5 h-3.5 text-gold-ink" /> Official Goods &amp; QR Pass
+                      </div>
+                      <div className="text-[11px] text-charcoal-muted truncate mt-0.5">
+                        {selectedStudent.purchasedGoods?.length
+                          ? formatGoodsSummary(selectedStudent.purchasedGoods)
+                          : 'No goods E-Pass issued yet'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowGoodsCorrection((prev) => !prev)}
+                      className="btn-secondary text-[11px] py-1.5 px-2.5 flex-shrink-0"
+                    >
+                      {showGoodsCorrection ? 'Hide Correction' : 'Correct Goods'}
+                    </button>
+                  </div>
+
+                  {showGoodsCorrection && (
+                    <div className="pt-3 border-t border-stone space-y-3">
+                      <div className="flex items-start gap-2 p-2.5 rounded-lg bg-gold/15 border border-gold/40 text-[11px] text-gold-ink">
+                        <ShieldAlert className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                        <span>
+                          Controlled admin override: revokes prior Student Goods QR (if active), mints a fresh cryptographic pass, and logs the reason.
+                        </span>
+                      </div>
+
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {OFFICIAL_GOODS_CATALOG.map((item) => {
+                          const st = correctionMap[item.id] || {
+                            selected: false,
+                            quantity: 1,
+                            variant: item.variants[0] || 'Standard',
+                          };
+                          return (
+                            <div
+                              key={item.id}
+                              className="p-2 rounded-lg bg-cream-surface border border-stone flex flex-wrap items-center justify-between gap-2 text-xs"
+                            >
+                              <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-[140px]">
+                                <input
+                                  type="checkbox"
+                                  checked={st.selected}
+                                  onChange={(e) =>
+                                    setCorrectionMap((prev) => ({
+                                      ...prev,
+                                      [item.id]: { ...st, selected: e.target.checked },
+                                    }))
+                                  }
+                                />
+                                <span className="font-semibold text-forest">{item.name}</span>
+                              </label>
+                              {st.selected && (
+                                <div className="flex items-center gap-1.5">
+                                  <select
+                                    value={st.variant}
+                                    onChange={(e) =>
+                                      setCorrectionMap((prev) => ({
+                                        ...prev,
+                                        [item.id]: { ...st, variant: e.target.value },
+                                      }))
+                                    }
+                                    aria-label={`${item.name} correction option`}
+                                    className="input-field py-1 px-2 text-[11px] min-h-[30px] w-auto"
+                                  >
+                                    {item.variants.map((v) => (
+                                      <option key={v} value={v}>
+                                        {v}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {item.maxQuantity === 1 ? (
+                                    <span className="font-mono text-[11px] font-bold text-forest px-1.5">
+                                      ×1
+                                    </span>
+                                  ) : (
+                                    <select
+                                      value={st.quantity}
+                                      onChange={(e) =>
+                                        setCorrectionMap((prev) => ({
+                                          ...prev,
+                                          [item.id]: { ...st, quantity: Number(e.target.value) },
+                                        }))
+                                      }
+                                      aria-label={`${item.name} correction qty`}
+                                      className="input-field py-1 px-2 text-[11px] min-h-[30px] w-auto"
+                                    >
+                                      {Array.from({ length: item.maxQuantity }, (_, idx) => idx + 1).map((n) => (
+                                        <option key={n} value={n}>
+                                          ×{n}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          value={correctionRef}
+                          onChange={(e) => setCorrectionRef(e.target.value)}
+                          placeholder="Receipt Ref (optional)"
+                          maxLength={80}
+                          className="input-field py-1.5 px-2.5 text-xs min-h-[36px] font-mono"
+                        />
+                        <input
+                          value={correctionReason}
+                          onChange={(e) => setCorrectionReason(e.target.value)}
+                          placeholder="Mandatory audit reason (min 5 chars) *"
+                          maxLength={300}
+                          className="input-field py-1.5 px-2.5 text-xs min-h-[36px]"
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleCorrectGoodsOrder}
+                        disabled={correctingGoods}
+                        className="btn-primary w-full py-2 text-xs"
+                      >
+                        {correctingGoods ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Check className="w-3.5 h-3.5" />
+                        )}
+                        Revoke Prior &amp; Issue Corrected Goods QR
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="flex gap-3 mt-6 pt-4 border-t border-stone">
