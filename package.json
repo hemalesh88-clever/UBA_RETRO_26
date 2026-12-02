@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify": "npm run lint && npm run build && npx vitest run src/lib/soundEffects.test.ts src/data/officialSports.test.ts src/utils/helpers.test.ts src/lib/reportExports.test.ts src/lib/savedAccounts.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

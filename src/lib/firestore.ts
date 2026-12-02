@@ -9,6 +9,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   setDoc,
   updateDoc,
@@ -72,8 +73,11 @@ function isTransientFirestoreError(err: unknown): boolean {
 
 async function runTxWithRetry<T>(
   updateFn: (tx: import('firebase/firestore').Transaction) => Promise<T>,
-  maxAttempts = 3
+  maxAttempts = 4
 ): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('You appear offline. Reconnect to Wi-Fi or mobile data and retry.');
+  }
   let lastErr: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
@@ -81,7 +85,8 @@ async function runTxWithRetry<T>(
     } catch (err) {
       lastErr = err;
       if (attempt < maxAttempts - 1 && isTransientFirestoreError(err)) {
-        const delayMs = 90 * (attempt + 1) + Math.floor(Math.random() * 120);
+        const delayMs =
+          Math.min(1200, 100 * 2 ** attempt) + Math.floor(Math.random() * 140);
         await new Promise((r) => setTimeout(r, delayMs));
         continue;
       }
@@ -212,6 +217,20 @@ export function subscribeSingleSession(
       // Ignore transient offline listener errors
     }
   );
+}
+
+export async function verifySingleSessionOnServer(uid: string): Promise<boolean> {
+  const localSessionId = getLocalSessionId(uid);
+  if (!localSessionId) return true;
+  try {
+    const snap = await getDocFromServer(doc(db, 'userSessions', uid));
+    if (!snap.exists()) return true;
+    const serverSessionId = String(snap.data()?.activeSessionId || '');
+    return !serverSessionId || serverSessionId === localSessionId;
+  } catch {
+    // Keep user active if offline or server unreachable momentarily
+    return true;
+  }
 }
 
 async function callServerFn<TReq, TRes>(name: string, payload: TReq): Promise<TRes> {

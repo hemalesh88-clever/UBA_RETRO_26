@@ -252,8 +252,11 @@ export default function LoginPage() {
           <div className="mb-4 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-charcoal-muted">
               <span>Saved Logins</span>
-              <span>{savedAccounts.length} saved</span>
+              <span>{savedAccounts.length} on this browser</span>
             </div>
+            <p className="text-[11px] text-charcoal-muted leading-snug">
+              Quick-switch here · Full profile, teams &amp; QR pass sync live across all devices
+            </p>
             <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
               {savedAccounts.map((saved) => (
                 <div

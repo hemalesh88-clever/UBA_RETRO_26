@@ -1,6 +1,7 @@
-import React, { Suspense, lazy, useEffect } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { WifiOff } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
@@ -12,6 +13,7 @@ import {
   isAdminUser,
   subscribeSingleSession,
   subscribeStudentProfile,
+  verifySingleSessionOnServer,
 } from './lib/firestore';
 import {
   completeStudentGoogleAuth,
@@ -87,6 +89,23 @@ export default function App() {
     setIsAdmin,
     setIsLoading,
   } = useAppStore();
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  );
+
+  useEffect(() => {
+    const handleOffline = () => setIsOffline(true);
+    const handleOnline = () => {
+      setIsOffline(false);
+      toast.success('Back online — live sync resumed');
+    };
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -186,6 +205,7 @@ export default function App() {
 
     let unsubProfile: (() => void) | null = null;
     let unsubSession: (() => void) | null = null;
+    let unsubWakeCheck: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       if (unsubProfile) {
@@ -195,6 +215,10 @@ export default function App() {
       if (unsubSession) {
         unsubSession();
         unsubSession = null;
+      }
+      if (unsubWakeCheck) {
+        unsubWakeCheck();
+        unsubWakeCheck = null;
       }
 
       await redirectTask;
@@ -246,7 +270,7 @@ export default function App() {
           }
 
           let conflictHandled = false;
-          unsubSession = subscribeSingleSession(currentUser.uid, () => {
+          const handleSessionConflict = () => {
             if (!active || conflictHandled) return;
             conflictHandled = true;
             clearLocalSessionId(currentUser.uid);
@@ -257,7 +281,30 @@ export default function App() {
             toast.error('Signed out because your account logged in on another device.', {
               duration: 7000,
             });
-          });
+          };
+
+          unsubSession = subscribeSingleSession(currentUser.uid, handleSessionConflict);
+
+          let lastWakeCheckAt = 0;
+          const checkSessionOnWake = () => {
+            if (!active || conflictHandled) return;
+            if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+            const now = Date.now();
+            if (now - lastWakeCheckAt < 15_000) return;
+            lastWakeCheckAt = now;
+            void verifySingleSessionOnServer(currentUser.uid).then((stillValid) => {
+              if (!stillValid) handleSessionConflict();
+            });
+          };
+
+          window.addEventListener('focus', checkSessionOnWake);
+          window.addEventListener('online', checkSessionOnWake);
+          document.addEventListener('visibilitychange', checkSessionOnWake);
+          unsubWakeCheck = () => {
+            window.removeEventListener('focus', checkSessionOnWake);
+            window.removeEventListener('online', checkSessionOnWake);
+            document.removeEventListener('visibilitychange', checkSessionOnWake);
+          };
 
           setUser(currentUser);
           setIsAdmin(adminStatus);
@@ -281,6 +328,7 @@ export default function App() {
       unsubscribeAuth();
       if (unsubProfile) unsubProfile();
       if (unsubSession) unsubSession();
+      if (unsubWakeCheck) unsubWakeCheck();
     };
   }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
 
@@ -288,6 +336,16 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      {isOffline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-terracotta text-white text-xs font-semibold shadow-lg inline-flex items-center gap-2 border border-white/25"
+        >
+          <WifiOff className="w-3.5 h-3.5" />
+          Offline — reconnecting to live UBA portal...
+        </div>
+      )}
       <IntroOverlay />
       <Toaster
         position="top-right"
