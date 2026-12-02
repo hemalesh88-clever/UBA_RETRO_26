@@ -184,7 +184,7 @@ export default function Navbar() {
               <>
                 <Link
                   to={isAdmin ? '/admin' : '/dashboard'}
-                  className="inline-flex items-center gap-2 border border-gold/60 bg-white/10 hover:bg-white/20 text-cream font-semibold text-xs lg:text-sm py-2 px-3.5 lg:px-4 rounded-xl transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="inline-flex items-center gap-2 border border-gold/60 bg-white/10 hover:bg-white/20 text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-full transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   {isAdmin ? <Shield className="w-4 h-4 text-gold" /> : <LayoutDashboard className="w-4 h-4 text-gold" />}
                   {isAdmin ? 'Admin Console' : 'Dashboard'}
@@ -192,7 +192,7 @@ export default function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-cream/80 hover:text-white hover:bg-white/10 font-medium text-xs lg:text-sm py-2 px-3 rounded-xl inline-flex items-center gap-1.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="text-cream/80 hover:text-white hover:bg-white/10 font-medium text-xs lg:text-sm py-2 px-3.5 rounded-full inline-flex items-center gap-1.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <LogOut className="w-4 h-4" />
                   Sign Out
@@ -203,7 +203,7 @@ export default function Navbar() {
                 <MagneticWrap strength={3}>
                   <Link
                     to="/login"
-                    className="border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.98] text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-2xl inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                    className="border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.98] text-cream font-semibold text-xs lg:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                   >
                     <LogIn className="w-4 h-4" />
                     Login
@@ -212,7 +212,7 @@ export default function Navbar() {
                 <MagneticWrap strength={3}>
                   <Link
                     to="/register"
-                    className="bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-2xl inline-flex items-center gap-1.5 border border-gold shadow-md shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                    className="bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-full inline-flex items-center gap-1.5 border border-gold shadow-md shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
                   >
                     <UserPlus className="w-4 h-4" />
                     Register
@@ -222,7 +222,7 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Direct Auth Icon Buttons */}
+          {/* Mobile Direct Circular Auth Icon Buttons */}
           <div className="md:hidden flex items-center gap-2 flex-shrink-0">
             {user ? (
               <>
@@ -230,7 +230,7 @@ export default function Navbar() {
                   to={isAdmin ? '/admin' : '/dashboard'}
                   aria-label={isAdmin ? 'Admin Console' : 'Student Dashboard'}
                   title={isAdmin ? 'Admin Console' : 'Student Dashboard'}
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-gold/60 bg-white/10 hover:bg-white/20 active:scale-[0.97] text-gold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full border border-gold/60 bg-white/10 hover:bg-white/20 active:scale-[0.97] text-gold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   {isAdmin ? <Shield className="w-[18px] h-[18px]" /> : <LayoutDashboard className="w-[18px] h-[18px]" />}
                 </Link>
@@ -239,7 +239,7 @@ export default function Navbar() {
                   onClick={handleLogout}
                   aria-label="Sign Out"
                   title="Sign Out"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-cream/35 bg-forest-deep/45 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full border border-cream/35 bg-forest-deep/45 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <LogOut className="w-[18px] h-[18px]" />
                 </button>
@@ -250,7 +250,7 @@ export default function Navbar() {
                   to="/login"
                   aria-label="Student Login"
                   title="Student Login"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <LogIn className="w-[18px] h-[18px]" />
                 </Link>
@@ -258,7 +258,7 @@ export default function Navbar() {
                   to="/register"
                   aria-label="Register"
                   title="Register"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-xl bg-gold hover:bg-[#d6ab56] active:scale-[0.97] text-forest-deep border border-gold shadow-md shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-gold hover:bg-[#d6ab56] active:scale-[0.97] text-forest-deep border border-gold shadow-md shadow-charcoal/20 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
                 >
                   <UserPlus className="w-[18px] h-[18px]" />
                 </Link>

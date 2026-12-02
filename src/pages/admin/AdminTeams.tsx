@@ -11,7 +11,6 @@ import {
 } from '../../lib/firestore';
 import { useAppStore, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
   Search,
   Trophy,
@@ -371,7 +370,7 @@ export default function AdminTeams() {
                 filteredTeams.map((team) => {
                   const leader = studentById.get(team.leaderId);
                   return (
-                    <Tilt3DCard key={team.id} maxTilt={4} className="rounded-2xl">
+                    <div key={team.id} className="rounded-2xl">
                       <div className="card p-4 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -397,7 +396,7 @@ export default function AdminTeams() {
                           <Trophy className="w-3.5 h-3.5" /> Manage Team
                         </button>
                       </div>
-                    </Tilt3DCard>
+                    </div>
                   );
                 })
               )}

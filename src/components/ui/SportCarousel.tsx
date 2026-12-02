@@ -15,7 +15,6 @@ import {
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import { playUiSound } from '../../lib/soundEffects';
-import Tilt3DCard from './Tilt3DCard';
 import { SportCategorySvg } from './MotionPrimitives';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
@@ -546,12 +545,7 @@ export function SportsTrackCarousel({
               const isSelected = activeSportId === sport.id;
               return (
                 <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
-                  <Tilt3DCard
-                    maxTilt={4.5}
-                    scale={1.015}
-                    glowColor="rgba(198, 154, 69, 0.20)"
-                    className="rounded-2xl"
-                  >
+                  <div className="rounded-2xl">
                     <button
                       type="button"
                       data-sound="slide"
@@ -599,7 +593,7 @@ export function SportsTrackCarousel({
                         </p>
                       </div>
                     </button>
-                  </Tilt3DCard>
+                  </div>
                 </div>
               );
             })}

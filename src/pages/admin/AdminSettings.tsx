@@ -9,7 +9,6 @@ import {
   type EventSettings,
 } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
   Save,
   Loader2,
@@ -117,7 +116,7 @@ export default function AdminSettings() {
         </div>
 
         {/* Dedicated Event Title Section */}
-        <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-2xl">
+        <div className="rounded-2xl">
           <div className="card border-gold/45">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
             <div className="flex items-center gap-2.5">
@@ -198,7 +197,7 @@ export default function AdminSettings() {
             </div>
           </div>
           </div>
-        </Tilt3DCard>
+        </div>
 
         {/* Club, College, Contact & WhatsApp */}
         <div className="card">

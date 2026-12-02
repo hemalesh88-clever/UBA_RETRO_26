@@ -14,7 +14,6 @@ import {
   Shield,
   Dumbbell,
   UserCircle2,
-  SlidersHorizontal,
   type LucideIcon,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
@@ -51,7 +50,7 @@ const navGroups: Array<{ section: string; items: NavItem[] }> = [
     section: 'Governance',
     items: [
       { path: '/admin/reports', icon: FileBarChart, label: 'Reports & Exports' },
-      { path: '/admin/settings', icon: SlidersHorizontal, label: 'Event Settings' },
+      { path: '/admin/profile', icon: Settings, label: 'Settings' },
     ],
   },
 ];
@@ -201,7 +200,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <header className="sticky top-0 z-20 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-sm shadow-charcoal/5">
           <button
             type="button"
-            className="md:hidden p-2 -ml-1 rounded-lg text-charcoal-muted hover:text-forest hover:bg-stone/40 flex-shrink-0"
+            className="md:hidden w-10 h-10 rounded-full text-charcoal-muted hover:text-forest hover:bg-stone/40 inline-flex items-center justify-center flex-shrink-0 transition-colors"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open menu"
           >
@@ -210,16 +209,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <div className="flex-1" />
 
-          {/* Right Icon Controls: QR Camera Launch, Admin Profile Popover, Personal Settings, Logout */}
-          <div className="flex items-center gap-2 flex-shrink-0" ref={profilePopoverRef}>
+          {/* Right Circular Icon Controls: QR Camera Launch & Admin Profile Popover */}
+          <div className="flex items-center gap-2.5 flex-shrink-0" ref={profilePopoverRef}>
             <button
               type="button"
               onClick={handleQuickScanClick}
               aria-label="Open QR Camera Scanner"
               title="Scan QR Code (Auto-starts Camera)"
-              className="w-9 h-9 rounded-xl bg-forest text-cream hover:bg-forest-hover active:scale-[0.97] inline-flex items-center justify-center transition-all shadow-sm border border-gold/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+              className="w-10 h-10 rounded-full bg-forest text-gold hover:bg-forest-hover hover:scale-[1.04] active:scale-[0.97] inline-flex items-center justify-center transition-all shadow-md shadow-forest/20 border-2 border-gold/60 ring-2 ring-gold/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
             >
-              <QrCode className="w-[18px] h-[18px] text-gold" />
+              <QrCode className="w-[18px] h-[18px]" />
             </button>
 
             <div className="relative">
@@ -229,13 +228,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 aria-label="Admin Profile Details"
                 aria-expanded={profileOpen}
                 title="Admin Profile"
-                className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
+                className={`w-10 h-10 rounded-full border-2 inline-flex items-center justify-center transition-all shadow-sm hover:scale-[1.04] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
                   profileOpen
-                    ? 'bg-forest text-gold border-forest'
-                    : 'bg-cream-elevated border-stone-dark text-forest hover:border-forest'
+                    ? 'bg-forest text-gold border-gold ring-2 ring-gold/25'
+                    : 'bg-cream-elevated border-stone-dark text-forest hover:border-forest hover:bg-cream'
                 }`}
               >
-                <UserCircle2 className="w-[18px] h-[18px]" />
+                <UserCircle2 className="w-[19px] h-[19px]" />
               </button>
 
               <AnimatePresence>
@@ -248,7 +247,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     className="absolute right-0 mt-2 w-72 rounded-2xl bg-cream-surface border border-stone-dark shadow-xl shadow-charcoal/15 p-4 z-50"
                   >
                     <div className="flex items-center gap-3 pb-3 border-b border-stone">
-                      <div className="w-10 h-10 rounded-full bg-forest text-gold flex items-center justify-center flex-shrink-0 font-bold text-sm">
+                      <div className="w-10 h-10 rounded-full bg-forest text-gold flex items-center justify-center flex-shrink-0 font-bold text-sm border border-gold/50">
                         {(user?.displayName || user?.email || 'A').charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -259,17 +258,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </div>
                     </div>
 
-                    <div className="py-2.5 space-y-1.5 text-xs">
+                    <div className="py-2.5 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="text-charcoal-muted">Role</span>
+                        <span className="text-charcoal-muted">Access Level</span>
                         <span className="badge badge-gold text-[10px] inline-flex items-center gap-1">
                           <Shield className="w-3 h-3" /> Authorized Admin
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-charcoal-muted">Account ID</span>
-                        <span className="font-mono text-[11px] text-charcoal truncate max-w-[145px]">
-                          {user?.uid || '—'}
                         </span>
                       </div>
                     </div>
@@ -280,7 +273,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         onClick={() => setProfileOpen(false)}
                         className="w-full py-2 px-3 rounded-xl bg-cream-elevated hover:bg-stone/40 text-forest text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <Settings className="w-3.5 h-3.5" /> Personal Profile &amp; Settings
+                        <Settings className="w-3.5 h-3.5" /> Settings
                       </Link>
                       <button
                         type="button"
@@ -294,29 +287,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 )}
               </AnimatePresence>
             </div>
-
-            <Link
-              to="/admin/profile"
-              aria-label="Personal Profile & Account Settings"
-              title="Personal Profile & Account Settings"
-              className={`w-9 h-9 rounded-xl border inline-flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest ${
-                location.pathname === '/admin/profile'
-                  ? 'bg-forest text-gold border-forest'
-                  : 'bg-cream-elevated border-stone-dark text-charcoal hover:text-forest hover:border-forest'
-              }`}
-            >
-              <Settings className="w-[18px] h-[18px]" />
-            </Link>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Sign Out"
-              title="Sign Out"
-              className="w-9 h-9 rounded-xl bg-cream-elevated border border-stone-dark text-terracotta-dark hover:bg-terracotta/15 hover:border-terracotta/50 inline-flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-            >
-              <LogOut className="w-[18px] h-[18px]" />
-            </button>
           </div>
         </header>
 

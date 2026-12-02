@@ -56,7 +56,6 @@ import {
 import { useAuthShowcase } from '../components/auth/authShowcaseContext';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
-import Tilt3DCard from '../components/ui/Tilt3DCard';
 import { getSportCategoryLabel, groupSportsByCategory } from '../utils/helpers';
 
 const baseSchema = z.object({
@@ -568,7 +567,7 @@ export default function RegisterPage() {
                 ))}
               </div>
 
-              <Tilt3DCard maxTilt={1.5} scale={1.002} glowColor="rgba(198, 154, 69, 0.12)" className="rounded-[34px]">
+              <div className="rounded-[34px]">
                 <motion.div
                   key={step}
                   initial={{ opacity: 0, x: 14 }}
@@ -941,7 +940,7 @@ export default function RegisterPage() {
                         </div>
                       </form>
                     </motion.div>
-                    </Tilt3DCard>
+                    </div>
                   </>
                 )}
 

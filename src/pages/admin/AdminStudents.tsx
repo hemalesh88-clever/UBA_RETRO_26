@@ -8,7 +8,6 @@ import {
 } from '../../lib/firestore';
 import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
   Search,
   Edit2,
@@ -169,14 +168,14 @@ export default function AdminStudents() {
             { label: 'Unassigned', value: students.filter((s) => !s.teamId).length, color: 'text-gold-ink' },
             { label: 'Matching View', value: filtered.length, color: 'text-charcoal' },
           ].map((stat) => (
-            <Tilt3DCard key={stat.label} maxTilt={4} className="rounded-2xl">
+            <div key={stat.label} className="rounded-2xl">
               <div className="stat-card py-3 px-4">
                 <div className="text-[11px] text-charcoal-muted uppercase tracking-wider font-medium">{stat.label}</div>
                 <div className={`font-display text-2xl font-bold ${stat.color}`}>
                   {loading ? '—' : stat.value}
                 </div>
               </div>
-            </Tilt3DCard>
+            </div>
           ))}
         </div>
 

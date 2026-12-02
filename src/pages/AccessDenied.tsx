@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { ShieldAlert, Home, ArrowLeft } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import PortalStage3D from '../components/three/PortalStage3D';
-import Tilt3DCard from '../components/ui/Tilt3DCard';
 
 export default function AccessDenied() {
   return (
@@ -11,7 +10,7 @@ export default function AccessDenied() {
       <PortalStage3D accent="amber" />
       <Navbar />
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-24">
-        <Tilt3DCard maxTilt={6} glowColor="rgba(166, 75, 53, 0.16)" className="max-w-md w-full rounded-2xl">
+        <div className="max-w-md w-full rounded-2xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -35,7 +34,7 @@ export default function AccessDenied() {
               </Link>
             </div>
           </motion.div>
-        </Tilt3DCard>
+        </div>
       </div>
     </div>
   );

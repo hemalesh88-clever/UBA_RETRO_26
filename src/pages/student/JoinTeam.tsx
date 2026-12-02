@@ -38,7 +38,6 @@ import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import BackToTop from '../../components/ui/BackToTop';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import PortalStage3D from '../../components/three/PortalStage3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 
 type SortOption = 'date' | 'name' | 'slots';
 
@@ -269,7 +268,7 @@ export default function JoinTeamPage() {
             )}
           </div>
 
-          <Tilt3DCard maxTilt={3} scale={1.004} glowColor="rgba(198, 154, 69, 0.16)" className="lg:col-span-5 rounded-2xl">
+          <div className="lg:col-span-5 rounded-2xl">
             <div className="card border-stone h-full">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-10 h-10 bg-forest/10 border border-forest/25 rounded-xl flex items-center justify-center">
@@ -303,7 +302,7 @@ export default function JoinTeamPage() {
                 </button>
               </form>
             </div>
-          </Tilt3DCard>
+          </div>
         </div>
 
         {/* Real-time Discovery Radar Strip */}
@@ -313,7 +312,7 @@ export default function JoinTeamPage() {
             { label: 'Open Slots', value: totalOpenSlots, color: 'text-success' },
             { label: 'Pending Requests', value: activePendingJoinRequests.length, color: 'text-gold-ink' },
           ].map((item) => (
-            <Tilt3DCard key={item.label} maxTilt={4} className="rounded-2xl">
+            <div key={item.label} className="rounded-2xl">
               <div className="stat-card py-3 px-4 text-center">
                 <div className={`font-display text-2xl font-bold ${item.color}`}>
                   {loadingTeams ? '—' : item.value}
@@ -322,7 +321,7 @@ export default function JoinTeamPage() {
                   {item.label}
                 </div>
               </div>
-            </Tilt3DCard>
+            </div>
           ))}
         </div>
 
@@ -459,12 +458,7 @@ export default function JoinTeamPage() {
                 availableSlots > 0;
 
               return (
-                <Tilt3DCard
-                  key={team.id}
-                  maxTilt={4.5}
-                  glowColor={isCurrentTeam ? 'rgba(31, 107, 67, 0.16)' : 'rgba(198, 154, 69, 0.16)'}
-                  className="rounded-2xl"
-                >
+                <div key={team.id} className="rounded-2xl">
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -601,7 +595,7 @@ export default function JoinTeamPage() {
                       )}
                     </div>
                   </motion.div>
-                </Tilt3DCard>
+                </div>
               );
             })}
           </div>

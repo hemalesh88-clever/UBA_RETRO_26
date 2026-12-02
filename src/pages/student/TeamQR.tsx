@@ -38,7 +38,6 @@ import Navbar from '../../components/layout/Navbar';
 import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import BrandLogos from '../../components/ui/BrandLogos';
 import PortalStage3D from '../../components/three/PortalStage3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import toast from 'react-hot-toast';
 
 export default function TeamQRPage() {
@@ -216,7 +215,7 @@ export default function TeamQRPage() {
 
             {hasPersonalQr && studentProfile ? (
               <div className="space-y-3">
-                <Tilt3DCard maxTilt={4} glowColor="rgba(31, 107, 67, 0.2)" className="rounded-2xl">
+                <div className="rounded-2xl">
                   <div
                     ref={personalPassRef}
                     className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-forest/50 shadow-xl shadow-charcoal/15"
@@ -303,7 +302,7 @@ export default function TeamQRPage() {
                       </div>
                     </div>
                   </div>
-                </Tilt3DCard>
+                </div>
 
                 <button
                   type="button"
@@ -500,7 +499,7 @@ export default function TeamQRPage() {
                 </Link>
               </div>
             ) : !isTeamEligible ? (
-              <Tilt3DCard maxTilt={4} glowColor="rgba(198, 154, 69, 0.2)" className="rounded-2xl">
+              <div className="rounded-2xl">
                 <div className="card text-center py-10 border-gold/45">
                   <QrCode className="w-14 h-14 text-gold-ink mx-auto mb-3" />
                   <h3 className="font-display text-2xl font-bold text-forest uppercase mb-1.5">
@@ -522,10 +521,10 @@ export default function TeamQRPage() {
                     <Users className="w-4 h-4" /> Manage Squad
                   </Link>
                 </div>
-              </Tilt3DCard>
+              </div>
             ) : (
               <div className="space-y-4">
-                <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.2)" className="rounded-2xl">
+                <div className="rounded-2xl">
                   <div
                     ref={passRef}
                     className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-forest/45 shadow-xl shadow-charcoal/15"
@@ -591,7 +590,7 @@ export default function TeamQRPage() {
                       </div>
                     </div>
                   </div>
-                </Tilt3DCard>
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button

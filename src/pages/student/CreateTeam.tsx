@@ -10,7 +10,6 @@ import Navbar from '../../components/layout/Navbar';
 import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import PortalStage3D from '../../components/three/PortalStage3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 
 export default function CreateTeamPage() {
   const { studentProfile, sports } = useAppStore();
@@ -102,7 +101,7 @@ export default function CreateTeamPage() {
                 : 'Share this unique auto-generated team code with your teammates to fill remaining slots.'}
             </p>
 
-            <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.2)" className="rounded-2xl mb-6">
+            <div className="rounded-2xl mb-6">
               <div className="card border-stone">
                 <div className="text-charcoal-muted text-xs uppercase tracking-wider mb-1">Team Name</div>
                 <div className="font-display text-2xl font-bold text-forest uppercase mb-5">
@@ -141,7 +140,7 @@ export default function CreateTeamPage() {
                   </span>
                 </div>
               </div>
-            </Tilt3DCard>
+            </div>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/my-team" className="btn-primary px-6">
@@ -182,7 +181,7 @@ export default function CreateTeamPage() {
           </div>
 
           {!studentProfile?.teamId && sport && (
-            <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.18)" className="rounded-2xl mb-5">
+            <div className="rounded-2xl mb-5">
               <div className="p-4 rounded-2xl bg-forest text-cream border border-gold/45 shadow-md">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-gold">
@@ -200,7 +199,7 @@ export default function CreateTeamPage() {
                   <span className="font-mono text-gold">Code: AUTO-GEN</span>
                 </div>
               </div>
-            </Tilt3DCard>
+            </div>
           )}
 
           {studentProfile?.teamId ? (
@@ -214,7 +213,7 @@ export default function CreateTeamPage() {
               </Link>
             </div>
           ) : (
-            <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-2xl">
+            <div className="rounded-2xl">
               <div className="card">
               {sport && (
                 <div className="flex items-center justify-between gap-3.5 p-3.5 bg-cream border border-stone rounded-xl mb-6">
@@ -283,7 +282,7 @@ export default function CreateTeamPage() {
                 </button>
               </form>
               </div>
-            </Tilt3DCard>
+            </div>
           )}
         </motion.div>
       </div>

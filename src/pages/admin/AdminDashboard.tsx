@@ -26,7 +26,6 @@ import {
 } from 'recharts';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import { getAllStudents, getTeamsByStatus, getAllSportsAdmin } from '../../lib/firestore';
 import { useAppStore, type StudentProfile, type TeamData, type SportData } from '../../store/appStore';
 import { formatDate, formatStudentAcademic, getDisplayEventTitle, getSportName, getStatusColor } from '../../utils/helpers';
@@ -156,7 +155,7 @@ export default function AdminDashboard() {
         {/* KPI Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           {statCards.map((card, i) => (
-            <Tilt3DCard key={card.label} maxTilt={5} className="rounded-2xl">
+            <div key={card.label} className="rounded-2xl">
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -173,14 +172,14 @@ export default function AdminDashboard() {
                   {loading ? '—' : card.value}
                 </div>
               </motion.div>
-            </Tilt3DCard>
+            </div>
           ))}
         </div>
 
         {/* Charts Row */}
         <div className="grid lg:grid-cols-12 gap-6">
           {/* Students by Sport BarChart */}
-          <Tilt3DCard maxTilt={1.5} scale={1.002} className="lg:col-span-8 rounded-2xl">
+          <div className="lg:col-span-8 rounded-2xl">
             <div className="card h-full">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -223,10 +222,10 @@ export default function AdminDashboard() {
               )}
             </div>
           </div>
-          </Tilt3DCard>
+          </div>
 
           {/* Team Completion Donut */}
-          <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(31, 107, 67, 0.14)" className="lg:col-span-4 rounded-2xl">
+          <div className="lg:col-span-4 rounded-2xl">
             <div className="card h-full flex flex-col justify-between">
             <div>
               <h2 className="text-forest font-display text-lg uppercase">Team Completion</h2>
@@ -283,7 +282,7 @@ export default function AdminDashboard() {
               </div>
             </div>
           </div>
-          </Tilt3DCard>
+          </div>
         </div>
 
         {/* Recent Activity Tables */}

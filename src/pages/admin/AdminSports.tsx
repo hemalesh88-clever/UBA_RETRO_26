@@ -13,7 +13,6 @@ import {
 import { useAppStore, type CustomSportField, type SportData } from '../../store/appStore';
 import { getSportCategoryLabel, getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import AdminLayout from '../../components/layout/AdminLayout';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
   Plus,
   Edit2,
@@ -625,7 +624,7 @@ export default function AdminSports() {
             {filteredSports.map((sport, i) => {
               const counts = sportCounts.get(sport.id) || { registrations: 0, teams: 0 };
               return (
-              <Tilt3DCard key={sport.id} maxTilt={4.5} className="rounded-2xl">
+              <div key={sport.id} className="rounded-2xl">
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -714,7 +713,7 @@ export default function AdminSports() {
                   </button>
                 </div>
               </motion.div>
-              </Tilt3DCard>
+              </div>
               );
             })}
           </div>

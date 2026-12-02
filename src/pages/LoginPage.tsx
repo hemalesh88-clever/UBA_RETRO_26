@@ -21,7 +21,6 @@ import toast from 'react-hot-toast';
 import { LogIn, Eye, EyeOff, Loader2 } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
-import Tilt3DCard from '../components/ui/Tilt3DCard';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -169,7 +168,7 @@ export default function LoginPage() {
     : null;
 
   return (
-    <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-[34px]">
+    <div className="rounded-[34px]">
       <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-xl shadow-charcoal/10">
         <div className="mb-4 text-center">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-tight">
@@ -260,6 +259,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-    </Tilt3DCard>
+    </div>
   );
 }

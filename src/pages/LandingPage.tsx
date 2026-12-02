@@ -32,7 +32,6 @@ import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
 import BackToTop from '../components/ui/BackToTop';
 import ArenaBackdrop3D from '../components/three/ArenaBackdrop3D';
-import Tilt3DCard from '../components/ui/Tilt3DCard';
 import {
   HeroSportCarousel,
   SportsNameMarquee,
@@ -968,7 +967,7 @@ export default function LandingPage() {
 
             {/* Interactive 3D Floating Official RETRO 26 Gate Pass */}
             <div style={{ perspective: 1400 }}>
-              <Tilt3DCard maxTilt={5} glowColor="rgba(198, 154, 69, 0.22)" className="rounded-3xl">
+              <div className="rounded-3xl">
                 <motion.div
                   animate={{ rotateY: passFlipped ? 180 : 0 }}
                   transition={{ type: 'spring', stiffness: 160, damping: 20 }}
@@ -1119,7 +1118,7 @@ export default function LandingPage() {
                     </Link>
                   </div>
                 </motion.div>
-              </Tilt3DCard>
+              </div>
             </div>
           </div>
 

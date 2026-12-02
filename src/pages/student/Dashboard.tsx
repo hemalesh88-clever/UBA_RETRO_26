@@ -28,7 +28,6 @@ import Navbar from '../../components/layout/Navbar';
 import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import BackToTop from '../../components/ui/BackToTop';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import PortalStage3D from '../../components/three/PortalStage3D';
 import {
@@ -226,7 +225,7 @@ export default function StudentDashboard() {
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           {statCards.map((card, i) => (
-            <Tilt3DCard key={card.label} maxTilt={5} className="rounded-2xl">
+            <div key={card.label} className="rounded-2xl">
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -241,13 +240,13 @@ export default function StudentDashboard() {
                   {card.value}
                 </div>
               </motion.div>
-            </Tilt3DCard>
+            </div>
           ))}
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6 mb-6">
           {/* Student Profile Card */}
-          <Tilt3DCard maxTilt={2.5} scale={1.004} className="rounded-2xl">
+          <div className="rounded-2xl">
             <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} className="card h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-forest font-display text-xl uppercase tracking-wide flex items-center gap-2">
@@ -312,10 +311,10 @@ export default function StudentDashboard() {
                 : 'Select Purchased Goods & Generate My QR'}
             </Link>
             </motion.div>
-          </Tilt3DCard>
+          </div>
 
           {/* Team Management Card */}
-          <Tilt3DCard maxTilt={2.5} scale={1.004} glowColor="rgba(198, 154, 69, 0.16)" className="rounded-2xl">
+          <div className="rounded-2xl">
             <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} className="card h-full flex flex-col justify-between">
             <div>
               <h2 className="text-forest font-display text-xl uppercase tracking-wide mb-4 flex items-center gap-2">
@@ -492,11 +491,11 @@ export default function StudentDashboard() {
               )}
             </div>
             </motion.div>
-          </Tilt3DCard>
+          </div>
         </div>
 
         {/* Official WhatsApp Group CTA */}
-        <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(31, 107, 67, 0.14)" className="rounded-2xl">
+        <div className="rounded-2xl">
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
           {whatsappLink ? (
             <a
@@ -539,7 +538,7 @@ export default function StudentDashboard() {
             </div>
           )}
           </motion.div>
-        </Tilt3DCard>
+        </div>
       </div>
       {studentProfile && !studentProfile.teamId && (
         <ChangeSportModal

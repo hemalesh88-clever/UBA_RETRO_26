@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 import {
   confirmStudentGoodsDelivery,
   setTeamCheckInStatus,
@@ -892,12 +891,7 @@ export default function AdminQRScanner() {
           <div className="lg:col-span-5 space-y-6">
             <AnimatePresence mode="wait">
               {result ? (
-                <Tilt3DCard
-                  key={result.credentialId || result.message}
-                  maxTilt={4}
-                  glowColor={result.valid ? 'rgba(31, 107, 67, 0.2)' : 'rgba(166, 75, 53, 0.2)'}
-                  className="rounded-2xl"
-                >
+                <div key={result.credentialId || result.message} className="rounded-2xl">
                   <motion.div
                     initial={{ opacity: 0, scale: 0.96, y: 12 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1185,9 +1179,9 @@ export default function AdminQRScanner() {
                     <Camera className="w-4 h-4" /> {result.valid ? 'Scan Next Team' : 'Scan Again'}
                   </button>
                   </motion.div>
-                </Tilt3DCard>
+                </div>
               ) : (
-                <Tilt3DCard maxTilt={4} className="rounded-2xl">
+                <div className="rounded-2xl">
                   <div className="card text-center py-12">
                     <QrCode className="w-12 h-12 text-charcoal-muted/45 mx-auto mb-3" />
                     <div className="text-forest font-semibold">Awaiting Scan</div>
@@ -1195,7 +1189,7 @@ export default function AdminQRScanner() {
                       Verified team details and member rosters will appear here instantly after scanning.
                     </p>
                   </div>
-                </Tilt3DCard>
+                </div>
               )}
             </AnimatePresence>
 

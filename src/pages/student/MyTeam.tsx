@@ -47,7 +47,6 @@ import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import BackToTop from '../../components/ui/BackToTop';
 import PortalStage3D from '../../components/three/PortalStage3D';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 
 export default function MyTeamPage() {
   const { studentProfile, sports } = useAppStore();
@@ -221,7 +220,7 @@ export default function MyTeamPage() {
               <Loader2 className="w-8 h-8 animate-spin text-forest" />
             </div>
           ) : !team ? (
-            <Tilt3DCard maxTilt={4} className="rounded-2xl">
+            <div className="rounded-2xl">
               <div className="card text-center py-14">
                 <Users className="w-12 h-12 text-charcoal-muted mx-auto mb-4" />
                 <h2 className="text-forest font-display text-2xl uppercase mb-2">No Team Assigned</h2>
@@ -233,11 +232,11 @@ export default function MyTeamPage() {
                   <Link to="/join-team" className="btn-secondary">Request to Join Team</Link>
                 </div>
               </div>
-            </Tilt3DCard>
+            </div>
           ) : (
             <div className="space-y-6">
               {/* Institutional Team Header */}
-              <Tilt3DCard maxTilt={3} scale={1.004} glowColor="rgba(198, 154, 69, 0.16)" className="rounded-2xl">
+              <div className="rounded-2xl">
                 <div className="card overflow-hidden p-0 relative">
                   <div className="relative h-36 bg-forest-deep">
                     <img
@@ -355,7 +354,7 @@ export default function MyTeamPage() {
                     </div>
                   </div>
                 </div>
-              </Tilt3DCard>
+              </div>
 
               {/* Team Leader Approval Queue */}
               {isLeader && team.capacity > 1 && (

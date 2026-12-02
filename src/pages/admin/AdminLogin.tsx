@@ -13,7 +13,6 @@ import BrandLogos from '../../components/ui/BrandLogos';
 import AuthConfigAlert from '../../components/ui/AuthConfigAlert';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import PortalStage3D from '../../components/three/PortalStage3D';
-import Tilt3DCard from '../../components/ui/Tilt3DCard';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -154,7 +153,7 @@ export default function AdminLogin() {
       {/* Right Side — Heritage Cream Form Surface */}
       <div className="relative z-10 flex-1 lg:max-w-md bg-cream flex items-center justify-center px-5 sm:px-6 py-8 sm:py-10">
         <div className="w-full max-w-sm">
-          <Tilt3DCard maxTilt={2} scale={1.003} glowColor="rgba(198, 154, 69, 0.14)" className="rounded-[34px]">
+          <div className="rounded-[34px]">
             <motion.div
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
@@ -238,7 +237,7 @@ export default function AdminLogin() {
                 </Link>
               </div>
             </motion.div>
-          </Tilt3DCard>
+          </div>
         </div>
       </div>
     </div>
