@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -31,6 +31,7 @@ import {
 import {
   DEFAULT_AUTHORIZED_DOMAINS,
   DEPARTMENT_OPTIONS,
+  type StudentProfile,
   useAppStore,
 } from '../store/appStore';
 import {
@@ -107,7 +108,16 @@ function readPendingRegDraft(userEmail?: string | null): PendingRegDraft | null 
 type FormData = z.infer<typeof baseSchema>;
 
 export default function RegisterPage() {
-  const { user, studentProfile, eventSettings, setStudentProfile } = useAppStore();
+  const {
+    user,
+    studentProfile,
+    isAdmin,
+    eventSettings,
+    setUser,
+    setStudentProfile,
+    setIsAdmin,
+    setIsLoading,
+  } = useAppStore();
   const navigate = useNavigate();
 
   const isGoogleUserPendingProfile = Boolean(user && !studentProfile);
@@ -125,7 +135,16 @@ export default function RegisterPage() {
   );
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
-  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!loading && user) {
+      if (isAdmin) {
+        navigate('/admin', { replace: true });
+      } else if (studentProfile) {
+        navigate('/dashboard', { replace: true });
+      }
+    }
+  }, [loading, user, isAdmin, studentProfile, navigate]);
 
   const allowedDomains = eventSettings?.authorizedDomains?.length
     ? eventSettings.authorizedDomains
@@ -295,7 +314,7 @@ export default function RegisterPage() {
         return;
       }
 
-      let uid = user?.uid || '';
+      let uid = user?.uid || auth.currentUser?.uid || '';
       let createdNewAuthUser: import('firebase/auth').User | null = null;
       if (!isGoogleUserPendingProfile) {
         const cred = await createUserWithEmailAndPassword(
@@ -305,53 +324,25 @@ export default function RegisterPage() {
         );
         await updateProfile(cred.user, { displayName: data.name.trim() });
         if (!cred.user.emailVerified) {
-          try {
-            sessionStorage.setItem(
-              'uba_pending_reg_draft_v1',
-              JSON.stringify({
-                email: normalizeEmail(data.email),
-                name: data.name.trim(),
-                mobile: normalizeMobile(data.mobile),
-                className: data.className,
-                department: data.department,
-                customDepartment: customDepartment.trim(),
-                section: data.section,
-                rollNumber: normalizeRollNumber(data.rollNumber),
-              })
-            );
-          } catch {
-            // Ignore storage quota errors
-          }
-          await sendEmailVerification(cred.user).catch(() => {});
-          await signOut(auth).catch(() => {});
-          setPendingVerificationEmail(normalizeEmail(data.email));
-          toast.success(
-            'Verification email sent! Confirm the link in your RIT inbox, then sign in on Login to complete your profile.',
-            { duration: 7000 }
-          );
-          return;
+          void sendEmailVerification(cred.user).catch(() => {});
         }
         uid = cred.user.uid;
         createdNewAuthUser = cred.user;
-      } else if (user && !user.emailVerified) {
-        await sendEmailVerification(user).catch(() => {});
-        await signOut(auth).catch(() => {});
-        setPendingVerificationEmail(normalizeEmail(targetEmail));
-        toast.error('Please verify your college email inbox before creating your profile.', {
-          duration: 7000,
-        });
-        return;
       }
+
+      const cleanMobile = normalizeMobile(data.mobile);
+      const cleanEmail = normalizeEmail(targetEmail);
+      const cleanRoll = normalizeRollNumber(data.rollNumber);
 
       try {
         await createStudentProfileAtomically(uid, {
           name: data.name.trim(),
-          mobile: normalizeMobile(data.mobile),
-          email: normalizeEmail(targetEmail),
+          mobile: cleanMobile,
+          email: cleanEmail,
           className: data.className,
           department: resolvedDepartment,
           section: data.section,
-          rollNumber: normalizeRollNumber(data.rollNumber),
+          rollNumber: cleanRoll,
           selectedSport: '',
           teamId: null,
           teamRole: null,
@@ -369,18 +360,38 @@ export default function RegisterPage() {
         throw txErr;
       }
 
-      const createdProfile = await getStudentProfile(uid);
+      const fetchedProfile = await getStudentProfile(uid).catch(() => null);
+      const createdProfile: StudentProfile = fetchedProfile || {
+        uid,
+        name: data.name.trim(),
+        mobile: cleanMobile,
+        email: cleanEmail,
+        className: data.className,
+        department: resolvedDepartment,
+        section: data.section,
+        rollNumber: cleanRoll,
+        selectedSport: '',
+        teamId: null,
+        teamRole: null,
+        registrationDate: new Date(),
+        status: 'active',
+        extraFields: {},
+      };
+
       await claimSingleSession(uid).catch(() => {});
       upsertSavedAccount({
-        email: normalizeEmail(targetEmail),
+        email: cleanEmail,
         displayName: data.name.trim(),
-        photoURL: user?.photoURL || undefined,
+        photoURL: (createdNewAuthUser || user || auth.currentUser)?.photoURL || undefined,
         provider: isGoogleUserPendingProfile ? 'google' : 'password',
         accountType: 'student',
       });
+      setUser(createdNewAuthUser || auth.currentUser || user);
+      setIsAdmin(false);
       setStudentProfile(createdProfile);
+      setIsLoading(false);
       toast.success('Registration complete! Welcome to your student dashboard.');
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
       if (msg.includes('auth/email-already-in-use')) {
@@ -402,6 +413,26 @@ export default function RegisterPage() {
       submittingRef.current = false;
       setLoading(false);
     }
+  };
+
+  const onInvalid = (fieldErrors: FieldErrors<FormData>) => {
+    const step0Keys: (keyof FormData)[] = ['name', 'mobile', 'email'];
+    const step1Keys: (keyof FormData)[] = ['className', 'department', 'section', 'rollNumber'];
+    const errStep0 = step0Keys.find((k) => Boolean(fieldErrors[k]));
+    const errStep1 = step1Keys.find((k) => Boolean(fieldErrors[k]));
+
+    if (errStep0) {
+      setStep(0);
+      toast.error(fieldErrors[errStep0]?.message || 'Please complete your Personal details.');
+      return;
+    }
+    if (errStep1) {
+      setStep(1);
+      toast.error(fieldErrors[errStep1]?.message || 'Please complete your Academic details.');
+      return;
+    }
+    const firstMsg = Object.values(fieldErrors)[0]?.message;
+    toast.error(typeof firstMsg === 'string' ? firstMsg : 'Please check your registration details.');
   };
 
   const handleGoogleSignIn = async () => {
@@ -438,8 +469,11 @@ export default function RegisterPage() {
           provider: 'google',
           accountType: 'admin',
         });
+        setUser(outcome.credential.user);
+        setIsAdmin(true);
+        setIsLoading(false);
         toast.success('Signed in as Administrator');
-        navigate('/admin');
+        navigate('/admin', { replace: true });
         return;
       }
 
@@ -451,9 +485,12 @@ export default function RegisterPage() {
           provider: 'google',
           accountType: 'student',
         });
+        setUser(outcome.credential.user);
+        setIsAdmin(false);
         setStudentProfile(res.profile);
+        setIsLoading(false);
         toast.success('Welcome back!');
-        navigate('/dashboard');
+        navigate('/dashboard', { replace: true });
         return;
       }
 
@@ -470,6 +507,9 @@ export default function RegisterPage() {
         provider: 'google',
         accountType: 'pending',
       });
+      setUser(outcome.credential.user);
+      setIsAdmin(false);
+      setIsLoading(false);
       setValue('name', discoveredName);
       setValue('email', res.email);
       if (discoveredDept) {
@@ -510,18 +550,6 @@ export default function RegisterPage() {
           </p>
           <Link to="/login" className="btn-secondary rounded-2xl">
             Student Login
-          </Link>
-        </div>
-      ) : pendingVerificationEmail ? (
-        <div className="rounded-[34px] bg-cream-surface border border-success/40 p-5 sm:p-6 text-center shadow-lg">
-          <ShieldCheck className="w-11 h-11 text-success mx-auto mb-3" />
-          <h2 className="text-forest font-semibold text-xl mb-2">Verify Your College Inbox</h2>
-          <p className="text-charcoal-muted text-sm mb-5">
-            We sent a verification link to <strong className="text-forest">{pendingVerificationEmail}</strong>. Open
-            that link first, then sign in on Student Login to complete your registration.
-          </p>
-          <Link to="/login" className="btn-primary rounded-2xl">
-            Go to Student Login
           </Link>
         </div>
       ) : (
@@ -580,7 +608,7 @@ export default function RegisterPage() {
                   animate={{ opacity: 1, x: 0 }}
                   className="rounded-[34px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-xl shadow-charcoal/10"
                 >
-                  <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit)(e); }}>
+                  <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalid)(e); }}>
                     {step === 0 && (
                       <div className="space-y-3">
                         <h2 className="text-forest font-semibold text-base">Personal Details</h2>

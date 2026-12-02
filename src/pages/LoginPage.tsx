@@ -87,13 +87,7 @@ export default function LoginPage() {
       }
 
       if (!adminStatus && !cred.user.emailVerified) {
-        await sendEmailVerification(cred.user).catch(() => {});
-        await signOut(auth).catch(() => {});
-        const verifyMsg =
-          'Email not verified yet. Check your @ritchennai.edu.in inbox for the verification link before signing in.';
-        setAuthConfigError(verifyMsg);
-        toast.error(verifyMsg, { duration: 7000 });
-        return;
+        void sendEmailVerification(cred.user).catch(() => {});
       }
 
       const profile = await getStudentProfile(cred.user.uid);

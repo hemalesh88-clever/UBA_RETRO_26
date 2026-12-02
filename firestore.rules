@@ -162,10 +162,14 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Require a verified email identity for students while permitting active admins.
+    // Require verified email, authorized college email token, or active admin status.
     function isVerifiedCaller() {
       return request.auth != null &&
-             (request.auth.token.email_verified == true || isActiveAdmin());
+             (request.auth.token.email_verified == true ||
+              isActiveAdmin() ||
+              ('email' in request.auth.token &&
+               request.auth.token.email is string &&
+               isAuthorizedEmailDomain(request.auth.token.email)));
     }
 
     // Check if the caller is an active admin: an explicit adminUsers/{uid} record

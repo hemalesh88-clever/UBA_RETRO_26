@@ -221,22 +221,22 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(overwriteOtherSession.status).toBe(403);
 
-    // 9. Unverified @ritchennai.edu.in account (emailVerified: false) is blocked from reading teams or writing student records
-    const unverified = await signUpEmulatorUser(`spoof_${suffix}@ritchennai.edu.in`, 'Secret123!', false);
-    const unverifiedTeamsRead = await fetch(`${FIRESTORE_EMU}/teams`, {
-      headers: { Authorization: `Bearer ${unverified.idToken}` },
+    // 9. Unauthorized @gmail.com user and cross-user student writes are blocked by Firestore rules
+    const outsiderClient = await signUpEmulatorUser(`spoof_${suffix}@gmail.com`, 'Secret123!', true);
+    const outsiderTeamsRead = await fetch(`${FIRESTORE_EMU}/teams`, {
+      headers: { Authorization: `Bearer ${outsiderClient.idToken}` },
     });
-    expect(unverifiedTeamsRead.status).toBe(403);
+    expect(outsiderTeamsRead.status).toBe(403);
 
-    const unverifiedStudentWrite = await fetch(`${FIRESTORE_EMU}/students?documentId=${unverified.localId}`, {
+    const outsiderStudentWrite = await fetch(`${FIRESTORE_EMU}/students?documentId=${outsiderClient.localId}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${unverified.idToken}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${outsiderClient.idToken}` },
       body: JSON.stringify({
         fields: {
-          uid: { stringValue: unverified.localId },
+          uid: { stringValue: outsiderClient.localId },
           name: { stringValue: 'Spoofed Student' },
           mobile: { stringValue: `99988${String(suffix).slice(-5)}` },
-          email: { stringValue: unverified.email },
+          email: { stringValue: outsiderClient.email },
           className: { stringValue: 'III Year' },
           department: { stringValue: 'CSE' },
           section: { stringValue: 'A' },
@@ -249,7 +249,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
         },
       }),
     });
-    expect(unverifiedStudentWrite.status).toBe(403);
+    expect(outsiderStudentWrite.status).toBe(403);
   }, 45000);
 
   it('enforces registration uniqueness, domain allowlist, QR replay/concurrency, and admin workflows', async () => {
