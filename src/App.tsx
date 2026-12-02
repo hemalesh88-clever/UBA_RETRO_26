@@ -18,6 +18,11 @@ import {
   consumeGoogleRedirectResult,
 } from './lib/googleAuth';
 import {
+  discoverDepartmentFromEmail,
+  discoverNameFromGoogleUser,
+  upsertSavedAccount,
+} from './lib/savedAccounts';
+import {
   DEFAULT_AUTHORIZED_DOMAINS,
   useAppStore,
   INITIAL_EVENT_SETTINGS,
@@ -120,6 +125,47 @@ export default function App() {
         if (outcome.profile) {
           setStudentProfile(outcome.profile);
         }
+        const photoURL = res.credential.user.photoURL || undefined;
+        if (outcome.adminStatus) {
+          upsertSavedAccount({
+            email: outcome.email,
+            displayName: outcome.displayName || 'Authorized Admin',
+            photoURL,
+            provider: 'google',
+            accountType: 'admin',
+          });
+        } else if (outcome.profile) {
+          upsertSavedAccount({
+            email: outcome.profile.email || outcome.email,
+            displayName:
+              outcome.profile.name || discoverNameFromGoogleUser(outcome.displayName, outcome.email),
+            photoURL,
+            provider: 'google',
+            accountType: 'student',
+          });
+        } else {
+          const discoveredName = discoverNameFromGoogleUser(outcome.displayName, outcome.email);
+          const discoveredDept = discoverDepartmentFromEmail(outcome.email);
+          upsertSavedAccount({
+            email: outcome.email,
+            displayName: discoveredName,
+            photoURL,
+            provider: 'google',
+            accountType: 'pending',
+          });
+          try {
+            sessionStorage.setItem(
+              'uba_pending_reg_draft_v1',
+              JSON.stringify({
+                email: outcome.email.toLowerCase(),
+                name: discoveredName,
+                department: discoveredDept || '',
+              })
+            );
+          } catch {
+            // Ignore storage errors
+          }
+        }
         if (outcome.firestoreWarning) {
           toast.error(outcome.firestoreWarning, { duration: 6000 });
         } else if (outcome.adminStatus) {
@@ -127,7 +173,7 @@ export default function App() {
         } else if (outcome.profile) {
           toast.success('Signed in with Google');
         } else {
-          toast.success('College Google verified! Complete your registration to continue.');
+          toast.success('New Google account discovered & saved! Complete your details to continue.');
         }
       } catch (err: unknown) {
         if (err instanceof Error && err.message) {

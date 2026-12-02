@@ -152,9 +152,10 @@ export function mapGoogleAuthError(err: unknown): MappedGoogleAuthError {
   }
 }
 
-export function createGoogleProvider(_options?: {
+export function createGoogleProvider(options?: {
   authorizedDomains?: string[];
   restrictToCollegeDomain?: boolean;
+  loginHint?: string;
 }): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   provider.addScope('email');
@@ -163,7 +164,11 @@ export function createGoogleProvider(_options?: {
   // Always show account chooser without locking `hd` to a single literal host so both
   // @ritchennai.edu.in and department subdomains (e.g. @cse.ritchennai.edu.in, @ece.ritchennai.edu.in)
   // appear and remain selectable; strict domain validation runs immediately after auth & in Firestore rules.
-  provider.setCustomParameters({ prompt: 'select_account' });
+  const params: Record<string, string> = { prompt: 'select_account' };
+  if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  }
+  provider.setCustomParameters(params);
   return provider;
 }
 
@@ -205,6 +210,7 @@ export async function signInWithGoogle(
   options?: {
     authorizedDomains?: string[];
     restrictToCollegeDomain?: boolean;
+    loginHint?: string;
   }
 ): Promise<GoogleSignInOutcome> {
   const provider = createGoogleProvider(options);
@@ -287,8 +293,7 @@ export async function completeStudentGoogleAuth(
     ? settings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
 
-  const adminStatus =
-    options.mode === 'login' ? await isAdminUser(user.uid).catch(() => false) : false;
+  const adminStatus = await isAdminUser(user.uid).catch(() => false);
 
   const email = user.email || '';
   if (!adminStatus && !validateAuthorizedEmail(email, liveDomains)) {

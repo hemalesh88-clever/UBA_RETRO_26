@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
@@ -9,16 +9,25 @@ import {
   signInWithGoogle,
 } from '../lib/googleAuth';
 import {
+  discoverDepartmentFromEmail,
+  discoverNameFromGoogleUser,
+  getSavedAccounts,
+  removeSavedAccount,
+  upsertSavedAccount,
+  type SavedAccountEntry,
+} from '../lib/savedAccounts';
+import {
   DEFAULT_AUTHORIZED_DOMAINS,
   useAppStore,
 } from '../store/appStore';
 import {
   formatAuthorizedDomainsLabel,
   getDisplayEventTitle,
+  normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
 import toast from 'react-hot-toast';
-import { LogIn, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, X, Shield, UserCheck } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 
@@ -38,6 +47,8 @@ export default function LoginPage() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
+  const [savedAccounts, setSavedAccounts] = useState<SavedAccountEntry[]>(() => getSavedAccounts());
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!loading && !isLoading && user) {
@@ -87,6 +98,18 @@ export default function LoginPage() {
 
       const profile = await getStudentProfile(cred.user.uid);
       await claimSingleSession(cred.user.uid).catch(() => {});
+      const accountEmail = normalizeEmail(cred.user.email || email.trim());
+      setSavedAccounts(
+        upsertSavedAccount({
+          email: accountEmail,
+          displayName: adminStatus
+            ? cred.user.displayName || 'Authorized Admin'
+            : profile?.name || discoverNameFromGoogleUser(cred.user.displayName, accountEmail),
+          photoURL: cred.user.photoURL || undefined,
+          provider: 'password',
+          accountType: adminStatus ? 'admin' : profile ? 'student' : 'pending',
+        })
+      );
       setStudentProfile(profile);
       setIsAdmin(adminStatus);
       if (adminStatus) {
@@ -113,13 +136,14 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = async (loginHint?: string) => {
     setLoading(true);
     setAuthConfigError(null);
     try {
       const outcome = await signInWithGoogle('student_login', {
         authorizedDomains: allowedDomains,
-        restrictToCollegeDomain: true,
+        restrictToCollegeDomain: false,
+        loginHint,
       });
       if (outcome.status !== 'success') {
         if (outcome.status === 'redirecting') {
@@ -140,14 +164,59 @@ export default function LoginPage() {
         toast.error(res.firestoreWarning, { duration: 6000 });
       }
 
+      const photoURL = outcome.credential.user.photoURL || undefined;
       if (res.adminStatus) {
+        setSavedAccounts(
+          upsertSavedAccount({
+            email: res.email,
+            displayName: res.displayName || 'Authorized Admin',
+            photoURL,
+            provider: 'google',
+            accountType: 'admin',
+          })
+        );
         navigate('/admin');
         toast.success('Signed in as Administrator');
       } else if (res.profile) {
+        setSavedAccounts(
+          upsertSavedAccount({
+            email: res.profile.email || res.email,
+            displayName: res.profile.name || discoverNameFromGoogleUser(res.displayName, res.email),
+            photoURL,
+            provider: 'google',
+            accountType: 'student',
+          })
+        );
         navigate('/dashboard');
         toast.success('Signed in with Google');
       } else {
-        toast.success('College Google verified! Complete your registration to continue.');
+        const discoveredName = discoverNameFromGoogleUser(res.displayName, res.email);
+        const discoveredDept = discoverDepartmentFromEmail(res.email);
+        setSavedAccounts(
+          upsertSavedAccount({
+            email: res.email,
+            displayName: discoveredName,
+            photoURL,
+            provider: 'google',
+            accountType: 'pending',
+          })
+        );
+        try {
+          sessionStorage.setItem(
+            'uba_pending_reg_draft_v1',
+            JSON.stringify({
+              email: normalizeEmail(res.email),
+              name: discoveredName,
+              department: discoveredDept || '',
+            })
+          );
+        } catch {
+          // Ignore storage errors
+        }
+        toast.success(
+          'New Google account discovered & saved! Complete your details once to enter as an existing user.',
+          { duration: 6000 }
+        );
         navigate('/register');
       }
     } catch (err: unknown) {
@@ -179,6 +248,66 @@ export default function LoginPage() {
           </p>
         </div>
 
+        {savedAccounts.length > 0 && (
+          <div className="mb-4 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-charcoal-muted">
+              <span>Saved Logins</span>
+              <span>{savedAccounts.length} saved</span>
+            </div>
+            <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+              {savedAccounts.map((saved) => (
+                <div
+                  key={saved.email}
+                  className="flex items-center gap-2 rounded-2xl bg-cream border border-stone hover:border-forest/60 px-3 py-2 transition-colors"
+                >
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      if (saved.provider === 'google') {
+                        void handleGoogleLogin(saved.email);
+                      } else {
+                        setEmail(saved.email);
+                        passwordInputRef.current?.focus();
+                      }
+                    }}
+                    className="flex-1 min-w-0 flex items-center gap-2.5 text-left"
+                  >
+                    <div className="w-8 h-8 rounded-full bg-forest text-gold flex items-center justify-center text-xs font-bold flex-shrink-0 border border-gold/40">
+                      {saved.displayName.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-forest truncate flex items-center gap-1.5">
+                        <span className="truncate">{saved.displayName}</span>
+                        {saved.accountType === 'admin' ? (
+                          <span className="badge badge-gold text-[9px] px-1.5 py-0 inline-flex items-center gap-0.5">
+                            <Shield className="w-2.5 h-2.5" /> Admin
+                          </span>
+                        ) : saved.accountType === 'student' ? (
+                          <span className="badge badge-green text-[9px] px-1.5 py-0 inline-flex items-center gap-0.5">
+                            <UserCheck className="w-2.5 h-2.5" /> Existing
+                          </span>
+                        ) : (
+                          <span className="badge badge-stone text-[9px] px-1.5 py-0">Finish Setup</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-charcoal-muted truncate">{saved.email}</div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSavedAccounts(removeSavedAccount(saved.email))}
+                    aria-label={`Remove saved account ${saved.email}`}
+                    className="w-6 h-6 rounded-full text-charcoal-muted hover:text-terracotta-dark hover:bg-terracotta/10 inline-flex items-center justify-center flex-shrink-0 transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {emailPasswordEnabled && (
           <form onSubmit={handleLogin} className="space-y-3.5">
             <div>
@@ -206,6 +335,7 @@ export default function LoginPage() {
               <label className="label">Password</label>
               <div className="relative">
                 <input
+                  ref={passwordInputRef}
                   type={showPwd ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -240,7 +370,7 @@ export default function LoginPage() {
 
         <button
           type="button"
-          onClick={handleGoogleLogin}
+          onClick={() => void handleGoogleLogin()}
           disabled={loading}
           className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors disabled:opacity-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
         >

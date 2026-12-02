@@ -24,6 +24,11 @@ import {
   signInWithGoogle,
 } from '../lib/googleAuth';
 import {
+  discoverDepartmentFromEmail,
+  discoverNameFromGoogleUser,
+  upsertSavedAccount,
+} from '../lib/savedAccounts';
+import {
   DEFAULT_AUTHORIZED_DOMAINS,
   DEPARTMENT_OPTIONS,
   useAppStore,
@@ -451,8 +456,15 @@ export default function RegisterPage() {
 
       const createdProfile = await getStudentProfile(uid);
       await claimSingleSession(uid).catch(() => {});
+      upsertSavedAccount({
+        email: normalizeEmail(targetEmail),
+        displayName: data.name.trim(),
+        photoURL: user?.photoURL || undefined,
+        provider: isGoogleUserPendingProfile ? 'google' : 'password',
+        accountType: 'student',
+      });
       setStudentProfile(createdProfile);
-      toast.success('Registration complete! Welcome to RETRO 26.');
+      toast.success('Registration complete! Added as an active user.');
       navigate('/dashboard');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
@@ -502,7 +514,28 @@ export default function RegisterPage() {
         fallbackSettings: eventSettings,
       });
 
+      const photoURL = outcome.credential.user.photoURL || undefined;
+      if (res.adminStatus) {
+        upsertSavedAccount({
+          email: res.email,
+          displayName: res.displayName || 'Authorized Admin',
+          photoURL,
+          provider: 'google',
+          accountType: 'admin',
+        });
+        toast.success('Signed in as Administrator');
+        navigate('/admin');
+        return;
+      }
+
       if (res.profile) {
+        upsertSavedAccount({
+          email: res.profile.email || res.email,
+          displayName: res.profile.name || discoverNameFromGoogleUser(res.displayName, res.email),
+          photoURL,
+          provider: 'google',
+          accountType: 'student',
+        });
         setStudentProfile(res.profile);
         toast.success('Welcome back!');
         navigate('/dashboard');
@@ -513,10 +546,22 @@ export default function RegisterPage() {
         toast.error(res.firestoreWarning, { duration: 6000 });
       }
 
-      if (res.displayName) setValue('name', res.displayName);
+      const discoveredName = discoverNameFromGoogleUser(res.displayName, res.email);
+      const discoveredDept = discoverDepartmentFromEmail(res.email);
+      upsertSavedAccount({
+        email: res.email,
+        displayName: discoveredName,
+        photoURL,
+        provider: 'google',
+        accountType: 'pending',
+      });
+      setValue('name', discoveredName);
       setValue('email', res.email);
+      if (discoveredDept) {
+        setValue('department', discoveredDept);
+      }
       setStep(0);
-      toast.success('College Google account verified! Please complete your student profile.');
+      toast.success('New RIT Google account discovered & saved! Complete your student profile below.');
     } catch (err: unknown) {
       if (err instanceof GoogleAuthError && err.isConfigIssue) {
         setAuthConfigError(err.message);
