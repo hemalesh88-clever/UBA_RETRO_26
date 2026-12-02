@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { sendPasswordResetEmail, signOut, updateProfile } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
-import { isAdminUser } from '../../lib/firestore';
+import { clearLocalSessionId, isAdminUser } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import Tilt3DCard from '../../components/ui/Tilt3DCard';
@@ -58,6 +58,7 @@ export default function AdminProfileSettings() {
       if (ok) {
         toast.success('Verified active administrator session');
       } else {
+        clearLocalSessionId(user.uid);
         await signOut(auth);
         toast.error('Administrator session revoked');
         navigate('/admin/login');
@@ -83,6 +84,7 @@ export default function AdminProfileSettings() {
   };
 
   const handleLogout = async () => {
+    clearLocalSessionId(user?.uid);
     await signOut(auth);
     toast.success('Signed out from Admin Portal');
     navigate('/admin/login');

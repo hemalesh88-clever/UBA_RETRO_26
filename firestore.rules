@@ -137,6 +137,12 @@ rules_version = '2';
 //      - resolvedAt: timestamp | null (required, null when pending, timestamp when resolved)
 //      - resolvedBy: string | null (required, null when pending, valid doc ID when resolved)
 //
+// 10. Collection: userSessions
+//    Document ID: {uid} (Firebase Auth UID)
+//    Fields:
+//      - activeSessionId: string (required, 16..128 chars)
+//      - updatedAt: timestamp (required)
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -1278,6 +1284,18 @@ service cloud.firestore {
                         isLeaderResolvingTeamRequest(request.resource.data) ||
                         isActiveAdmin());
       allow delete: if isActiveAdmin();
+    }
+
+    // 10. User Sessions: Single-session lock per authenticated UID to prevent concurrent multi-device login.
+    match /userSessions/{uid} {
+      allow get: if isOwner(uid) || isActiveAdmin();
+      allow list: if isActiveAdmin();
+      allow create, update: if isOwner(uid) &&
+                               hasOnlyAllowedFields(['activeSessionId', 'updatedAt']) &&
+                               hasRequiredFields(['activeSessionId', 'updatedAt']) &&
+                               validStringLength('activeSessionId', 16, 128) &&
+                               request.resource.data.updatedAt is timestamp;
+      allow delete: if isOwner(uid) || isActiveAdmin();
     }
 
     // Default Deny: Reject all other paths and operations.

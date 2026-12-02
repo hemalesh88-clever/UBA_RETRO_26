@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../lib/firebase';
-import { getStudentProfile, isAdminUser } from '../lib/firestore';
+import { claimSingleSession, getStudentProfile, isAdminUser } from '../lib/firestore';
 import {
   completeStudentGoogleAuth,
   GoogleAuthError,
@@ -77,6 +77,7 @@ export default function LoginPage() {
       }
 
       const profile = await getStudentProfile(cred.user.uid);
+      await claimSingleSession(cred.user.uid).catch(() => {});
       setStudentProfile(profile);
       setIsAdmin(adminStatus);
       if (adminStatus) {

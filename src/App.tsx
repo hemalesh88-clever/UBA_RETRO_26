@@ -4,9 +4,13 @@ import { onAuthStateChanged, signOut } from 'firebase/auth';
 import toast, { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
+  claimSingleSession,
+  clearLocalSessionId,
   getEventSettings,
   getAllSports,
+  getLocalSessionId,
   isAdminUser,
+  subscribeSingleSession,
   subscribeStudentProfile,
 } from './lib/firestore';
 import {
@@ -112,10 +116,13 @@ export default function App() {
           const admin = await isAdminUser(res.credential.user.uid);
           if (!active) return;
           if (!admin) {
+            clearLocalSessionId(res.credential.user.uid);
             await signOut(auth);
             toast.error('Access denied. This account does not have active administrator privileges.');
             return;
           }
+          await claimSingleSession(res.credential.user.uid).catch(() => {});
+          if (!active) return;
           setIsAdmin(true);
           toast.success('Welcome to the Admin Console');
         } catch {
@@ -153,11 +160,16 @@ export default function App() {
     const redirectTask = handleRedirect();
 
     let unsubProfile: (() => void) | null = null;
+    let unsubSession: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
       if (unsubProfile) {
         unsubProfile();
         unsubProfile = null;
+      }
+      if (unsubSession) {
+        unsubSession();
+        unsubSession = null;
       }
 
       await redirectTask;
@@ -175,6 +187,7 @@ export default function App() {
             : DEFAULT_AUTHORIZED_DOMAINS;
 
           if (!adminStatus && !validateAuthorizedEmail(currentUser.email || '', liveDomains)) {
+            clearLocalSessionId(currentUser.uid);
             await signOut(auth).catch(() => {});
             if (!active) return;
             setUser(null);
@@ -187,6 +200,25 @@ export default function App() {
             );
             return;
           }
+
+          if (!getLocalSessionId(currentUser.uid)) {
+            await claimSingleSession(currentUser.uid).catch(() => {});
+            if (!active) return;
+          }
+
+          let conflictHandled = false;
+          unsubSession = subscribeSingleSession(currentUser.uid, () => {
+            if (!active || conflictHandled) return;
+            conflictHandled = true;
+            clearLocalSessionId(currentUser.uid);
+            void signOut(auth).catch(() => {});
+            setUser(null);
+            setStudentProfile(null);
+            setIsAdmin(false);
+            toast.error('Signed out because your account logged in on another device.', {
+              duration: 7000,
+            });
+          });
 
           setUser(currentUser);
           setIsAdmin(adminStatus);
@@ -209,6 +241,7 @@ export default function App() {
       active = false;
       unsubscribeAuth();
       if (unsubProfile) unsubProfile();
+      if (unsubSession) unsubSession();
     };
   }, [setUser, setStudentProfile, setEventSettings, setSports, setIsAdmin, setIsLoading]);
 

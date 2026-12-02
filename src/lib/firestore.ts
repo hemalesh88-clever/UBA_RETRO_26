@@ -86,8 +86,9 @@ async function runTxWithRetry<T>(
   throw lastErr;
 }
 
-const PUBLIC_TTL_MS = 45_000;
-const TEAM_CACHE_TTL_MS = 15_000;
+const PUBLIC_TTL_MS = 10 * 60 * 1000;
+const TEAM_CACHE_TTL_MS = 30_000;
+const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v4';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -98,14 +99,104 @@ let inflightSportsPromise: Promise<SportData[]> | null = null;
 let teamsAllCache: { data: TeamData[]; expiresAt: number } | null = null;
 const teamsBySportCache = new Map<string, { data: TeamData[]; expiresAt: number }>();
 
+function readLocalCacheWithTtl<T>(key: string): T | null {
+  try {
+    const tsRaw = localStorage.getItem(`${PUBLIC_CACHE_TS_KEY}_${key}`);
+    const ts = tsRaw ? Number(tsRaw) : 0;
+    if (!ts || Date.now() > ts) return null;
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalCacheTtl<T>(key: string, data: T) {
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(`${PUBLIC_CACHE_TS_KEY}_${key}`, String(Date.now() + PUBLIC_TTL_MS));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 function invalidatePublicConfigCache() {
   settingsCache = null;
   sportsCache = null;
+  try {
+    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_uba_settings_cache_v4`);
+    localStorage.removeItem(`${PUBLIC_CACHE_TS_KEY}_uba_sports_cache_v4`);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function invalidateTeamReadCaches() {
   teamsAllCache = null;
   teamsBySportCache.clear();
+}
+
+// ─── Single-Session Enforcement (Spark-Compatible Multi-Login Guard) ─────────
+
+const LOCAL_SESSION_PREFIX = 'uba_active_session_v1_';
+
+export function getLocalSessionId(uid: string): string | null {
+  try {
+    return localStorage.getItem(`${LOCAL_SESSION_PREFIX}${uid}`);
+  } catch {
+    return null;
+  }
+}
+
+export function clearLocalSessionId(uid?: string | null): void {
+  try {
+    if (uid) {
+      localStorage.removeItem(`${LOCAL_SESSION_PREFIX}${uid}`);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function generateSessionToken(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${nanoid(24)}-${Date.now()}`;
+}
+
+export async function claimSingleSession(uid: string): Promise<string> {
+  const nextId = generateSessionToken();
+  try {
+    localStorage.setItem(`${LOCAL_SESSION_PREFIX}${uid}`, nextId);
+  } catch {
+    // Ignore storage quota errors
+  }
+  await setDoc(doc(db, 'userSessions', uid), {
+    activeSessionId: nextId,
+    updatedAt: serverTimestamp(),
+  });
+  return nextId;
+}
+
+export function subscribeSingleSession(
+  uid: string,
+  onConflict: () => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'userSessions', uid),
+    (snap) => {
+      if (!snap.exists()) return;
+      const serverSessionId = String(snap.data()?.activeSessionId || '');
+      const localSessionId = getLocalSessionId(uid);
+      if (serverSessionId && localSessionId && serverSessionId !== localSessionId) {
+        onConflict();
+      }
+    },
+    () => {
+      // Ignore transient offline listener errors
+    }
+  );
 }
 
 async function callServerFn<TReq, TRes>(name: string, payload: TReq): Promise<TRes> {
@@ -544,6 +635,11 @@ export async function getAllSports(): Promise<SportData[]> {
   if (sportsCache && Date.now() < sportsCache.expiresAt) {
     return sportsCache.data;
   }
+  const persisted = readLocalCacheWithTtl<SportData[]>('uba_sports_cache_v4');
+  if (persisted && persisted.length > 0) {
+    sportsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
+    return persisted;
+  }
   if (!inflightSportsPromise) {
     const q = query(collection(db, 'sports'), orderBy('displayOrder'));
     inflightSportsPromise = getDocs(q)
@@ -560,6 +656,7 @@ export async function getAllSports(): Promise<SportData[]> {
           })
           .filter((s) => s.active !== false);
         sportsCache = { data: list, expiresAt: Date.now() + PUBLIC_TTL_MS };
+        writeLocalCacheTtl('uba_sports_cache_v4', list);
         return list;
       })
       .finally(() => {
@@ -2121,6 +2218,13 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
   if (!forceRefresh && settingsCache && Date.now() < settingsCache.expiresAt) {
     return settingsCache.data;
   }
+  if (!forceRefresh) {
+    const persisted = readLocalCacheWithTtl<EventSettings>('uba_settings_cache_v4');
+    if (persisted) {
+      settingsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
+      return persisted;
+    }
+  }
   if (!inflightSettingsPromise) {
     inflightSettingsPromise = getDoc(doc(db, 'eventSettings', SETTINGS_DOC))
       .then((snap) => {
@@ -2128,6 +2232,7 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
           ? DEFAULT_EVENT_SETTINGS
           : { ...DEFAULT_EVENT_SETTINGS, ...(snap.data() as Partial<EventSettings>) };
         settingsCache = { data: merged, expiresAt: Date.now() + PUBLIC_TTL_MS };
+        writeLocalCacheTtl('uba_settings_cache_v4', merged);
         return merged;
       })
       .finally(() => {

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
+import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
 import { MagneticWrap } from '../ui/MotionPrimitives';
@@ -104,6 +105,7 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
+      clearLocalSessionId(user?.uid);
       await signOut(auth);
       toast.success('Signed out successfully');
       navigate('/');

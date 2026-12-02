@@ -8,7 +8,7 @@ import {
   type UserCredential,
 } from 'firebase/auth';
 import { auth } from './firebase';
-import { getEventSettings, getStudentProfile, isAdminUser } from './firestore';
+import { claimSingleSession, getEventSettings, getStudentProfile, isAdminUser } from './firestore';
 import {
   DEFAULT_AUTHORIZED_DOMAINS,
   type EventSettings,
@@ -306,6 +306,8 @@ export async function completeStudentGoogleAuth(
       false
     );
   }
+
+  await claimSingleSession(user.uid).catch(() => {});
 
   let profile: StudentProfile | null = null;
   let firestoreWarning: string | null = null;

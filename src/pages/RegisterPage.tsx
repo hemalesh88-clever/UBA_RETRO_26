@@ -12,6 +12,7 @@ import {
 import { auth } from '../lib/firebase';
 import {
   checkStudentLockExists,
+  claimSingleSession,
   createStudentProfileAtomically,
   getEventSettings,
   getStudentProfile,
@@ -365,6 +366,7 @@ export default function RegisterPage() {
       }
 
       const createdProfile = await getStudentProfile(uid);
+      await claimSingleSession(uid).catch(() => {});
       setStudentProfile(createdProfile);
       toast.success('Registration complete! Welcome to RETRO 26.');
       navigate('/dashboard');

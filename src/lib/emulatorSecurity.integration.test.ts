@@ -149,6 +149,36 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       headers: { Authorization: `Bearer ${s2.idToken}` },
     });
     expect(readOtherStudent.status).toBe(403);
+
+    // 8. Single-session lock (`userSessions/{uid}`): owner can write, other students cannot read or overwrite
+    const writeOwnSession = await fetch(`${FIRESTORE_EMU}/userSessions/${s1.localId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s1.idToken}` },
+      body: JSON.stringify({
+        fields: {
+          activeSessionId: { stringValue: 'session-token-device-a-123456' },
+          updatedAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(writeOwnSession.status).toBe(200);
+
+    const readOtherSession = await fetch(`${FIRESTORE_EMU}/userSessions/${s1.localId}`, {
+      headers: { Authorization: `Bearer ${s2.idToken}` },
+    });
+    expect(readOtherSession.status).toBe(403);
+
+    const overwriteOtherSession = await fetch(`${FIRESTORE_EMU}/userSessions/${s1.localId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${s2.idToken}` },
+      body: JSON.stringify({
+        fields: {
+          activeSessionId: { stringValue: 'hijacked-session-id-123456' },
+          updatedAt: { timestampValue: new Date().toISOString() },
+        },
+      }),
+    });
+    expect(overwriteOtherSession.status).toBe(403);
   }, 45000);
 
   it('enforces registration uniqueness, domain allowlist, QR replay/concurrency, and admin workflows', async () => {

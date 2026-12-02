@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
+import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
@@ -137,6 +138,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     setProfileOpen(false);
+    clearLocalSessionId(user?.uid);
     await signOut(auth);
     toast.success('Signed out from Admin Portal');
     navigate('/admin/login');

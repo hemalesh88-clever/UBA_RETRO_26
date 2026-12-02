@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
-import { isAdminUser } from '../../lib/firestore';
+import { claimSingleSession, isAdminUser } from '../../lib/firestore';
 import { GoogleAuthError, signInWithGoogle } from '../../lib/googleAuth';
 import { useAppStore } from '../../store/appStore';
 import toast from 'react-hot-toast';
@@ -42,6 +42,7 @@ export default function AdminLogin() {
         toast.error('Access denied. This account does not have active administrator privileges.');
         return;
       }
+      await claimSingleSession(uid).catch(() => {});
       setAuthConfigError(null);
       setIsAdmin(true);
       toast.success('Welcome to the Admin Console');
