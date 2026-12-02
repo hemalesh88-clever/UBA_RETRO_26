@@ -69,7 +69,7 @@ export default function AdminProfileSettings() {
         clearLocalSessionId(user.uid);
         await signOut(auth);
         toast.error('Administrator session revoked');
-        navigate('/admin/login');
+        navigate('/');
       }
     } catch {
       toast.error('Unable to verify session right now');
@@ -94,8 +94,8 @@ export default function AdminProfileSettings() {
   const handleLogout = async () => {
     clearLocalSessionId(user?.uid);
     await signOut(auth);
-    toast.success('Signed out from Admin Portal');
-    navigate('/admin/login');
+    toast.success('Signed out successfully');
+    navigate('/');
   };
 
   return (

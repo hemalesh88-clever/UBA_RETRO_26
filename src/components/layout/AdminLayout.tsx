@@ -139,8 +139,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setProfileOpen(false);
     clearLocalSessionId(user?.uid);
     await signOut(auth);
-    toast.success('Signed out from Admin Portal');
-    navigate('/admin/login');
+    toast.success('Signed out successfully');
+    navigate('/');
   };
 
   const handleQuickScanClick = () => {

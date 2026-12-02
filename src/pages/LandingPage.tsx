@@ -1348,9 +1348,6 @@ export default function LandingPage() {
               <a href="#sports" className="hover:text-gold transition-colors">
                 Sports
               </a>
-              <Link to="/admin/login" className="hover:text-gold transition-colors">
-                Admin
-              </Link>
               {eventSettings?.contactEmail && (
                 <a href={`mailto:${eventSettings.contactEmail}`} className="hover:text-gold transition-colors">
                   {eventSettings.contactEmail}

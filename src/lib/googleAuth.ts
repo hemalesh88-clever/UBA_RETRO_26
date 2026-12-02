@@ -16,7 +16,7 @@ import {
 } from '../store/appStore';
 import { formatAuthorizedDomainsLabel, validateAuthorizedEmail } from '../utils/helpers';
 
-export type GoogleAuthIntent = 'student_login' | 'student_register' | 'admin_login';
+export type GoogleAuthIntent = 'student_login' | 'student_register';
 
 const REDIRECT_INTENT_KEY = 'uba_google_auth_intent';
 
@@ -179,7 +179,7 @@ function readAndClearRedirectIntent(): GoogleAuthIntent | null {
   try {
     const raw = sessionStorage.getItem(REDIRECT_INTENT_KEY);
     sessionStorage.removeItem(REDIRECT_INTENT_KEY);
-    if (raw === 'student_login' || raw === 'student_register' || raw === 'admin_login') {
+    if (raw === 'student_login' || raw === 'student_register') {
       return raw;
     }
     return null;

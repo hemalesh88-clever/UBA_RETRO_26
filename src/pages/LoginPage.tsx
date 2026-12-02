@@ -175,7 +175,7 @@ export default function LoginPage() {
             Sign In
           </h1>
           <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
-            Use your <span className="text-forest font-semibold">@{allowedDomains[0]}</span> account
+            Use your <span className="text-forest font-semibold">@{allowedDomains[0]}</span> or authorized admin account
           </p>
         </div>
 
@@ -183,7 +183,7 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-3.5">
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
-                <label className="label mb-0">College Email</label>
+                <label className="label mb-0">Account Email</label>
                 {emailMatchesDomain !== null && (
                   <span
                     className={`text-[10px] font-semibold uppercase tracking-wider ${
@@ -245,14 +245,14 @@ export default function LoginPage() {
           className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors disabled:opacity-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
         >
           <GoogleIcon className="w-5 h-5" />
-          Sign in with College Google
+          Continue with Google
         </button>
 
         <AuthConfigAlert message={authConfigError} />
 
         <div className="mt-4 pt-3.5 text-center border-t border-stone">
           <div className="text-charcoal-muted text-xs sm:text-sm">
-            New to {eventTitle}?{' '}
+            New student to {eventTitle}?{' '}
             <Link to="/register" className="text-forest hover:text-gold-ink underline underline-offset-4 transition-colors font-semibold">
               Register here
             </Link>

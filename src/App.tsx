@@ -38,7 +38,6 @@ const CreateTeamPage = lazy(() => import('./pages/student/CreateTeam'));
 const JoinTeamPage = lazy(() => import('./pages/student/JoinTeam'));
 const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
 const TeamQRPage = lazy(() => import('./pages/student/TeamQR'));
-const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
 const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
@@ -62,7 +61,7 @@ function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
 function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAppStore();
   if (isLoading) return <LoadingScreen />;
-  if (!user) return <Navigate to="/admin/login" replace />;
+  if (!user) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/access-denied" replace />;
   return <>{children}</>;
 }
@@ -111,29 +110,9 @@ export default function App() {
       }
       if (!res.credential?.user) return;
 
-      if (res.intent === 'admin_login') {
-        try {
-          const admin = await isAdminUser(res.credential.user.uid);
-          if (!active) return;
-          if (!admin) {
-            clearLocalSessionId(res.credential.user.uid);
-            await signOut(auth);
-            toast.error('Access denied. This account does not have active administrator privileges.');
-            return;
-          }
-          await claimSingleSession(res.credential.user.uid).catch(() => {});
-          if (!active) return;
-          setIsAdmin(true);
-          toast.success('Welcome to the Admin Console');
-        } catch {
-          toast.error('Signed in with Google, but failed to verify admin privileges in Firestore.');
-        }
-        return;
-      }
-
       try {
         const outcome = await completeStudentGoogleAuth(res.credential.user, {
-          mode: res.intent === 'student_login' ? 'login' : 'register',
+          mode: res.intent === 'student_register' ? 'register' : 'login',
           fallbackSettings: useAppStore.getState().eventSettings,
         });
         if (!active) return;
@@ -335,7 +314,7 @@ export default function App() {
           />
 
           {/* Admin Portal */}
-          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/login" element={<Navigate to="/login" replace />} />
           <Route
             path="/admin"
             element={
