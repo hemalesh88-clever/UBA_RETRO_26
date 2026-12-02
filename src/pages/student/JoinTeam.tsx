@@ -23,7 +23,6 @@ import {
   UserPlus,
   Loader2,
   ArrowLeft,
-  Search,
   KeyRound,
   Users,
   Crown,
@@ -38,6 +37,7 @@ import StudentMobileNav from '../../components/layout/StudentMobileNav';
 import BackToTop from '../../components/ui/BackToTop';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import PortalStage3D from '../../components/three/PortalStage3D';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 
 type SortOption = 'date' | 'name' | 'slots';
 
@@ -358,25 +358,24 @@ export default function JoinTeamPage() {
           </div>
         )}
 
-        {/* Filter & Sort Bar */}
-        <div className="card mb-6 p-4">
-          <div className="flex flex-col md:flex-row gap-3 mb-4">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-charcoal-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
+        {/* Structured Search & Sort Filter Toolbar */}
+        <div className="card mb-6 p-3 sm:p-4 space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+            <div className="sm:col-span-8">
+              <StructuredSearchInput
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="input-field pl-10 py-2.5 text-sm"
+                onChange={setSearch}
                 placeholder="Search by team name, code, or team leader..."
+                ariaLabel="Search open teams"
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-charcoal-muted hidden sm:block" />
+            <div className="sm:col-span-4 flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-charcoal-muted hidden sm:block flex-shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="input-field py-2.5 text-sm w-full md:w-52"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm w-full"
                 aria-label="Sort teams"
               >
                 <option value="slots">Sort: Available Slots</option>
@@ -386,16 +385,16 @@ export default function JoinTeamPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 setLoadingTeams(true);
                 setSportFilterOverride('all');
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${sportFilter === 'all'
-                  ? 'bg-forest text-white'
-                  : 'bg-stone/50 text-charcoal-muted hover:text-forest'
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${sportFilter === 'all'
+                  ? 'bg-forest text-white shadow-sm'
+                  : 'bg-cream border border-stone text-charcoal-muted hover:text-forest'
                 }`}
             >
               All Sports
@@ -411,9 +410,9 @@ export default function JoinTeamPage() {
                   setLoadingTeams(true);
                   setSportFilterOverride(s.id);
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${sportFilter === s.id
-                    ? 'bg-forest text-white'
-                    : 'bg-stone/50 text-charcoal-muted hover:text-forest'
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${sportFilter === s.id
+                    ? 'bg-forest text-white shadow-sm'
+                    : 'bg-cream border border-stone text-charcoal-muted hover:text-forest'
                   }`}
               >
                 {s.name}
@@ -423,7 +422,7 @@ export default function JoinTeamPage() {
           </div>
         </div>
 
-        {/* Team Discovery Grid */}
+        {/* Team Discovery Grid (2 per row mobile/small, 4 per row large screens) */}
         {loadingTeams ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-forest" />
@@ -442,7 +441,7 @@ export default function JoinTeamPage() {
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
             {filteredTeams.map((team) => {
               const sport = getSportById(team.sportId, sports);
               const availableSlots = Math.max(0, team.capacity - team.memberCount);
@@ -458,7 +457,7 @@ export default function JoinTeamPage() {
                 availableSlots > 0;
 
               return (
-                <div key={team.id} className="rounded-2xl">
+                <div key={team.id} className="rounded-2xl min-w-0">
                   <motion.div
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -466,7 +465,7 @@ export default function JoinTeamPage() {
                       }`}
                   >
                     <div>
-                      <div className="relative h-28 bg-forest-deep">
+                      <div className="relative h-20 sm:h-28 bg-forest-deep">
                         <img
                           src={getSportImage(sport || { id: team.sportId }, 480)}
                           alt={sport?.name || getSportName(team.sportId, sports)}
@@ -482,44 +481,44 @@ export default function JoinTeamPage() {
                           className="w-full h-full object-cover object-center opacity-75"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/25 to-transparent" />
-                        <div className="absolute top-3 left-3 flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded bg-forest/95 border border-gold/40 text-[11px] font-semibold text-cream">
+                        <div className="absolute top-2 left-2 flex items-center gap-1 max-w-[62%]">
+                          <span className="px-2 py-0.5 rounded bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream truncate">
                             {getSportName(team.sportId, sports)}
                           </span>
                         </div>
-                        <div className="absolute top-3 right-3">
-                          <span className={getStatusColor(team.status)}>{team.status}</span>
+                        <div className="absolute top-2 right-2">
+                          <span className={`${getStatusColor(team.status)} text-[9px] sm:text-[10px]`}>{team.status}</span>
                         </div>
                       </div>
 
-                      <div className="p-5">
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <h3 className="font-display text-xl font-bold text-forest uppercase truncate">
+                      <div className="p-2.5 sm:p-4">
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1 mb-1.5">
+                          <h3 className="font-display text-sm sm:text-lg font-bold text-forest uppercase truncate">
                             {team.name}
                           </h3>
-                          <span className="font-mono text-xs text-forest font-bold bg-stone/55 border border-stone-dark px-2 py-0.5 rounded">
+                          <span className="font-mono text-[10px] sm:text-xs text-forest font-bold bg-stone/55 border border-stone-dark px-1.5 py-0.5 rounded self-start flex-shrink-0">
                             {team.code}
                           </span>
                         </div>
 
-                        <div className="text-xs text-charcoal-muted flex items-center gap-1.5 mb-4">
-                          <Crown className="w-3.5 h-3.5 text-gold-ink" />
-                          Leader: <span className="text-charcoal font-medium">{team.leaderName || 'Student Leader'}</span>
+                        <div className="text-[11px] sm:text-xs text-charcoal-muted flex items-center gap-1 mb-2.5 truncate">
+                          <Crown className="w-3 h-3 text-gold-ink flex-shrink-0" />
+                          <span className="text-charcoal font-medium truncate">{team.leaderName || 'Student Leader'}</span>
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 text-center bg-cream border border-stone rounded-xl p-2.5 mb-4">
+                        <div className="grid grid-cols-3 gap-1 sm:gap-2 text-center bg-cream border border-stone rounded-xl p-1.5 sm:p-2 mb-2.5">
                           <div>
-                            <div className="text-[10px] text-charcoal-muted uppercase">Current</div>
-                            <div className="text-charcoal font-bold text-sm">{team.memberCount}</div>
+                            <div className="text-[9px] sm:text-[10px] text-charcoal-muted uppercase">Curr</div>
+                            <div className="text-charcoal font-bold text-xs sm:text-sm">{team.memberCount}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] text-charcoal-muted uppercase">Capacity</div>
-                            <div className="text-charcoal font-bold text-sm">{team.capacity}</div>
+                            <div className="text-[9px] sm:text-[10px] text-charcoal-muted uppercase">Cap</div>
+                            <div className="text-charcoal font-bold text-xs sm:text-sm">{team.capacity}</div>
                           </div>
                           <div>
-                            <div className="text-[10px] text-charcoal-muted uppercase">Open Slots</div>
+                            <div className="text-[9px] sm:text-[10px] text-charcoal-muted uppercase">Open</div>
                             <div
-                              className={`font-bold text-sm ${availableSlots > 0 ? 'text-success' : 'text-charcoal-muted'
+                              className={`font-bold text-xs sm:text-sm ${availableSlots > 0 ? 'text-success' : 'text-charcoal-muted'
                                 }`}
                             >
                               {availableSlots}
@@ -528,46 +527,46 @@ export default function JoinTeamPage() {
                         </div>
 
                         {wasRejected && !isPending && (
-                          <div className="text-[11px] text-terracotta-dark bg-terracotta/10 border border-terracotta/30 rounded-lg px-2.5 py-1.5 mb-2 font-medium">
-                            Your previous join request was declined by the team leader.
+                          <div className="text-[10px] sm:text-[11px] text-terracotta-dark bg-terracotta/10 border border-terracotta/30 rounded-lg px-2 py-1 mb-1.5 font-medium">
+                            Declined earlier.
                           </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="px-5 pb-5">
+                    <div className="px-2.5 sm:px-4 pb-3 sm:pb-4">
                       {isCurrentTeam ? (
-                        <Link to="/my-team" className="btn-secondary w-full text-xs py-2.5 border-success/60 text-success">
-                          Your Current Team
+                        <Link to="/my-team" className="btn-secondary w-full text-[11px] sm:text-xs py-2 border-success/60 text-success">
+                          Your Team
                         </Link>
                       ) : alreadyInTeam ? (
                         <button
                           type="button"
                           disabled
-                          className="w-full py-2.5 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-xs font-medium cursor-not-allowed"
+                          className="w-full py-2 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-[11px] sm:text-xs font-medium cursor-not-allowed truncate px-2"
                         >
-                          Leave Current Team First
+                          Leave Team First
                         </button>
                       ) : !isMySport ? (
                         <button
                           type="button"
                           disabled
-                          className="w-full py-2.5 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-xs font-medium cursor-not-allowed"
+                          className="w-full py-2 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-[11px] sm:text-xs font-medium cursor-not-allowed truncate px-2"
                         >
-                          Different Sport ({mySport?.name || 'Mismatch'})
+                          {mySport?.name || 'Other Sport'}
                         </button>
                       ) : isPending && existingReq ? (
-                        <div className="flex gap-2">
-                          <div className="flex-1 py-2.5 px-3 rounded-xl bg-gold/18 border border-gold/45 text-gold-ink text-xs font-semibold flex items-center justify-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5" /> Request Pending
+                        <div className="flex gap-1.5">
+                          <div className="flex-1 py-2 px-2 rounded-xl bg-gold/18 border border-gold/45 text-gold-ink text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 truncate">
+                            <Clock className="w-3 h-3 flex-shrink-0" /> Pending
                           </div>
                           <button
                             type="button"
                             onClick={() => handleCancelRequest(existingReq.id)}
                             disabled={cancellingId === existingReq.id}
-                            className="btn-ghost text-xs py-2 px-3 text-terracotta-dark border border-terracotta/35 hover:bg-terracotta/10"
+                            className="btn-ghost text-[11px] py-1.5 px-2 text-terracotta-dark border border-terracotta/35 hover:bg-terracotta/10"
                           >
-                            {cancellingId === existingReq.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Cancel'}
+                            {cancellingId === existingReq.id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Cancel'}
                           </button>
                         </div>
                       ) : canRequestJoin ? (
@@ -575,22 +574,22 @@ export default function JoinTeamPage() {
                           type="button"
                           onClick={() => handleRequestJoinCard(team)}
                           disabled={joiningId === team.id}
-                          className="btn-primary w-full text-xs py-2.5"
+                          className="btn-primary w-full text-[11px] sm:text-xs py-2"
                         >
                           {joiningId === team.id ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <UserPlus className="w-4 h-4" />
+                            <UserPlus className="w-3.5 h-3.5" />
                           )}
-                          {wasRejected ? 'Request Again' : 'Request to Join'}
+                          {wasRejected ? 'Request Again' : 'Request Join'}
                         </button>
                       ) : (
                         <button
                           type="button"
                           disabled
-                          className="w-full py-2.5 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-xs font-medium cursor-not-allowed"
+                          className="w-full py-2 rounded-xl bg-[#E4DCCB] text-[#6E7B73] text-[11px] sm:text-xs font-medium cursor-not-allowed"
                         >
-                          {team.status === 'full' ? 'Team Full' : 'Not Accepting Members'}
+                          {team.status === 'full' ? 'Team Full' : 'Closed'}
                         </button>
                       )}
                     </div>

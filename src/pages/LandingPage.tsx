@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   UserCheck,
   Rotate3d,
-  Search,
   ChevronDown,
   BookOpen,
   HelpCircle,
@@ -31,6 +30,7 @@ import {
 import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
 import BackToTop from '../components/ui/BackToTop';
+import StructuredSearchInput from '../components/ui/StructuredSearchInput';
 import ArenaBackdrop3D from '../components/three/ArenaBackdrop3D';
 import {
   HeroSportCarousel,
@@ -720,20 +720,16 @@ export default function LandingPage() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
-              <div className="relative sm:w-56">
-                <Search className="w-4 h-4 text-charcoal-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={arenaSearch}
-                  onChange={(e) => setArenaSearch(e.target.value)}
-                  placeholder="Search sports..."
-                  aria-label="Search sports"
-                  className="input-field pl-10 py-2 text-xs min-h-[42px]"
-                />
-              </div>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full lg:w-auto">
+              <StructuredSearchInput
+                value={arenaSearch}
+                onChange={setArenaSearch}
+                placeholder="Search sports..."
+                ariaLabel="Search sports"
+                className="w-full sm:w-60"
+              />
 
-              <div className="flex items-center gap-1.5 bg-cream border border-stone rounded-xl p-1 overflow-x-auto no-scrollbar">
+              <div className="flex flex-wrap items-center gap-1.5 bg-cream border border-stone rounded-xl p-1">
                 {filterTabs.map((tab) => {
                   const selected = arenaFilter === tab.id;
                   return (
@@ -836,7 +832,7 @@ export default function LandingPage() {
                         {activeSport.description}
                       </p>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-4">
                         <div className="p-3 rounded-2xl bg-cream border border-stone">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
                             Equipment &amp; Kit
@@ -855,7 +851,7 @@ export default function LandingPage() {
                               : `Leader invites up to ${activeSport.teamCapacity - 1} teammates; full squad unlocks QR pass.`}
                           </p>
                         </div>
-                        <div className="p-3 rounded-2xl bg-cream border border-stone">
+                        <div className="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-cream border border-stone">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-gold-ink mb-1">
                             Included Benefits
                           </div>
@@ -1138,7 +1134,7 @@ export default function LandingPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
               {[
                 {
                   q: 'Can I switch my sport after registering?',

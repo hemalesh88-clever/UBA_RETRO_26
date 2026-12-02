@@ -152,8 +152,8 @@ export default function AdminDashboard() {
           </div>
         </motion.div>
 
-        {/* KPI Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+        {/* KPI Grid (2 cards per row mobile/small, 4 per row large screens) */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {statCards.map((card, i) => (
             <div key={card.label} className="rounded-2xl">
               <motion.div

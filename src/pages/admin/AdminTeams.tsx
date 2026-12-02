@@ -11,8 +11,8 @@ import {
 } from '../../lib/firestore';
 import { useAppStore, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
-  Search,
   Trophy,
   Users,
   X,
@@ -271,52 +271,55 @@ export default function AdminTeams() {
           ))}
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input-field pl-10 py-2.5 text-sm"
-              placeholder={
-                tab === 'unassigned'
-                  ? 'Search unassigned student by name or roll...'
-                  : 'Search by team name, code, or leader...'
-              }
-            />
+        {/* Structured Search & Sport Filter */}
+        <div className="card p-3 sm:p-4">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+            <div className="sm:col-span-8">
+              <StructuredSearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder={
+                  tab === 'unassigned'
+                    ? 'Search unassigned student by name or roll...'
+                    : 'Search by team name, code, or leader...'
+                }
+                ariaLabel="Search teams"
+              />
+            </div>
+            <div className="sm:col-span-4">
+              <select
+                value={filterSport}
+                onChange={(e) => setFilterSport(e.target.value)}
+                aria-label="Filter teams by sport"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Sports</option>
+                <optgroup label="Outdoor Sports">
+                  {sports
+                    .filter((sp) => sp.active !== false && sp.category !== 'indoor')
+                    .map((sp) => (
+                      <option key={sp.id} value={sp.id}>{sp.name}</option>
+                    ))}
+                </optgroup>
+                <optgroup label="Indoor Sports">
+                  {sports
+                    .filter((sp) => sp.active !== false && sp.category === 'indoor')
+                    .map((sp) => (
+                      <option key={sp.id} value={sp.id}>{sp.name}</option>
+                    ))}
+                </optgroup>
+                {sports.some((sp) => sp.active === false) && (
+                  <optgroup label="Inactive / Historical">
+                    {sports
+                      .filter((sp) => sp.active === false)
+                      .map((sp) => (
+                        <option key={sp.id} value={sp.id}>{sp.name} (Inactive)</option>
+                      ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
           </div>
-          <select
-            value={filterSport}
-            onChange={(e) => setFilterSport(e.target.value)}
-            aria-label="Filter teams by sport"
-            className="input-field sm:w-56 py-2.5 text-sm"
-          >
-            <option value="all">All Sports</option>
-            <optgroup label="Outdoor Sports">
-              {sports
-                .filter((sp) => sp.active !== false && sp.category !== 'indoor')
-                .map((sp) => (
-                  <option key={sp.id} value={sp.id}>{sp.name}</option>
-                ))}
-            </optgroup>
-            <optgroup label="Indoor Sports">
-              {sports
-                .filter((sp) => sp.active !== false && sp.category === 'indoor')
-                .map((sp) => (
-                  <option key={sp.id} value={sp.id}>{sp.name}</option>
-                ))}
-            </optgroup>
-            {sports.some((sp) => sp.active === false) && (
-              <optgroup label="Inactive / Historical">
-                {sports
-                  .filter((sp) => sp.active === false)
-                  .map((sp) => (
-                    <option key={sp.id} value={sp.id}>{sp.name} (Inactive)</option>
-                  ))}
-              </optgroup>
-            )}
-          </select>
         </div>
 
         {/* Content Table */}
@@ -360,42 +363,37 @@ export default function AdminTeams() {
           </div>
         ) : (
           <>
-            {/* Mobile Team Cards */}
-            <div className="md:hidden space-y-3">
+            {/* Mobile Team Cards (2 per row) */}
+            <div className="md:hidden grid grid-cols-2 gap-2.5 sm:gap-3">
               {loading ? (
-                <div className="card text-center py-8 text-charcoal-muted text-sm">Loading teams...</div>
+                <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">Loading teams...</div>
               ) : filteredTeams.length === 0 ? (
-                <div className="card text-center py-8 text-charcoal-muted text-sm">No teams found</div>
+                <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">No teams found</div>
               ) : (
                 filteredTeams.map((team) => {
                   const leader = studentById.get(team.leaderId);
                   return (
-                    <div key={team.id} className="rounded-2xl">
-                      <div className="card p-4 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="font-display text-lg font-bold text-forest uppercase truncate">
-                              {team.name}
-                            </div>
-                            <div className="text-xs font-mono text-forest font-semibold">{team.code}</div>
+                    <div key={team.id} className="card p-3 flex flex-col justify-between gap-2.5 min-w-0">
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-start justify-between gap-1">
+                          <div className="font-display text-sm sm:text-base font-bold text-forest uppercase truncate">
+                            {team.name}
                           </div>
-                          <span className={getStatusColor(team.status)}>{team.status}</span>
+                          <span className={`${getStatusColor(team.status)} text-[9px] flex-shrink-0`}>{team.status}</span>
                         </div>
-                        <div className="flex flex-wrap gap-2 text-xs text-charcoal-muted">
-                          <span className="text-charcoal font-medium">{getSportName(team.sportId, sports)}</span>
-                          <span>•</span>
-                          <span>Leader: {leader?.name || team.leaderName || '—'}</span>
-                          <span>•</span>
-                          <span>{team.memberCount}/{team.capacity} Members</span>
+                        <div className="text-[11px] font-mono text-forest font-semibold truncate">{team.code}</div>
+                        <div className="text-[11px] text-charcoal font-medium truncate">{getSportName(team.sportId, sports)}</div>
+                        <div className="text-[10px] text-charcoal-muted truncate">
+                          {leader?.name || team.leaderName || '—'} · {team.memberCount}/{team.capacity}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => openManageModal(team)}
-                          className="btn-secondary w-full py-2 text-xs min-h-[40px]"
-                        >
-                          <Trophy className="w-3.5 h-3.5" /> Manage Team
-                        </button>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => openManageModal(team)}
+                        className="btn-secondary w-full py-1.5 text-[11px] min-h-[34px]"
+                      >
+                        <Trophy className="w-3 h-3" /> Manage
+                      </button>
                     </div>
                   );
                 })

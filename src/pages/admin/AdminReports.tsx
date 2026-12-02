@@ -11,7 +11,6 @@ import {
   Crown,
   ClipboardList,
   Loader2,
-  Search,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
@@ -22,6 +21,7 @@ import {
   Layers,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 import { getAllSportsAdmin, getAllStudents, getTeamsByStatus } from '../../lib/firestore';
 import { formatGoodsSummary } from '../../data/officialGoods';
@@ -769,59 +769,63 @@ export default function AdminReports() {
           })}
         </div>
 
-        {/* Search & Filters */}
-        <div className="card p-4 flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search records by name, roll number, team, goods, code, email..."
-              className="input-field pl-10 py-2 text-sm"
-            />
+        {/* Structured Search & Filters */}
+        <div className="card p-3 sm:p-4">
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+            <div className="col-span-2 lg:col-span-6">
+              <StructuredSearchInput
+                value={searchQuery}
+                onChange={(val) => {
+                  setSearchQuery(val);
+                  setPage(1);
+                }}
+                placeholder="Search records by name, roll, team, goods, code..."
+                ariaLabel="Search reports"
+              />
+            </div>
+            <div className="col-span-1 lg:col-span-3">
+              <select
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value as 'all' | 'outdoor' | 'indoor');
+                  setSportFilter('all');
+                  setPage(1);
+                }}
+                aria-label="Filter report by sport category"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Categories</option>
+                <option value="outdoor">Outdoor Sports</option>
+                <option value="indoor">Indoor Sports</option>
+              </select>
+            </div>
+            <div className="col-span-1 lg:col-span-3">
+              <select
+                value={sportFilter}
+                onChange={(e) => {
+                  setSportFilter(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filter report by sport"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Sports</option>
+                {sports
+                  .filter((sp) =>
+                    categoryFilter === 'all'
+                      ? true
+                      : categoryFilter === 'indoor'
+                      ? sp.category === 'indoor'
+                      : sp.category !== 'indoor'
+                  )
+                  .map((sp) => (
+                    <option key={sp.id} value={sp.id}>
+                      {sp.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
           </div>
-          <select
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value as 'all' | 'outdoor' | 'indoor');
-              setSportFilter('all');
-              setPage(1);
-            }}
-            aria-label="Filter report by sport category"
-            className="input-field sm:w-44 py-2 text-sm"
-          >
-            <option value="all">All Categories</option>
-            <option value="outdoor">Outdoor Sports</option>
-            <option value="indoor">Indoor Sports</option>
-          </select>
-          <select
-            value={sportFilter}
-            onChange={(e) => {
-              setSportFilter(e.target.value);
-              setPage(1);
-            }}
-            aria-label="Filter report by sport"
-            className="input-field sm:w-56 py-2 text-sm"
-          >
-            <option value="all">All Sports</option>
-            {sports
-              .filter((sp) =>
-                categoryFilter === 'all'
-                  ? true
-                  : categoryFilter === 'indoor'
-                  ? sp.category === 'indoor'
-                  : sp.category !== 'indoor'
-              )
-              .map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.name}
-                </option>
-              ))}
-          </select>
         </div>
 
         {/* Custom Attribute / Column Picker */}

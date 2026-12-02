@@ -18,12 +18,12 @@ import {
   Crown,
   Clock,
   Trophy,
-  Search,
   UserCheck,
   ShoppingBag,
   ShieldCheck,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 import {
   confirmStudentGoodsDelivery,
@@ -1241,15 +1241,13 @@ export default function AdminQRScanner() {
                 </button>
               </div>
 
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-charcoal-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  value={teamSearch}
-                  onChange={(e) => setTeamSearch(e.target.value)}
-                  placeholder="Search team name, UBA-code, or sport..."
-                  className="input-field pl-8 py-2 text-xs"
-                />
-              </div>
+              <StructuredSearchInput
+                value={teamSearch}
+                onChange={setTeamSearch}
+                placeholder="Search team name, UBA-code, or sport..."
+                ariaLabel="Search checked-in or waiting teams"
+                compact
+              />
 
               {loadingTeams ? (
                 <div className="py-6 flex items-center justify-center gap-2 text-xs text-charcoal-muted">

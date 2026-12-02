@@ -13,6 +13,7 @@ import {
 import { useAppStore, type CustomSportField, type SportData } from '../../store/appStore';
 import { getSportCategoryLabel, getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import AdminLayout from '../../components/layout/AdminLayout';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
   Plus,
   Edit2,
@@ -23,7 +24,6 @@ import {
   Sparkles,
   Users,
   Settings2,
-  Search,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -570,14 +570,14 @@ export default function AdminSports() {
           )}
         </AnimatePresence>
 
-        {/* Search & Official Category Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        {/* Structured Search & Category Filter Toolbar */}
+        <div className="card p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {(
               [
                 { id: 'all', label: `All (${sports.length})` },
-                { id: 'outdoor', label: `Outdoor Sports (${sports.filter((s) => s.category !== 'indoor').length})` },
-                { id: 'indoor', label: `Indoor Sports (${sports.filter((s) => s.category === 'indoor').length})` },
+                { id: 'outdoor', label: `Outdoor (${sports.filter((s) => s.category !== 'indoor').length})` },
+                { id: 'indoor', label: `Indoor (${sports.filter((s) => s.category === 'indoor').length})` },
                 { id: 'active', label: `Active (${sports.filter((s) => s.active).length})` },
                 { id: 'inactive', label: `Inactive (${sports.filter((s) => !s.active).length})` },
               ] as const
@@ -586,10 +586,10 @@ export default function AdminSports() {
                 key={f.id}
                 type="button"
                 onClick={() => setCategoryFilter(f.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                   categoryFilter === f.id
                     ? 'bg-forest text-white shadow-sm'
-                    : 'bg-cream-surface border border-stone text-charcoal-muted hover:text-forest'
+                    : 'bg-cream border border-stone text-charcoal-muted hover:text-forest'
                 }`}
               >
                 {f.label}
@@ -597,20 +597,16 @@ export default function AdminSports() {
             ))}
           </div>
 
-          <div className="relative sm:w-64">
-            <Search className="w-4 h-4 text-charcoal-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search sport by name..."
-              aria-label="Search sports"
-              className="input-field pl-10 py-2 text-xs"
-            />
-          </div>
+          <StructuredSearchInput
+            value={searchQuery}
+            onChange={setSearchQuery}
+            placeholder="Search sport by name..."
+            ariaLabel="Search sports"
+            className="w-full lg:w-72"
+          />
         </div>
 
-        {/* Sports Grid */}
+        {/* Sports Grid (2 per row on mobile/small screens, 4 per row on large screens) */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-forest" />
@@ -620,11 +616,11 @@ export default function AdminSports() {
             No sports match your current filter.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 lg:gap-5">
             {filteredSports.map((sport, i) => {
               const counts = sportCounts.get(sport.id) || { registrations: 0, teams: 0 };
               return (
-              <div key={sport.id} className="rounded-2xl">
+              <div key={sport.id} className="rounded-2xl min-w-0">
                 <motion.div
                   initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -634,7 +630,7 @@ export default function AdminSports() {
                   }`}
                 >
                 <div>
-                  <div className="relative h-36 bg-forest-deep">
+                  <div className="relative h-24 sm:h-32 bg-forest-deep">
                     <img
                       src={getSportImage(sport, 480)}
                       alt={sport.name}
@@ -645,38 +641,38 @@ export default function AdminSports() {
                       className="w-full h-full object-cover object-center"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/25 to-transparent" />
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                      <span className="px-2 py-0.5 rounded bg-forest/90 border border-gold/40 text-[11px] text-cream font-mono">
+                    <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center gap-1">
+                      <span className="px-1.5 py-0.5 rounded bg-forest/90 border border-gold/40 text-[10px] text-cream font-mono">
                         #{sport.displayOrder}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-forest-deep/85 border border-white/20 text-[10px] text-cream uppercase tracking-wider font-semibold">
-                        {getSportCategoryLabel(sport.category)}
+                      <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-forest-deep/85 border border-white/20 text-[9px] text-cream uppercase tracking-wider font-semibold">
+                        {getSportCategoryLabel(sport.category).replace(' Sports', '')}
                       </span>
-                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-cream text-forest border border-gold/50' : 'bg-terracotta text-white'}`}>
-                        {sport.active ? 'Active' : 'Inactive'}
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-cream text-forest border border-gold/50' : 'bg-terracotta text-white'}`}>
+                        {sport.active ? 'Active' : 'Off'}
                       </span>
                     </div>
                   </div>
-                  <div className="p-5">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <h3 className="font-display text-xl font-bold text-forest uppercase">{sport.name}</h3>
-                      <span className="text-xs font-semibold text-gold-ink flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-forest" /> {sport.teamCapacity}
+                  <div className="p-2.5 sm:p-4">
+                    <div className="flex items-center justify-between gap-1.5 mb-1">
+                      <h3 className="font-display text-sm sm:text-lg font-bold text-forest uppercase truncate">{sport.name}</h3>
+                      <span className="text-[11px] font-semibold text-gold-ink flex items-center gap-1 flex-shrink-0">
+                        <Users className="w-3 h-3 text-forest" /> {sport.teamCapacity}
                       </span>
                     </div>
-                    <p className="text-charcoal-muted text-xs line-clamp-2 mb-3">{sport.description}</p>
-                    <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                      <div className="px-2.5 py-1.5 rounded-lg bg-cream border border-stone">
-                        <span className="text-charcoal-muted">Registrations:</span>{' '}
+                    <p className="text-charcoal-muted text-[11px] sm:text-xs line-clamp-2 mb-2.5">{sport.description}</p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[10px] sm:text-xs mb-2">
+                      <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate">
+                        <span className="text-charcoal-muted">Reg:</span>{' '}
                         <strong className="text-forest tabular-nums">{counts.registrations}</strong>
                       </div>
-                      <div className="px-2.5 py-1.5 rounded-lg bg-cream border border-stone">
+                      <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate">
                         <span className="text-charcoal-muted">Teams:</span>{' '}
                         <strong className="text-forest tabular-nums">{counts.teams}</strong>
                       </div>
                     </div>
                     {sport.customFields && sport.customFields.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="hidden sm:flex flex-wrap gap-1">
                         {sport.customFields.map((cf) => (
                           <span key={cf.id} className="badge badge-forest text-[10px]">
                             {cf.label}
@@ -687,18 +683,18 @@ export default function AdminSports() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 px-5 pb-5 pt-3 border-t border-stone">
+                <div className="flex items-center gap-1.5 px-2.5 sm:px-4 pb-3 pt-2 border-t border-stone">
                   <button
                     type="button"
                     onClick={() => openEdit(sport)}
-                    className="btn-secondary text-xs py-2 px-3 min-h-[36px] flex-1"
+                    className="btn-secondary text-[11px] sm:text-xs py-1.5 px-2 sm:px-3 min-h-[32px] flex-1"
                   >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit
+                    <Edit2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => handleToggleActive(sport)}
-                    className="btn-secondary text-xs py-2 px-3 min-h-[36px] flex-1"
+                    className="btn-secondary text-[11px] sm:text-xs py-1.5 px-2 sm:px-3 min-h-[32px] flex-1"
                   >
                     {sport.active ? 'Disable' : 'Enable'}
                   </button>
@@ -706,10 +702,10 @@ export default function AdminSports() {
                     type="button"
                     onClick={() => handleDelete(sport.id, sport.name)}
                     aria-label={`Delete ${sport.name}`}
-                    className="p-2 text-terracotta hover:bg-terracotta/12 rounded-lg transition-colors"
+                    className="p-1.5 sm:p-2 text-terracotta hover:bg-terracotta/12 rounded-lg transition-colors flex-shrink-0"
                     title="Delete sport"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   </button>
                 </div>
               </motion.div>

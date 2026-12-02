@@ -8,8 +8,8 @@ import {
 } from '../../lib/firestore';
 import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
+import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
-  Search,
   Edit2,
   X,
   Check,
@@ -179,101 +179,105 @@ export default function AdminStudents() {
           ))}
         </div>
 
-        {/* Filter & Search Bar */}
-        <div className="card p-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-charcoal-muted" />
-              <input
+        {/* Structured Search & Filters Toolbar */}
+        <div className="card p-3 sm:p-4">
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-center">
+            <div className="col-span-2 lg:col-span-5">
+              <StructuredSearchInput
                 value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
+                onChange={(val) => {
+                  setSearch(val);
                   setPage(1);
                 }}
-                className="input-field pl-10 py-2.5 text-sm"
                 placeholder="Search name, email, roll, mobile..."
+                ariaLabel="Search students"
               />
             </div>
 
-            <select
-              value={filterSport}
-              onChange={(e) => {
-                setFilterSport(e.target.value);
-                setPage(1);
-              }}
-              className="input-field py-2.5 text-sm"
-            >
-              <option value="all">All Sports</option>
-              {sports.map((sp) => (
-                <option key={sp.id} value={sp.id}>{sp.name}</option>
-              ))}
-            </select>
+            <div className="col-span-1 lg:col-span-3">
+              <select
+                value={filterSport}
+                onChange={(e) => {
+                  setFilterSport(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filter students by sport"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Sports</option>
+                {sports.map((sp) => (
+                  <option key={sp.id} value={sp.id}>{sp.name}</option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              value={filterTeam}
-              onChange={(e) => {
-                setFilterTeam(e.target.value as 'all' | 'assigned' | 'unassigned');
-                setPage(1);
-              }}
-              className="input-field py-2.5 text-sm"
-            >
-              <option value="all">All Team States</option>
-              <option value="assigned">Assigned to Team</option>
-              <option value="unassigned">Unassigned Only</option>
-            </select>
+            <div className="col-span-1 lg:col-span-2">
+              <select
+                value={filterTeam}
+                onChange={(e) => {
+                  setFilterTeam(e.target.value as 'all' | 'assigned' | 'unassigned');
+                  setPage(1);
+                }}
+                aria-label="Filter students by team state"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Team States</option>
+                <option value="assigned">Assigned to Team</option>
+                <option value="unassigned">Unassigned Only</option>
+              </select>
+            </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value as 'date' | 'name' | 'roll');
-                setPage(1);
-              }}
-              className="input-field py-2.5 text-sm"
-            >
-              <option value="date">Sort: Latest Registered</option>
-              <option value="name">Sort: Name (A–Z)</option>
-              <option value="roll">Sort: Roll Number</option>
-            </select>
+            <div className="col-span-2 lg:col-span-2">
+              <select
+                value={sortBy}
+                onChange={(e) => {
+                  setSortBy(e.target.value as 'date' | 'name' | 'roll');
+                  setPage(1);
+                }}
+                aria-label="Sort students"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="date">Sort: Latest Registered</option>
+                <option value="name">Sort: Name (A–Z)</option>
+                <option value="roll">Sort: Roll Number</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        {/* Mobile Cards */}
-        <div className="md:hidden space-y-3">
+        {/* Mobile Cards (2 per row) */}
+        <div className="md:hidden grid grid-cols-2 gap-2.5 sm:gap-3">
           {loading ? (
-            <div className="card text-center py-8 text-charcoal-muted text-sm">Loading student records...</div>
+            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">Loading student records...</div>
           ) : paginated.length === 0 ? (
-            <div className="card text-center py-8 text-charcoal-muted text-sm">No students match your filters</div>
+            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">No students match your filters</div>
           ) : (
             paginated.map((s) => {
               const team = s.teamId ? teamMap.get(s.teamId) : undefined;
               return (
-                <div key={s.uid} className="card p-4 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-semibold text-forest truncate">{s.name}</div>
-                      <div className="text-xs text-charcoal-muted truncate">{s.email}</div>
+                <div key={s.uid} className="card p-3 flex flex-col justify-between gap-2 min-w-0">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div className="font-semibold text-xs sm:text-sm text-forest truncate">{s.name}</div>
+                      <button
+                        type="button"
+                        onClick={() => openStudentModal(s)}
+                        aria-label={`Edit ${s.name}`}
+                        className="w-7 h-7 rounded-full border border-stone-dark text-forest hover:bg-forest hover:text-cream inline-flex items-center justify-center flex-shrink-0 transition-colors"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openStudentModal(s)}
-                      className="btn-secondary py-1.5 px-3 text-xs min-h-[36px]"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" /> Edit
-                    </button>
+                    <div className="text-[11px] font-mono text-gold-ink font-semibold truncate">{s.rollNumber}</div>
+                    <div className="text-[11px] text-charcoal-muted truncate">{formatStudentAcademic(s)}</div>
+                    <div className="text-[11px] font-medium text-charcoal truncate">{getSportName(s.selectedSport, sports)}</div>
                   </div>
-                  <div className="flex flex-wrap gap-2 text-xs text-charcoal-muted">
-                    <span className="font-mono text-gold-ink font-semibold">{s.rollNumber}</span>
-                    <span>•</span>
-                    <span>{formatStudentAcademic(s)}</span>
-                    <span>•</span>
-                    <span className="text-charcoal font-medium">{getSportName(s.selectedSport, sports)}</span>
-                  </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-stone text-xs">
-                    <span className="font-mono text-charcoal-muted">{s.mobile}</span>
+                  <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-stone text-[10px]">
+                    <span className="font-mono text-charcoal-muted truncate">{s.mobile}</span>
                     {team ? (
-                      <span className="badge badge-green">{team.name}</span>
+                      <span className="badge badge-green text-[9px] truncate max-w-[82px]">{team.name}</span>
                     ) : (
-                      <span className="badge badge-stone">Unassigned</span>
+                      <span className="badge badge-stone text-[9px]">Unassigned</span>
                     )}
                   </div>
                 </div>
