@@ -21,9 +21,10 @@ export default function IntroOverlay() {
   const { visible, phase, prefersReducedMotion, startTimeRef } = useIntroLifecycle();
 
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
+    <>
+      <AnimatePresence>
+        {visible && (
+          <motion.div
           role="dialog"
           aria-modal="true"
           aria-label="Unnat Bharat Abhiyan Intro"
@@ -105,14 +106,15 @@ export default function IntroOverlay() {
               </div>
             </motion.div>
           </div>
-
-          <IntroAudio
-            visible={visible}
-            prefersReducedMotion={prefersReducedMotion}
-            startTimeRef={startTimeRef}
-          />
         </motion.div>
-      )}
-    </AnimatePresence>
+        )}
+      </AnimatePresence>
+
+      <IntroAudio
+        visible={visible}
+        prefersReducedMotion={prefersReducedMotion}
+        startTimeRef={startTimeRef}
+      />
+    </>
   );
 }
