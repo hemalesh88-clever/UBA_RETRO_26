@@ -626,24 +626,15 @@ export default function AdminReports() {
   return (
     <AdminLayout>
       <div className="space-y-5">
-        {/* Top-Left Institutional RIT Brand Header + Global Refresh */}
+        {/* Header + Global Refresh */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cream-surface border border-stone rounded-2xl p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="bg-forest px-3 py-2 rounded-xl border border-gold/40 flex-shrink-0 shadow-sm">
-              <img
-                src="/logos/rit-logo.png"
-                alt="Rajalakshmi Institute of Technology"
-                className="h-8 w-auto object-contain"
-              />
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
-                Reports &amp; Exports
-              </h1>
-              <p className="text-charcoal-muted text-xs sm:text-sm mt-1 truncate">
-                Structured multi-level reporting with custom attribute selection &amp; branded A4 PDF output
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
+              Reports &amp; Exports
+            </h1>
+            <p className="text-charcoal-muted text-xs sm:text-sm mt-1 truncate">
+              Structured multi-level reporting with custom attribute selection &amp; branded A4 PDF output
+            </p>
           </div>
 
           <button
