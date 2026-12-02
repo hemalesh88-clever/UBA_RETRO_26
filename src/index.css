@@ -127,11 +127,16 @@
 
   /* 16px on mobile prevents iOS Safari auto-zoom on input focus */
   .input-field {
-    @apply w-full bg-cream-elevated border border-stone-dark rounded-xl px-4 py-3 min-h-[44px] text-base sm:text-sm text-charcoal placeholder-charcoal-muted/65 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/20 transition-colors duration-150 disabled:bg-stone/40 disabled:text-[#6E7B73] disabled:cursor-not-allowed;
+    @apply w-full bg-cream-elevated border border-stone-dark rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-charcoal placeholder-charcoal-muted/65 focus:outline-none focus:border-forest focus:ring-2 focus:ring-forest/20 transition-colors duration-150 disabled:bg-stone/40 disabled:text-[#6E7B73] disabled:cursor-not-allowed;
+  }
+
+  input.input-field,
+  select.input-field {
+    height: 44px;
   }
 
   .label {
-    @apply text-xs font-semibold uppercase tracking-wider text-charcoal-muted mb-1.5 block;
+    @apply text-[11px] font-semibold uppercase tracking-wider text-charcoal-muted mb-1.5 block leading-none;
   }
 
   .section-title {

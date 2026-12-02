@@ -230,7 +230,7 @@ export default function App() {
 
       if (currentUser && user && currentUser.uid === user.uid) {
         try {
-          const adminStatus = await isAdminUser(currentUser.uid).catch(() => false);
+          const adminStatus = await isAdminUser(currentUser.uid, false, currentUser.email).catch(() => false);
           if (!active) return;
 
           const settings = useAppStore.getState().eventSettings;
@@ -299,7 +299,7 @@ export default function App() {
           let profileFetchFailed = false;
           const currentStore = useAppStore.getState();
           try {
-            initialProfile = await getStudentProfile(currentUser.uid);
+            initialProfile = await getStudentProfile(currentUser.uid, currentUser.email);
           } catch {
             profileFetchFailed = true;
             if (currentStore.user?.uid === currentUser.uid && currentStore.studentProfile) {
@@ -324,7 +324,8 @@ export default function App() {
             isLoading: false,
           });
 
-          unsubProfile = subscribeStudentProfile(currentUser.uid, (profile) => {
+          const profileDocUid = initialProfile?.uid || currentUser.uid;
+          unsubProfile = subscribeStudentProfile(profileDocUid, (profile) => {
             if (profile) {
               syncExistingStudentSavedAccount(
                 profile.email || currentUser.email,

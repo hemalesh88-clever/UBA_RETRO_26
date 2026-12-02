@@ -76,8 +76,8 @@ export default function LoginPage() {
     setAuthConfigError(null);
     try {
       const [adminStatus, profile] = await Promise.all([
-        isAdminUser(user.uid).catch(() => false),
-        getStudentProfile(user.uid),
+        isAdminUser(user.uid, false, user.email).catch(() => false),
+        getStudentProfile(user.uid, user.email),
       ]);
       setAuthSession({
         user,
@@ -120,7 +120,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-      const adminStatus = await isAdminUser(cred.user.uid).catch(() => false);
+      const adminStatus = await isAdminUser(cred.user.uid, false, cred.user.email || email.trim()).catch(() => false);
       if (!adminStatus && !validateAuthorizedEmail(cred.user.email || email.trim(), allowedDomains)) {
         await signOut(auth).catch(() => {});
         const domainMsg = `Only official RIT college emails (${formatAuthorizedDomainsLabel(allowedDomains)}) are permitted.`;
@@ -134,12 +134,14 @@ export default function LoginPage() {
 
       let profile = null;
       try {
-        profile = await getStudentProfile(cred.user.uid);
+        profile = await getStudentProfile(cred.user.uid, cred.user.email || email.trim());
         if (!profile && !adminStatus) {
           const accountEmailCheck = normalizeEmail(cred.user.email || email.trim());
           const lockUid = await getStudentEmailLockUid(accountEmailCheck).catch(() => null);
           if (lockUid && lockUid === cred.user.uid) {
-            profile = await getStudentProfile(cred.user.uid);
+            profile = await getStudentProfile(cred.user.uid, accountEmailCheck);
+          } else if (lockUid && lockUid !== cred.user.uid) {
+            profile = await getStudentProfile(lockUid, accountEmailCheck).catch(() => null);
           }
         }
       } catch {

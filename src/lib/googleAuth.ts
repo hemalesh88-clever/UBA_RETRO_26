@@ -300,9 +300,8 @@ export async function completeStudentGoogleAuth(
     ? settings.authorizedDomains
     : DEFAULT_AUTHORIZED_DOMAINS;
 
-  const adminStatus = await isAdminUser(user.uid).catch(() => false);
-
   const email = user.email || '';
+  const adminStatus = await isAdminUser(user.uid, false, email).catch(() => false);
   if (!adminStatus && !validateAuthorizedEmail(email, liveDomains)) {
     try {
       await user.delete();
@@ -325,17 +324,18 @@ export async function completeStudentGoogleAuth(
   let profileVerified = false;
   let firestoreWarning: string | null = null;
   try {
-    profile = await getStudentProfile(user.uid);
+    profile = await getStudentProfile(user.uid, email);
     if (!profile && !adminStatus && email) {
       const emailLockUid = await getStudentEmailLockUid(email).catch(() => null);
       if (emailLockUid && emailLockUid === user.uid) {
-        profile = await getStudentProfile(user.uid);
+        profile = await getStudentProfile(user.uid, email);
       } else if (emailLockUid && emailLockUid !== user.uid) {
-        throw new GoogleAuthError(
-          'This college email is already registered under another sign-in credential. Please sign in with your password or original account.',
-          'auth/email-already-registered',
-          false
-        );
+        // Re-check whether emailLockUid actually resolves to a readable existing student;
+        // if an orphan lock remains without a student doc, allow 1-time registration reclaim.
+        const lockedProfile = await getStudentProfile(emailLockUid, email).catch(() => null);
+        if (lockedProfile) {
+          profile = lockedProfile;
+        }
       }
     }
     profileVerified = true;

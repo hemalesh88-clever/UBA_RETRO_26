@@ -309,10 +309,11 @@ export async function checkStudentLockExists(
   return snap.exists();
 }
 
-export async function getStudentEmailLockUid(email: string): Promise<string | null> {
-  const cleanEmail = normalizeEmail(email);
-  if (!cleanEmail) return null;
-  const ref = doc(db, 'studentUniqueLocks', lockId('email', cleanEmail));
+export async function getStudentLockOwnerUid(
+  type: 'mobile' | 'roll' | 'email',
+  value: string
+): Promise<string | null> {
+  const ref = doc(db, 'studentUniqueLocks', lockId(type, value));
   try {
     const serverSnap = await getDocFromServer(ref);
     return serverSnap.exists() ? String(serverSnap.data()?.uid || '') || null : null;
@@ -324,6 +325,12 @@ export async function getStudentEmailLockUid(email: string): Promise<string | nu
     }
     throw err;
   }
+}
+
+export async function getStudentEmailLockUid(email: string): Promise<string | null> {
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanEmail) return null;
+  return getStudentLockOwnerUid('email', cleanEmail);
 }
 
 export async function createStudentProfileAtomically(
@@ -348,55 +355,69 @@ export async function createStudentProfileAtomically(
     ? !(await getDocs(query(collection(db, 'sports'), limit(1)))).empty
     : false;
 
-  await runTxWithRetry(async (tx) => {
-    const [existingStudent, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
-      tx.get(studentRef),
-      tx.get(mobileLockRef),
-      tx.get(rollLockRef),
-      tx.get(emailLockRef),
-      sportRef ? tx.get(sportRef) : Promise.resolve(null),
-    ]);
+  let conflictLock: { mobile?: boolean; roll?: boolean; email?: boolean } = {};
+  try {
+    await runTxWithRetry(async (tx) => {
+      const [existingStudent, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
+        tx.get(studentRef),
+        tx.get(mobileLockRef),
+        tx.get(rollLockRef),
+        tx.get(emailLockRef),
+        sportRef ? tx.get(sportRef) : Promise.resolve(null),
+      ]);
 
-    if (existingStudent.exists()) {
-      throw new Error('Student profile already exists for this account.');
-    }
-    if (mSnap.exists()) {
-      throw new Error('This mobile number is already registered.');
-    }
-    if (rSnap.exists()) {
-      throw new Error('This roll number is already registered.');
-    }
-    if (eSnap.exists()) {
-      throw new Error('This email address is already registered.');
-    }
+      if (existingStudent.exists()) {
+        throw new Error('Student profile already exists for this account.');
+      }
 
-    if (cleanSport) {
-      if (sportSnap && sportSnap.exists()) {
-        if (sportSnap.data().active === false) {
-          throw new Error(`"${sportSnap.data().name || cleanSport}" is currently inactive or unavailable.`);
+      conflictLock = {
+        mobile: mSnap.exists() && mSnap.data()?.uid !== uid,
+        roll: rSnap.exists() && rSnap.data()?.uid !== uid,
+        email: eSnap.exists() && eSnap.data()?.uid !== uid,
+      };
+
+      if (cleanSport) {
+        if (sportSnap && sportSnap.exists()) {
+          if (sportSnap.data().active === false) {
+            throw new Error(`"${sportSnap.data().name || cleanSport}" is currently inactive or unavailable.`);
+          }
+        } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(cleanSport)) {
+          throw new Error('Selected sport does not exist or is currently unavailable.');
         }
-      } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(cleanSport)) {
-        throw new Error('Selected sport does not exist or is currently unavailable.');
+      }
+
+      tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
+      tx.set(rollLockRef, { uid, type: 'roll', createdAt: serverTimestamp() });
+      tx.set(emailLockRef, { uid, type: 'email', createdAt: serverTimestamp() });
+
+      tx.set(studentRef, {
+        ...data,
+        selectedSport: cleanSport,
+        uid,
+        mobile,
+        email,
+        rollNumber,
+        teamId: null,
+        teamRole: null,
+        status: 'active',
+        registrationDate: serverTimestamp(),
+      });
+    });
+  } catch (err: unknown) {
+    const code = extractFirebaseErrorCode(err);
+    if (code === 'permission-denied') {
+      if (conflictLock.email) {
+        throw new Error('This email address is already registered.');
+      }
+      if (conflictLock.roll) {
+        throw new Error('This roll number is already registered.');
+      }
+      if (conflictLock.mobile) {
+        throw new Error('This mobile number is already registered.');
       }
     }
-
-    tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
-    tx.set(rollLockRef, { uid, type: 'roll', createdAt: serverTimestamp() });
-    tx.set(emailLockRef, { uid, type: 'email', createdAt: serverTimestamp() });
-
-    tx.set(studentRef, {
-      ...data,
-      selectedSport: cleanSport,
-      uid,
-      mobile,
-      email,
-      rollNumber,
-      teamId: null,
-      teamRole: null,
-      status: 'active',
-      registrationDate: serverTimestamp(),
-    });
-  });
+    throw err;
+  }
   invalidateStudentReadCaches();
 }
 
@@ -416,12 +437,16 @@ function mapStudentDoc(id: string, data: Record<string, unknown>): StudentProfil
   } as StudentProfile;
 }
 
-export async function getStudentProfile(uid: string): Promise<StudentProfile | null> {
+export async function getStudentProfile(
+  uid: string,
+  emailHint?: string | null
+): Promise<StudentProfile | null> {
   const ref = doc(db, 'students', uid);
   try {
     const serverSnap = await getDocFromServer(ref);
-    if (!serverSnap.exists()) return null;
-    return mapStudentDoc(serverSnap.id, serverSnap.data());
+    if (serverSnap.exists()) {
+      return mapStudentDoc(serverSnap.id, serverSnap.data());
+    }
   } catch (err: unknown) {
     const code = extractFirebaseErrorCode(err);
     if (code === 'unavailable' || code === 'failed-precondition') {
@@ -432,6 +457,34 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
     }
     throw err;
   }
+
+  const cleanEmail = normalizeEmail(emailHint || auth.currentUser?.email || '');
+  if (cleanEmail) {
+    const lockUid = await getStudentEmailLockUid(cleanEmail).catch(() => null);
+    if (lockUid && lockUid !== uid) {
+      try {
+        const lockStudentSnap = await getDocFromServer(doc(db, 'students', lockUid));
+        if (lockStudentSnap.exists()) {
+          return mapStudentDoc(lockStudentSnap.id, lockStudentSnap.data());
+        }
+      } catch {
+        // Ignore if email is not verified yet or inaccessible
+      }
+    }
+
+    try {
+      const emailSnap = await getDocs(
+        query(collection(db, 'students'), where('email', '==', cleanEmail), limit(1))
+      );
+      if (!emailSnap.empty) {
+        return mapStudentDoc(emailSnap.docs[0].id, emailSnap.docs[0].data());
+      }
+    } catch {
+      // Unverified email/password callers cannot list; direct UID lookup still applies
+    }
+  }
+
+  return null;
 }
 
 export function subscribeStudentProfile(
@@ -2986,7 +3039,11 @@ export async function updateEventSettings(
 
 // ─── Admin & Audit Logs ──────────────────────────────────────────────────────
 
-export async function isAdminUser(uid: string, forceRefreshToken = false): Promise<boolean> {
+export async function isAdminUser(
+  uid: string,
+  forceRefreshToken = false,
+  emailHint?: string | null
+): Promise<boolean> {
   const current = auth.currentUser;
   let hasAdminClaim = false;
   if (current && current.uid === uid) {
@@ -3006,7 +3063,30 @@ export async function isAdminUser(uid: string, forceRefreshToken = false): Promi
     }
   } catch {
     if (!forceRefreshToken && hasAdminClaim) return true;
-    return false;
+  }
+
+  const cleanEmail = normalizeEmail(emailHint || current?.email || '');
+  if (cleanEmail) {
+    try {
+      const emailDocRef = doc(db, 'adminUsers', cleanEmail);
+      const emailDocSnap = forceRefreshToken
+        ? await getDocFromServer(emailDocRef)
+        : await getDoc(emailDocRef);
+      if (emailDocSnap.exists()) {
+        return emailDocSnap.data().status === 'active';
+      }
+    } catch {
+      // Ignore missing or unpermitted direct email-keyed admin lookup
+    }
+
+    try {
+      const q = query(collection(db, 'adminUsers'), where('email', '==', cleanEmail), limit(3));
+      const snap = await getDocs(q);
+      const activeMatch = snap.docs.find((d) => d.data().status === 'active');
+      if (activeMatch) return true;
+    } catch {
+      // Unverified callers cannot query adminUsers by email
+    }
   }
 
   return hasAdminClaim;

@@ -172,13 +172,30 @@ service cloud.firestore {
                isAuthorizedEmailDomain(request.auth.token.email)));
     }
 
+    // Verify the caller owns a record via an Auth-verified email address.
+    function isVerifiedEmailRecord(data) {
+      return request.auth != null &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email is string &&
+             data != null &&
+             'email' in data &&
+             data.email is string &&
+             data.email.lower() == request.auth.token.email.lower();
+    }
+
     // Check if the caller is an active admin: an explicit adminUsers/{uid} record
     // takes precedence so revoked admins are blocked immediately even before token expiry.
     function isActiveAdmin() {
       return request.auth != null &&
              (exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
                ? get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.status == 'active'
-               : ('admin' in request.auth.token && request.auth.token.admin == true));
+               : (('email' in request.auth.token &&
+                   request.auth.token.email is string &&
+                   request.auth.token.email_verified == true &&
+                   exists(/databases/$(database)/documents/adminUsers/$(request.auth.token.email.lower())) &&
+                   get(/databases/$(database)/documents/adminUsers/$(request.auth.token.email.lower())).data.status == 'active') ||
+                  ('admin' in request.auth.token && request.auth.token.admin == true)));
     }
 
     // Validate document IDs used in path interpolations (prevents '/' path traversal).
@@ -672,7 +689,7 @@ service cloud.firestore {
     }
 
     function isValidStudentSportUpdate(uid) {
-      return request.auth.uid == uid &&
+      return (request.auth.uid == uid || isVerifiedEmailRecord(resource.data)) &&
              resource.data.status == 'active' &&
              resource.data.teamId == null &&
              resource.data.teamRole == null &&
@@ -692,7 +709,7 @@ service cloud.firestore {
     }
 
     function isValidStudentGoodsLockUpdate(uid) {
-      return request.auth.uid == uid &&
+      return (request.auth.uid == uid || isVerifiedEmailRecord(resource.data)) &&
              resource.data.status == 'active' &&
              (!('studentQrCredentialId' in resource.data) || resource.data.studentQrCredentialId == null) &&
              request.resource.data.diff(resource.data).affectedKeys().hasOnly([
@@ -1049,16 +1066,18 @@ service cloud.firestore {
 
     function isValidPersonalStudentQrCreate(credId) {
       let data = request.resource.data;
-      let studentPath = /databases/$(database)/documents/students/$(request.auth.uid);
+      let targetUid = data.studentId;
+      let studentPath = /databases/$(database)/documents/students/$(targetUid);
       let sData = get(studentPath).data;
       let sAfter = getAfter(studentPath).data;
       return data.kind == 'student' &&
-             data.studentId == request.auth.uid &&
+             isValidDocId(targetUid) &&
+             exists(studentPath) &&
+             (targetUid == request.auth.uid || isVerifiedEmailRecord(sData)) &&
              data.status == 'active' &&
              data.revokedAt == null &&
              data.goodsDelivered == false &&
              isRecent(data.createdAt) &&
-             exists(studentPath) &&
              sData.status == 'active' &&
              (!('studentQrCredentialId' in sData) || sData.studentQrCredentialId == null) &&
              sData.rollNumber == data.rollNumber &&
@@ -1230,8 +1249,16 @@ service cloud.firestore {
 
     // 1. Admin Users: Strictly owner-provisioned via Admin SDK / Console; client writes are denied.
     match /adminUsers/{uid} {
-      allow get: if isAuthenticated() && (request.auth.uid == uid || isActiveAdmin());
-      allow list: if isActiveAdmin();
+      allow get: if isAuthenticated() &&
+                    (request.auth.uid == uid ||
+                     isVerifiedEmailRecord(resource.data) ||
+                     isActiveAdmin());
+      allow list: if isActiveAdmin() ||
+                     (isAuthenticated() &&
+                      request.auth.token.email_verified == true &&
+                      'email' in request.auth.token &&
+                      request.auth.token.email is string &&
+                      resource.data.email == request.auth.token.email.lower());
       allow create, update, delete: if false;
     }
 
@@ -1262,17 +1289,31 @@ service cloud.firestore {
                          request.resource.data.uid == request.auth.uid &&
                          isLockBoundToNewStudent(lockId, request.resource.data.type, request.auth.uid)) ||
                         isActiveAdmin());
-      allow update: if isActiveAdmin() &&
-                       isValidUniqueLock(request.resource.data, lockId) &&
-                       areImmutableFieldsUnchanged(['createdAt']);
+      allow update: if (isActiveAdmin() &&
+                        isValidUniqueLock(request.resource.data, lockId) &&
+                        areImmutableFieldsUnchanged(['createdAt'])) ||
+                       (isVerifiedCaller() &&
+                        isValidUniqueLock(request.resource.data, lockId) &&
+                        isRecent(request.resource.data.createdAt) &&
+                        request.resource.data.uid == request.auth.uid &&
+                        (resource.data.uid == request.auth.uid ||
+                         !exists(/databases/$(database)/documents/students/$(resource.data.uid))) &&
+                        isLockBoundToNewStudent(lockId, request.resource.data.type, request.auth.uid));
       allow delete: if isActiveAdmin();
     }
 
-    // 5. Students: Restricted PII; get allowed for self, teammates, leader of pending join request, or active admins.
+    // 5. Students: Restricted PII; get allowed for self, verified-email owner, teammates, or active admins.
     match /students/{uid} {
       allow get: if isVerifiedCaller() &&
-                    (canReadStudentProfile(uid) || isActiveAdmin());
-      allow list: if isActiveAdmin();
+                    (canReadStudentProfile(uid) ||
+                     isVerifiedEmailRecord(resource.data) ||
+                     isActiveAdmin());
+      allow list: if isActiveAdmin() ||
+                     (isVerifiedCaller() &&
+                      request.auth.token.email_verified == true &&
+                      'email' in request.auth.token &&
+                      request.auth.token.email is string &&
+                      resource.data.email == request.auth.token.email.lower());
       allow create: if isVerifiedCaller() &&
                        isValidStudent(request.resource.data, uid) &&
                        isValidRollNumber(request.resource.data.rollNumber) &&
@@ -1386,11 +1427,14 @@ service cloud.firestore {
     match /qrCredentials/{credId} {
       allow get: if isVerifiedCaller() &&
                     ((resource != null &&
-                      ((!('kind' in resource.data) || resource.data.kind == 'team') &&
-                       isValidDocId(resource.data.teamId) &&
-                       isTeamMember(resource.data.teamId)) ||
-                      (resource.data.kind == 'student' &&
-                       resource.data.studentId == request.auth.uid)) ||
+                      (((!('kind' in resource.data) || resource.data.kind == 'team') &&
+                        isValidDocId(resource.data.teamId) &&
+                        isTeamMember(resource.data.teamId)) ||
+                       (resource.data.kind == 'student' &&
+                        (resource.data.studentId == request.auth.uid ||
+                         (isValidDocId(resource.data.studentId) &&
+                          exists(/databases/$(database)/documents/students/$(resource.data.studentId)) &&
+                          isVerifiedEmailRecord(get(/databases/$(database)/documents/students/$(resource.data.studentId)).data)))))) ||
                      isActiveAdmin());
       allow list: if isActiveAdmin();
       allow create: if isVerifiedCaller() &&

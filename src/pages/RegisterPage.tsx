@@ -12,7 +12,6 @@ import {
 } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import {
-  checkStudentLockExists,
   claimSingleSession,
   createStudentProfileAtomically,
   getEventSettings,
@@ -219,8 +218,8 @@ export default function RegisterPage() {
     setFormError(null);
     try {
       const [adminStatus, existingProfile] = await Promise.all([
-        isAdminUser(user.uid).catch(() => false),
-        getStudentProfile(user.uid),
+        isAdminUser(user.uid, false, user.email).catch(() => false),
+        getStudentProfile(user.uid, user.email),
       ]);
       setAuthSession({
         user,
@@ -250,7 +249,6 @@ export default function RegisterPage() {
     setCheckingStep(true);
     try {
       const emailVal = getValues('email');
-      const mobileVal = getValues('mobile');
 
       if (!validateAuthorizedEmail(emailVal, allowedDomains)) {
         setError('email', {
@@ -261,18 +259,30 @@ export default function RegisterPage() {
       }
 
       if (user) {
-        const [mobDup, emailDup] = await Promise.all([
-          checkStudentLockExists('mobile', mobileVal),
-          checkStudentLockExists('email', emailVal),
+        const [adminMatch, existingProfile] = await Promise.all([
+          isAdminUser(user.uid, false, emailVal).catch(() => false),
+          getStudentProfile(user.uid, emailVal).catch(() => null),
         ]);
-
-        if (mobDup) {
-          setError('mobile', { type: 'manual', message: 'This mobile number is already registered.' });
+        if (adminMatch) {
+          setAuthSession({
+            user,
+            isAdmin: true,
+            studentProfile: null,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/admin', { replace: true });
           return;
         }
-        if (emailDup) {
-          setError('email', { type: 'manual', message: 'This email address is already registered.' });
-          setSuggestSignIn(true);
+        if (existingProfile) {
+          setAuthSession({
+            user,
+            isAdmin: false,
+            studentProfile: existingProfile,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/dashboard', { replace: true });
           return;
         }
       }
@@ -331,18 +341,32 @@ export default function RegisterPage() {
         return;
       }
 
-      // If signed-in first-time user is completing their profile, verify uniqueness before atomic write
+      // If already signed in, verify once more that neither admin nor student DB record exists for this email
       if (isFirstTimeGoogleSetup && user) {
-        const [mobDup, rollDup] = await Promise.all([
-          checkStudentLockExists('mobile', data.mobile).catch(() => false),
-          checkStudentLockExists('roll', data.rollNumber).catch(() => false),
+        const [adminMatch, existingByEmail] = await Promise.all([
+          isAdminUser(user.uid, true, targetEmail).catch(() => false),
+          getStudentProfile(user.uid, targetEmail).catch(() => null),
         ]);
-        if (mobDup) {
-          setError('mobile', { type: 'manual', message: 'This mobile number is already registered.' });
+        if (adminMatch) {
+          setAuthSession({
+            user,
+            isAdmin: true,
+            studentProfile: null,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/admin', { replace: true });
           return;
         }
-        if (rollDup) {
-          setError('rollNumber', { type: 'manual', message: 'This roll number is already registered.' });
+        if (existingByEmail) {
+          setAuthSession({
+            user,
+            isAdmin: false,
+            studentProfile: existingByEmail,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/dashboard', { replace: true });
           return;
         }
       }
@@ -393,7 +417,7 @@ export default function RegisterPage() {
         throw txErr;
       }
 
-      const fetchedProfile = await getStudentProfile(uid).catch(() => null);
+      const fetchedProfile = await getStudentProfile(uid, cleanEmail).catch(() => null);
       const createdProfile: StudentProfile = fetchedProfile || {
         uid,
         name: data.name.trim(),
@@ -429,13 +453,18 @@ export default function RegisterPage() {
       navigate('/dashboard', { replace: true });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed';
-      if (msg.includes('auth/email-already-in-use') || msg.toLowerCase().includes('email address is already registered')) {
+      if (msg.includes('This roll number is already registered')) {
+        setError('rollNumber', { type: 'manual', message: 'This roll number is already registered.' });
+      } else if (msg.includes('This mobile number is already registered')) {
+        setError('mobile', { type: 'manual', message: 'This mobile number is already registered.' });
+        if (!isFirstTimeGoogleSetup) setStep(0);
+      } else if (msg.includes('auth/email-already-in-use') || msg.toLowerCase().includes('email address is already registered')) {
         setFormError('This college email already has an account. Sign in to go straight to your Dashboard.');
         setSuggestSignIn(true);
       } else if (msg.includes('Student profile already exists')) {
         const current = auth.currentUser || user;
         if (current) {
-          const existing = await getStudentProfile(current.uid).catch(() => null);
+          const existing = await getStudentProfile(current.uid, current.email).catch(() => null);
           if (existing) {
             setAuthSession({
               user: current,
@@ -746,15 +775,19 @@ export default function RegisterPage() {
                 >
                   <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalid)(e); }}>
                     {(isFirstTimeGoogleSetup || step === 0) && (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-3.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                           <div>
-                            <label className="label">Full Name *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Full Name *</label>
+                            </div>
                             <input {...register('name')} className="input-field" placeholder="Your full name" />
                             {errors.name && <p role="alert" className="text-terracotta-dark text-xs mt-1 font-medium">⚠ {errors.name.message}</p>}
                           </div>
                           <div>
-                            <label className="label">Mobile Number (10 digits) *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Mobile (10 digits) *</label>
+                            </div>
                             <input
                               {...register('mobile')}
                               className="input-field"
@@ -766,11 +799,11 @@ export default function RegisterPage() {
                           </div>
                         </div>
                         <div>
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <label className="label mb-0">College Email *</label>
+                          <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                            <label className="label mb-0 whitespace-nowrap">College Email *</label>
                             {!isFirstTimeGoogleSetup && emailMatchesDomain !== null && (
                               <span
-                                className={`text-[10px] font-semibold uppercase tracking-wider ${
+                                className={`text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${
                                   emailMatchesDomain ? 'text-success' : 'text-gold-ink'
                                 }`}
                               >
@@ -796,10 +829,12 @@ export default function RegisterPage() {
                     )}
 
                     {(isFirstTimeGoogleSetup || step === 1) && (
-                      <div className={`space-y-3 ${isFirstTimeGoogleSetup ? 'mt-3 pt-3 border-t border-stone' : ''}`}>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className={`space-y-3.5 ${isFirstTimeGoogleSetup ? 'mt-3.5 pt-3.5 border-t border-stone' : ''}`}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                           <div>
-                            <label className="label">Class / Year *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Class / Year *</label>
+                            </div>
                             <select {...register('className')} className="input-field">
                               <option value="">Select Class</option>
                               {['I Year', 'II Year', 'III Year', 'IV Year', 'PG I Year', 'PG II Year'].map((c) => (
@@ -809,7 +844,9 @@ export default function RegisterPage() {
                             {errors.className && <p role="alert" className="text-terracotta-dark text-xs mt-1 font-medium">⚠ {errors.className.message}</p>}
                           </div>
                           <div>
-                            <label className="label">Department (Dept) *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Department *</label>
+                            </div>
                             <select {...register('department')} className="input-field">
                               <option value="">Select Department</option>
                               {DEPARTMENT_OPTIONS.map((dept) => (
@@ -821,7 +858,9 @@ export default function RegisterPage() {
                         </div>
                         {selectedDepartmentValue === 'Other' && (
                           <div>
-                            <label className="label">Specify Department *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Specify Department *</label>
+                            </div>
                             <input
                               value={customDepartment}
                               onChange={(e) => setCustomDepartment(e.target.value)}
@@ -831,9 +870,11 @@ export default function RegisterPage() {
                             />
                           </div>
                         )}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
                           <div>
-                            <label className="label">Section *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Section *</label>
+                            </div>
                             <select {...register('section')} className="input-field">
                               <option value="">Select Section</option>
                               {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'].map((s) => (
@@ -843,14 +884,14 @@ export default function RegisterPage() {
                             {errors.section && <p role="alert" className="text-terracotta-dark text-xs mt-1 font-medium">⚠ {errors.section.message}</p>}
                           </div>
                           <div>
-                            <div className="flex items-center justify-between gap-2 mb-1.5">
-                              <label className="label mb-0">Roll Number (13 Digits) *</label>
+                            <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                              <label className="label mb-0 whitespace-nowrap">Roll Number *</label>
                               <span
-                                className={`text-[10px] font-mono font-bold ${
+                                className={`text-[10px] font-mono font-bold whitespace-nowrap flex-shrink-0 ${
                                   (liveRoll?.length || 0) === 13 ? 'text-success' : 'text-gold-ink'
                                 }`}
                               >
-                                {liveRoll?.length || 0}/13
+                                {liveRoll?.length || 0}/13 digits
                               </span>
                             </div>
                             <input
@@ -880,9 +921,11 @@ export default function RegisterPage() {
                         </div>
 
                         {!isFirstTimeGoogleSetup && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-stone">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start pt-2 border-t border-stone">
                             <div>
-                              <label className="label">Password *</label>
+                              <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                                <label className="label mb-0 whitespace-nowrap">Password *</label>
+                              </div>
                               <div className="relative">
                                 <input
                                   {...register('password')}
@@ -901,7 +944,9 @@ export default function RegisterPage() {
                               </div>
                             </div>
                             <div>
-                              <label className="label">Confirm Password *</label>
+                              <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
+                                <label className="label mb-0 whitespace-nowrap">Confirm Password *</label>
+                              </div>
                               <input
                                 {...register('confirmPassword')}
                                 type="password"
@@ -922,7 +967,7 @@ export default function RegisterPage() {
                     {(formError || suggestSignIn) && (
                       <div
                         role="alert"
-                        className="mt-3 p-3 rounded-2xl bg-terracotta/10 border border-terracotta/35 text-xs text-terracotta-dark flex flex-col gap-1.5"
+                        className="mt-3.5 p-3 rounded-2xl bg-terracotta/10 border border-terracotta/35 text-xs text-terracotta-dark flex flex-col gap-1.5"
                       >
                         <div className="flex items-start gap-2">
                           <AlertCircle className="w-4 h-4 text-terracotta flex-shrink-0 mt-0.5" />
@@ -939,54 +984,53 @@ export default function RegisterPage() {
                       </div>
                     )}
 
-                    <div className="flex items-center justify-between mt-4 pt-3.5 border-t border-stone">
-                      {!isFirstTimeGoogleSetup && step > 0 ? (
-                        <button type="button" onClick={() => setStep(0)} className="btn-ghost text-sm">
-                          <ArrowLeft className="w-4 h-4" /> Back
-                        </button>
-                      ) : (
-                        <Link to="/login" className="btn-ghost text-sm">
-                          Already registered? Sign in
-                        </Link>
-                      )}
-
+                    <div className="mt-4 pt-3.5 border-t border-stone space-y-2.5">
                       {!isFirstTimeGoogleSetup && step === 0 ? (
                         <button
                           type="button"
                           onClick={() => void nextStep()}
                           disabled={checkingStep}
-                          className="btn-primary text-sm px-6"
+                          className="btn-primary w-full py-3 rounded-2xl text-sm whitespace-nowrap"
                         >
                           {checkingStep ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
                             <>
-                              Continue <ChevronRight className="w-4 h-4" />
+                              Continue to Academic Details <ChevronRight className="w-4 h-4" />
                             </>
                           )}
                         </button>
                       ) : (
-                        <button type="submit" disabled={loading} className="btn-primary text-sm px-6">
+                        <button
+                          type="submit"
+                          disabled={loading}
+                          className="btn-primary w-full py-3 rounded-2xl text-sm whitespace-nowrap"
+                        >
                           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                           {loading
                             ? 'Saving Profile...'
                             : isFirstTimeGoogleSetup
-                            ? 'Complete Setup & Enter Dashboard'
+                            ? 'Save Profile & Open Dashboard'
                             : 'Complete Registration'}
                         </button>
                       )}
-                    </div>
 
-                    {!isFirstTimeGoogleSetup && step > 0 && (
-                      <div className="mt-3 text-center">
+                      <div className="flex items-center justify-between gap-3 text-xs">
+                        {!isFirstTimeGoogleSetup && step > 0 ? (
+                          <button type="button" onClick={() => setStep(0)} className="btn-ghost py-1.5 px-2.5 text-xs">
+                            <ArrowLeft className="w-3.5 h-3.5" /> Back
+                          </button>
+                        ) : (
+                          <span />
+                        )}
                         <Link
                           to="/login"
-                          className="text-xs text-charcoal-muted hover:text-forest underline underline-offset-4"
+                          className="text-charcoal-muted hover:text-forest font-semibold underline underline-offset-4 whitespace-nowrap ml-auto"
                         >
-                          Already registered? Sign in instead
+                          Already registered? Sign in
                         </Link>
                       </div>
-                    )}
+                    </div>
                   </form>
                 </motion.div>
               </div>
