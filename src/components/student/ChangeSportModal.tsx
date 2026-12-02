@@ -16,17 +16,22 @@ interface ChangeSportModalProps {
   onClose: () => void;
   student: StudentProfile;
   sports: SportData[];
+  initialSportId?: string;
 }
 
 function ChangeSportModalForm({
   onClose,
   student,
   sports,
+  initialSportId,
 }: Omit<ChangeSportModalProps, 'open'>) {
   const activeSports = getPublicActiveSports(sports);
   const groupedSports = groupSportsByCategory(activeSports);
-  const [selectedId, setSelectedId] = useState(student.selectedSport);
-  const [extraFields, setExtraFields] = useState<Record<string, string>>(student.extraFields || {});
+  const resolvedInitial = initialSportId || student.selectedSport;
+  const [selectedId, setSelectedId] = useState(resolvedInitial);
+  const [extraFields, setExtraFields] = useState<Record<string, string>>(
+    resolvedInitial === student.selectedSport ? student.extraFields || {} : {}
+  );
   const [extraErrors, setExtraErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
@@ -267,15 +272,17 @@ export default function ChangeSportModal({
   onClose,
   student,
   sports,
+  initialSportId,
 }: ChangeSportModalProps) {
   return (
     <AnimatePresence>
       {open && (
         <ChangeSportModalForm
-          key={`${student.uid}-${student.selectedSport}`}
+          key={`${student.uid}-${student.selectedSport}-${initialSportId || 'current'}`}
           onClose={onClose}
           student={student}
           sports={sports}
+          initialSportId={initialSportId}
         />
       )}
     </AnimatePresence>

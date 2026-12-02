@@ -44,10 +44,7 @@ import {
   ShieldCheck,
   MessageCircle,
 } from 'lucide-react';
-import Navbar from '../../components/layout/Navbar';
-import StudentMobileNav from '../../components/layout/StudentMobileNav';
-import BackToTop from '../../components/ui/BackToTop';
-import PortalStage3D from '../../components/three/PortalStage3D';
+import StudentLayout from '../../components/layout/StudentLayout';
 import ArenaBackdrop3D from '../../components/three/ArenaBackdrop3D';
 
 export default function MyTeamPage() {
@@ -208,10 +205,8 @@ export default function MyTeamPage() {
   const progress = team ? Math.min(100, Math.round((team.memberCount / team.capacity) * 100)) : 0;
 
   return (
-    <div className="min-h-screen bg-cream relative overflow-hidden">
-      <PortalStage3D accent={team?.status === 'full' ? 'emerald' : 'orange'} showCanvas={false} />
-      <Navbar />
-      <div className="relative z-10 max-w-3xl mx-auto px-4 pt-24 pb-24 md:pb-16">
+    <StudentLayout>
+      <div className="max-w-4xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
           <Link to="/dashboard" className="btn-ghost text-sm mb-6 inline-flex">
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
@@ -681,9 +676,6 @@ export default function MyTeamPage() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <StudentMobileNav />
-      <BackToTop hasMobileBottomNav />
-    </div>
+    </StudentLayout>
   );
 }

@@ -40,6 +40,8 @@ const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
+const StudentSports = lazy(() => import('./pages/student/StudentSports'));
+const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const CreateTeamPage = lazy(() => import('./pages/student/CreateTeam'));
 const JoinTeamPage = lazy(() => import('./pages/student/JoinTeam'));
 const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
@@ -364,6 +366,22 @@ export default function App() {
             element={
               <ProtectedStudentRoute>
                 <StudentDashboard />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/sports"
+            element={
+              <ProtectedStudentRoute>
+                <StudentSports />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <ProtectedStudentRoute>
+                <StudentSettings />
               </ProtectedStudentRoute>
             }
           />

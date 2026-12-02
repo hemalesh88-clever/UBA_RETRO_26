@@ -34,10 +34,8 @@ import {
   Minus,
   ShieldCheck,
 } from 'lucide-react';
-import Navbar from '../../components/layout/Navbar';
-import StudentMobileNav from '../../components/layout/StudentMobileNav';
+import StudentLayout from '../../components/layout/StudentLayout';
 import BrandLogos from '../../components/ui/BrandLogos';
-import PortalStage3D from '../../components/three/PortalStage3D';
 import toast from 'react-hot-toast';
 
 export default function TeamQRPage() {
@@ -186,10 +184,8 @@ export default function TeamQRPage() {
       : '';
 
   return (
-    <div className="min-h-screen bg-cream relative overflow-hidden">
-      <PortalStage3D accent={hasPersonalQr || isTeamEligible ? 'emerald' : 'amber'} />
-      <Navbar />
-      <div className="relative z-10 max-w-xl mx-auto px-4 pt-24 pb-24 md:pb-16 space-y-6">
+    <StudentLayout>
+      <div className="max-w-2xl mx-auto space-y-6">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
           <Link to="/dashboard" className="btn-ghost text-sm mb-4 inline-flex">
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
@@ -625,7 +621,6 @@ export default function TeamQRPage() {
           </section>
         </motion.div>
       </div>
-      <StudentMobileNav />
-    </div>
+    </StudentLayout>
   );
 }

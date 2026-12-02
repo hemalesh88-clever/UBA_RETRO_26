@@ -23,10 +23,8 @@ import {
   Sparkles,
   MessageCircle,
 } from 'lucide-react';
-import Navbar from '../../components/layout/Navbar';
-import StudentMobileNav from '../../components/layout/StudentMobileNav';
+import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
-import PortalStage3D from '../../components/three/PortalStage3D';
 
 export default function CreateTeamPage() {
   const { studentProfile, sports } = useAppStore();
@@ -101,10 +99,8 @@ export default function CreateTeamPage() {
 
   if (created) {
     return (
-      <div className="min-h-screen bg-cream relative overflow-hidden">
-        <PortalStage3D accent={created.status === 'full' ? 'emerald' : 'orange'} />
-        <Navbar />
-        <div className="relative z-10 max-w-lg mx-auto px-4 py-28 text-center">
+      <StudentLayout>
+        <div className="max-w-lg mx-auto py-8 sm:py-12 text-center">
           <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
             <div className="w-20 h-20 bg-success/12 border border-success/35 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-md">
               <Trophy className="w-10 h-10 text-success" />
@@ -181,15 +177,13 @@ export default function CreateTeamPage() {
             </div>
           </motion.div>
         </div>
-      </div>
+      </StudentLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-cream relative overflow-hidden">
-      <PortalStage3D accent={sport?.teamCapacity === 1 ? 'emerald' : 'orange'} />
-      <Navbar />
-      <div className="relative z-10 max-w-lg mx-auto px-4 pt-24 pb-24 md:pb-16">
+    <StudentLayout>
+      <div className="max-w-lg mx-auto py-2 sm:py-4">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
           <Link to="/dashboard" className="btn-ghost text-sm mb-6 inline-flex">
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
@@ -337,7 +331,6 @@ export default function CreateTeamPage() {
           sports={sports}
         />
       )}
-      <StudentMobileNav />
-    </div>
+    </StudentLayout>
   );
 }

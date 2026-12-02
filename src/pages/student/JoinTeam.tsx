@@ -31,11 +31,8 @@ import {
   X,
   Lock,
 } from 'lucide-react';
-import Navbar from '../../components/layout/Navbar';
-import StudentMobileNav from '../../components/layout/StudentMobileNav';
-import BackToTop from '../../components/ui/BackToTop';
+import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
-import PortalStage3D from '../../components/three/PortalStage3D';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 
 type SortOption = 'date' | 'name' | 'slots';
@@ -211,12 +208,8 @@ export default function JoinTeamPage() {
   );
 
   return (
-    <div className="min-h-screen bg-cream relative overflow-hidden">
-      <PortalStage3D accent="orange" />
-
-      <Navbar />
-
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-24 pb-24 md:pb-16">
+    <StudentLayout>
+      <div className="max-w-6xl mx-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <Link to="/dashboard" className="btn-ghost text-sm inline-flex">
             <ArrowLeft className="w-4 h-4" /> Back to Dashboard
@@ -610,8 +603,6 @@ export default function JoinTeamPage() {
           sports={sports}
         />
       )}
-      <StudentMobileNav />
-      <BackToTop hasMobileBottomNav />
-    </div>
+    </StudentLayout>
   );
 }
