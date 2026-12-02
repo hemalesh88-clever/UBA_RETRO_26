@@ -7,11 +7,15 @@ import {
   Sparkles,
   ArrowRight,
   UserCheck,
+  Loader2,
+  Lock,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import SportIcon from '../../components/ui/SportIcon';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
+import { changeStudentSport } from '../../lib/firestore';
 import { useAppStore, type SportData } from '../../store/appStore';
 import {
   getPublicActiveSports,
@@ -22,14 +26,16 @@ import {
 } from '../../utils/helpers';
 
 export default function StudentSports() {
-  const { studentProfile, sports } = useAppStore();
+  const { studentProfile, sports, setStudentProfile } = useAppStore();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [modalSportId, setModalSportId] = useState<string | undefined>(undefined);
+  const [savingSportId, setSavingSportId] = useState<string | null>(null);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
   const currentSportId = studentProfile?.selectedSport || '';
+  const isQrLocked = Boolean(studentProfile?.studentQrCredentialId);
 
   const counts = useMemo(
     () => ({
@@ -54,10 +60,38 @@ export default function StudentSports() {
     });
   }, [activeSports, categoryFilter, search]);
 
-  const handleChooseSport = (sport: SportData) => {
-    if (!studentProfile) return;
-    setModalSportId(sport.id);
-    setModalOpen(true);
+  const handleChooseSport = async (sport: SportData) => {
+    if (!studentProfile || savingSportId) return;
+    if (isQrLocked) {
+      toast.error('Priority sport is locked with your active Virtual QR E-Pass.');
+      return;
+    }
+    if (currentSportId === sport.id) return;
+
+    const needsExtraInputs = Boolean(
+      sport.disciplines?.some((d) => d.registrationOpen) ||
+        sport.customFields?.some((f) => f.required)
+    );
+    if (needsExtraInputs) {
+      setModalSportId(sport.id);
+      setModalOpen(true);
+      return;
+    }
+
+    setSavingSportId(sport.id);
+    try {
+      await changeStudentSport(studentProfile.uid, sport.id, {});
+      setStudentProfile({
+        ...studentProfile,
+        selectedSport: sport.id,
+        extraFields: {},
+      });
+      toast.success(`${sport.name} selected!`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to switch sport');
+    } finally {
+      setSavingSportId(null);
+    }
   };
 
   return (
@@ -150,16 +184,20 @@ export default function StudentSports() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {filteredSports.map((sport, i) => {
               const isSelected = currentSportId === sport.id;
+              const isSavingThis = savingSportId === sport.id;
               return (
                 <motion.div
                   key={sport.id}
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.03 }}
-                  className={`card p-0 overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
+                  onClick={() => {
+                    if (!isSelected) void handleChooseSport(sport);
+                  }}
+                  className={`card p-0 overflow-hidden flex flex-col justify-between transition-all duration-150 ${
                     isSelected
                       ? 'border-2 border-forest ring-2 ring-gold/45 shadow-md shadow-forest/10'
-                      : 'border-stone hover:border-forest/45 shadow-sm'
+                      : 'border-stone hover:border-forest/60 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] cursor-pointer shadow-sm'
                   }`}
                 >
                   <div>
@@ -223,17 +261,33 @@ export default function StudentSports() {
                     {isSelected ? (
                       <Link
                         to="/profile"
+                        onClick={(e) => e.stopPropagation()}
                         className="btn-secondary w-full text-[11px] sm:text-xs py-2 border-success/55 text-success hover:bg-success/10"
                       >
                         <CheckCircle className="w-3.5 h-3.5" /> Open E-Pass &amp; Meal
                       </Link>
+                    ) : isQrLocked ? (
+                      <div className="w-full text-[11px] sm:text-xs py-2 px-3 rounded-xl bg-stone/40 text-charcoal-muted font-semibold inline-flex items-center justify-center gap-1.5">
+                        <Lock className="w-3.5 h-3.5" /> Locked with E-Pass
+                      </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => handleChooseSport(sport)}
+                        disabled={Boolean(savingSportId)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleChooseSport(sport);
+                        }}
                         className="btn-primary w-full text-[11px] sm:text-xs py-2"
                       >
-                        {currentSportId ? 'Switch to Sport' : 'Select Sport'}
+                        {isSavingThis ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : null}
+                        {isSavingThis
+                          ? 'Saving...'
+                          : currentSportId
+                            ? 'Switch to Sport'
+                            : 'Select Sport'}
                       </button>
                     )}
                   </div>

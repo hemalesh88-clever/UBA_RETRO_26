@@ -33,7 +33,6 @@ export default function QrAndGoodsContent() {
   const { studentProfile, sports, eventSettings } = useAppStore();
   const mealCatalog = OFFICIAL_GOODS_CATALOG[0];
   const [mealVariant, setMealVariant] = useState<'Veg' | 'Non-Veg'>('Veg');
-  const [purchaseRef, setPurchaseRef] = useState('');
   const [issuingPersonalQr, setIssuingPersonalQr] = useState(false);
   const [downloadingPersonal, setDownloadingPersonal] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -97,7 +96,7 @@ export default function QrAndGoodsContent() {
 
     setIssuingPersonalQr(true);
     try {
-      await issueImmutableStudentGoodsQR(studentProfile.uid, chosen, purchaseRef);
+      await issueImmutableStudentGoodsQR(studentProfile.uid, chosen, '');
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : 'Could not issue Student QR Pass.');
     } finally {
@@ -351,17 +350,6 @@ export default function QrAndGoodsContent() {
                 );
               })}
             </div>
-          </div>
-
-          <div>
-            <label className="label">Order Note / Reference (Optional)</label>
-            <input
-              value={purchaseRef}
-              onChange={(e) => setPurchaseRef(e.target.value)}
-              placeholder="e.g. RCPT-2026-1042 or Dining Note"
-              maxLength={80}
-              className="input-field font-mono text-sm"
-            />
           </div>
 
           <button

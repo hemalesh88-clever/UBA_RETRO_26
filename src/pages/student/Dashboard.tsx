@@ -13,7 +13,11 @@ import {
   ArrowRight,
   UserCheck,
   Utensils,
+  Loader2,
+  Lock,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { changeStudentSport } from '../../lib/firestore';
 import { useAppStore, type SportData } from '../../store/appStore';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
@@ -76,9 +80,10 @@ function DashboardCountdown({ target }: { target: string }) {
 }
 
 export default function StudentDashboard() {
-  const { studentProfile, sports, eventSettings } = useAppStore();
+  const { studentProfile, sports, eventSettings, setStudentProfile } = useAppStore();
   const [changeSportOpen, setChangeSportOpen] = useState(false);
   const [modalSportId, setModalSportId] = useState<string | undefined>(undefined);
+  const [savingSportId, setSavingSportId] = useState<string | null>(null);
   const [sportSearch, setSportSearch] = useState('');
   const [sportCategoryFilter, setSportCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
 
@@ -109,8 +114,43 @@ export default function StudentDashboard() {
   }, [activeSports, sportCategoryFilter, sportSearch]);
 
   const openSportChooser = (preselectId?: string) => {
+    if (studentProfile?.studentQrCredentialId) {
+      toast.error('Priority sport is locked with your active Virtual QR E-Pass.');
+      return;
+    }
     setModalSportId(preselectId);
     setChangeSportOpen(true);
+  };
+
+  const handleQuickSelectSport = async (sport: SportData) => {
+    if (!studentProfile || savingSportId) return;
+    if (studentProfile.studentQrCredentialId) {
+      toast.error('Priority sport is locked with your active Virtual QR E-Pass.');
+      return;
+    }
+    if (studentProfile.selectedSport === sport.id) return;
+    const needsExtraInputs = Boolean(
+      sport.disciplines?.some((d) => d.registrationOpen) ||
+        sport.customFields?.some((f) => f.required)
+    );
+    if (needsExtraInputs) {
+      openSportChooser(sport.id);
+      return;
+    }
+    setSavingSportId(sport.id);
+    try {
+      await changeStudentSport(studentProfile.uid, sport.id, {});
+      setStudentProfile({
+        ...studentProfile,
+        selectedSport: sport.id,
+        extraFields: {},
+      });
+      toast.success(`${sport.name} selected!`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to switch sport');
+    } finally {
+      setSavingSportId(null);
+    }
   };
 
   const statCards = [
@@ -398,13 +438,17 @@ export default function StudentDashboard() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {filteredDiscoverySports.slice(0, 8).map((sport: SportData) => {
               const isSelected = studentProfile?.selectedSport === sport.id;
+              const isSavingThis = savingSportId === sport.id;
               return (
                 <div
                   key={sport.id}
-                  className={`rounded-2xl bg-cream border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                  onClick={() => {
+                    if (!isSelected) void handleQuickSelectSport(sport);
+                  }}
+                  className={`rounded-2xl bg-cream border overflow-hidden flex flex-col justify-between transition-all duration-150 ${
                     isSelected
                       ? 'border-2 border-forest ring-2 ring-gold/45 shadow-sm'
-                      : 'border-stone hover:border-forest/45'
+                      : 'border-stone hover:border-forest/60 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] cursor-pointer'
                   }`}
                 >
                   <div>
@@ -450,17 +494,31 @@ export default function StudentDashboard() {
                     {isSelected ? (
                       <Link
                         to="/profile"
+                        onClick={(e) => e.stopPropagation()}
                         className="btn-secondary w-full text-[11px] py-1.5 min-h-[34px] border-success/55 text-success"
                       >
                         E-Pass &amp; Meal →
                       </Link>
+                    ) : hasEPass ? (
+                      <div className="w-full text-[11px] py-1.5 min-h-[34px] rounded-xl bg-stone/40 text-charcoal-muted font-semibold inline-flex items-center justify-center gap-1">
+                        <Lock className="w-3 h-3" /> Locked
+                      </div>
                     ) : (
                       <button
                         type="button"
-                        onClick={() => openSportChooser(sport.id)}
+                        disabled={Boolean(savingSportId)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleQuickSelectSport(sport);
+                        }}
                         className="btn-primary w-full text-[11px] py-1.5 min-h-[34px]"
                       >
-                        {studentProfile?.selectedSport ? 'Switch' : 'Select'}
+                        {isSavingThis ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                        {isSavingThis
+                          ? 'Saving...'
+                          : studentProfile?.selectedSport
+                            ? 'Switch'
+                            : 'Select'}
                       </button>
                     )}
                   </div>
@@ -498,15 +556,17 @@ export default function StudentDashboard() {
                   <span className="text-charcoal font-medium text-right truncate">{row.value || '—'}</span>
                 </div>
               ))}
-              <div className="pt-1 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => openSportChooser()}
-                  className="btn-secondary text-xs py-1.5 px-3 min-h-[36px]"
-                >
-                  <Edit2 className="w-3.5 h-3.5" /> {studentProfile?.selectedSport ? 'Change Sport' : 'Select Sport'}
-                </button>
-              </div>
+              {!hasEPass && (
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => openSportChooser()}
+                    className="btn-secondary text-xs py-1.5 px-3 min-h-[36px]"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" /> {studentProfile?.selectedSport ? 'Change Sport' : 'Select Sport'}
+                  </button>
+                </div>
+              )}
               {studentProfile?.purchasedGoods && studentProfile.purchasedGoods.length > 0 && (
                 <div className="flex justify-between items-center py-2 border-b border-stone/70 gap-4 text-sm">
                   <span className="text-charcoal-muted flex-shrink-0">Meal Order</span>
