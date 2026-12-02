@@ -8,6 +8,7 @@ import ArenaBackdrop3D from '../three/ArenaBackdrop3D';
 import { type SportData, useAppStore } from '../../store/appStore';
 import {
   getDisplayEventTitle,
+  getPublicActiveSports,
   getSportImage,
 } from '../../utils/helpers';
 import { AuthShowcaseContext } from './authShowcaseContext';
@@ -38,8 +39,9 @@ export function AuthSplitLayout() {
   const isLogin = location.pathname !== '/register';
 
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
+  const activeSports = getPublicActiveSports(sports);
   const activeShowcaseSport = !isLogin ? selectedSport : null;
-  const bgSrc = getSportImage(activeShowcaseSport || sports[0] || { id: 'cricket', name: 'Cricket' }, 1400);
+  const bgSrc = getSportImage(activeShowcaseSport || activeSports[0] || { id: 'cricket', name: 'Cricket' }, 1400);
 
   const panelTransition = prefersReducedMotion
     ? { duration: 0 }
@@ -146,7 +148,7 @@ export function AuthSplitLayout() {
                         ? 'Access your team dashboard, manage join requests, and open your QR gate pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : `Pick one sport across ${sports.length} events, build your team, and unlock your QR pass.`}
+                        : `Pick one sport across ${activeSports.length} events, build your team, and unlock your QR pass.`}
                     </p>
 
                     {activeShowcaseSport && (

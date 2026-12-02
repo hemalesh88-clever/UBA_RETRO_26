@@ -315,6 +315,8 @@ export async function adminUpdateStudent(
 
 // ─── Sports ──────────────────────────────────────────────────────────────────
 
+const OFFICIAL_SPORTS_BY_ID = new Map(OFFICIAL_SPORTS.map((s) => [s.id, s]));
+
 export async function getAllSports(): Promise<SportData[]> {
   if (sportsCache && Date.now() < sportsCache.expiresAt) {
     return sportsCache.data;
@@ -324,7 +326,15 @@ export async function getAllSports(): Promise<SportData[]> {
     inflightSportsPromise = getDocs(q)
       .then((snap) => {
         const list = snap.docs
-          .map((d) => ({ ...d.data(), id: d.id } as SportData))
+          .map((d) => {
+            const raw = d.data() as Partial<SportData>;
+            const fallback = OFFICIAL_SPORTS_BY_ID.get(d.id);
+            return {
+              ...raw,
+              id: d.id,
+              category: raw.category ?? fallback?.category,
+            } as SportData;
+          })
           .filter((s) => s.active !== false);
         sportsCache = { data: list, expiresAt: Date.now() + PUBLIC_TTL_MS };
         return list;

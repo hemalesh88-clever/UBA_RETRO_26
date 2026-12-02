@@ -238,6 +238,27 @@ export function getDisplayEventTitle(settings: EventSettings | null): {
   };
 }
 
+/**
+ * Splits an event title cleanly into a primary line and accent suffix
+ * (e.g. "RETRO 26" or "RETRO'26" -> ["RETRO", "26"]) without duplicating "'26".
+ */
+export function splitEventTitle(rawTitle: string): [string, string] {
+  const clean = rawTitle.trim();
+  if (!clean) return ['RETRO', '26'];
+
+  const spaceParts = clean.split(/\s+/).filter(Boolean);
+  if (spaceParts.length > 1) {
+    return [spaceParts[0], spaceParts.slice(1).join(' ')];
+  }
+
+  const singleWordMatch = clean.match(/^([^\d'’-]+?)(?:['’-]+|\s*)(26|\d{2,4})$/);
+  if (singleWordMatch) {
+    return [singleWordMatch[1], singleWordMatch[2]];
+  }
+
+  return [clean, ''];
+}
+
 export function getStatusColor(status: string): string {
   switch (status) {
     case 'full':

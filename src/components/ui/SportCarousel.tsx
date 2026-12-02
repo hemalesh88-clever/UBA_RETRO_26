@@ -53,6 +53,19 @@ export function HeroSportCarousel({
       : 0;
   const currentSport = sports[normalizedIndex] || null;
 
+  // Preload active hero sport photography so automatic/manual slide advances render without dark frames
+  useEffect(() => {
+    if (typeof window === 'undefined' || safeLength <= 1) return;
+    const preloadTimer = window.setTimeout(() => {
+      sports.forEach((sport) => {
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = getSportImage(sport, 720);
+      });
+    }, 600);
+    return () => window.clearTimeout(preloadTimer);
+  }, [sports, safeLength]);
+
   // Smooth auto-advance when idle (local preview rotation without locking details drawer)
   useEffect(() => {
     if (paused || prefersReducedMotion || safeLength <= 1) return;
@@ -193,6 +206,8 @@ export function HeroSportCarousel({
             <img
               src={getSportImage(currentSport, 720)}
               alt={currentSport.name}
+              loading="eager"
+              decoding="async"
               draggable={false}
               onError={(e) => {
                 e.currentTarget.onerror = null;
@@ -523,7 +538,7 @@ export function SportsTrackCarousel({
                     src={getSportImage(sport, 480)}
                     alt={sport.name}
                     draggable={false}
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;

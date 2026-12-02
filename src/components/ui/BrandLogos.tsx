@@ -1,5 +1,5 @@
 import { useAppStore } from '../../store/appStore';
-import { getDisplayEventTitle } from '../../utils/helpers';
+import { getDisplayEventTitle, splitEventTitle } from '../../utils/helpers';
 import UbaLogoEmblem from './UbaLogoEmblem';
 
 interface BrandLogosProps {
@@ -13,9 +13,7 @@ export default function BrandLogos({
 }: BrandLogosProps) {
   const { eventSettings } = useAppStore();
   const { title } = getDisplayEventTitle(eventSettings);
-  const parts = title.split(' ');
-  const firstWord = parts[0] || 'RETRO';
-  const restWords = parts.slice(1).join(' ') || '26';
+  const [firstWord, restWords] = splitEventTitle(title);
 
   if (variant === 'sidebar') {
     return (
@@ -121,9 +119,11 @@ export default function BrandLogos({
           <span className="font-display font-bold text-cream text-lg tracking-wider uppercase">
             {firstWord}
           </span>
-          <span className="font-display font-bold text-gold text-lg tracking-wider uppercase">
-            {restWords}
-          </span>
+          {restWords && (
+            <span className="font-display font-bold text-gold text-lg tracking-wider uppercase">
+              {restWords}
+            </span>
+          )}
         </div>
       )}
     </div>

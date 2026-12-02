@@ -45,6 +45,7 @@ import {
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
+  splitEventTitle,
 } from '../utils/helpers';
 
 type ArenaFilter = 'all' | 'outdoor' | 'indoor' | 'solo';
@@ -126,9 +127,7 @@ export default function LandingPage() {
 
   const countdownTarget = eventSettings?.countdownTarget || '2026-12-06T08:00:00+05:30';
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
-  const titleWords = eventTitle.split(' ');
-  const heroTopWord = titleWords[0] || 'RETRO';
-  const heroBottomWord = titleWords.slice(1).join(' ') || '26';
+  const [heroTopWord, heroBottomWord] = splitEventTitle(eventTitle);
   const whatsappLink = eventSettings?.whatsappLink?.trim();
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
@@ -244,10 +243,10 @@ export default function LandingPage() {
     prefersReducedMotion
       ? {}
       : {
-        initial: { opacity: 0, y: 26, scale: 0.985 },
+        initial: { opacity: 0, y: 20, scale: 0.99 },
         whileInView: { opacity: 1, y: 0, scale: 1 },
-        viewport: { once: false, amount: 0.16 },
-        transition: { duration: 0.45, delay, ease: EASE_CURVE },
+        viewport: { once: true, amount: 0.04 },
+        transition: { duration: 0.4, delay, ease: EASE_CURVE },
       };
 
   return (
@@ -305,9 +304,11 @@ export default function LandingPage() {
                 <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-cream">
                   {heroTopWord}
                 </span>
-                <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-gold">
-                  {heroBottomWord}
-                </span>
+                {heroBottomWord && (
+                  <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-gold">
+                    {heroBottomWord}
+                  </span>
+                )}
               </motion.h1>
 
               <motion.p
@@ -317,7 +318,7 @@ export default function LandingPage() {
                 className="text-cream/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
               >
                 {eventSettings?.eventDescription ||
-                  `Inter-department sports championship by the UBA Club with a ₹25L equipment pool, complimentary meals, and QR entry across ${sports.length} sports.`}
+                  `Inter-department sports championship by the UBA Club with a ₹25L equipment pool, complimentary meals, and QR entry across ${activeSports.length} sports.`}
               </motion.p>
 
               <motion.div
@@ -592,7 +593,7 @@ export default function LandingPage() {
                     },
                     {
                       step: '02 · Choose One Sport',
-                      body: `Pick one sport from ${sports.length} events. Unassigned players can switch sports before joining a team.`,
+                      body: `Pick one sport from ${activeSports.length} events. Unassigned players can switch sports before joining a team.`,
                     },
                     {
                       step: '03 · Form Team & Get QR',
@@ -1267,7 +1268,7 @@ export default function LandingPage() {
                     'Each student may register in exactly one priority discipline for balanced fixtures.',
                     'Team leaders manage squad invites and approvals; rosters lock cleanly once full.',
                     'Non-marking indoor court shoes and required discipline kit must be worn on venue surfaces.',
-                    'Referees’ decisions on tie-breakers and timeouts are final across all 14 categories.',
+                    `Referees’ decisions on tie-breakers and timeouts are final across all ${activeSports.length} categories.`,
                   ].map((rule) => (
                     <li key={rule} className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />

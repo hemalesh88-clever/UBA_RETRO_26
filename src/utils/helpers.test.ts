@@ -12,6 +12,7 @@ import {
   normalizeMobile,
   normalizeRollNumber,
   optimizeImageUrl,
+  splitEventTitle,
   validateAuthorizedEmail,
   validateIndianMobile,
   validateRollNumber,
@@ -65,6 +66,11 @@ describe('event title, countdown, status badges & image helpers', () => {
       title: 'RETRO 26 OFFICIAL',
       isOfficial: true,
     });
+    expect(splitEventTitle('RETRO 26')).toEqual(['RETRO', '26']);
+    expect(splitEventTitle("RETRO'26")).toEqual(['RETRO', '26']);
+    expect(splitEventTitle('RETRO-26')).toEqual(['RETRO', '26']);
+    expect(splitEventTitle('RETRO26')).toEqual(['RETRO', '26']);
+    expect(splitEventTitle('CHAMPIONSHIP')).toEqual(['CHAMPIONSHIP', '']);
   });
 
   it('handles expired and invalid countdown targets safely', () => {
