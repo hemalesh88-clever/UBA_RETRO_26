@@ -973,20 +973,28 @@ export default function RegisterPage() {
                         </button>
                       )}
 
-                      <div className="flex items-center justify-between gap-3 text-xs">
-                        {!isFirstTimeGoogleSetup && step > 0 ? (
-                          <button type="button" onClick={() => setStep(0)} className="btn-ghost py-1.5 px-2.5 text-xs">
-                            <ArrowLeft className="w-3.5 h-3.5" /> Back
+                      {!isFirstTimeGoogleSetup && step > 0 && (
+                        <div className="flex justify-center">
+                          <button
+                            type="button"
+                            onClick={() => setStep(0)}
+                            className="btn-ghost py-1.5 px-3 text-xs"
+                          >
+                            <ArrowLeft className="w-3.5 h-3.5" /> Back to Personal Details
                           </button>
-                        ) : (
-                          <span />
-                        )}
-                        <Link
-                          to="/login"
-                          className="text-charcoal-muted hover:text-forest font-semibold underline underline-offset-4 whitespace-nowrap ml-auto"
-                        >
-                          Already registered? Sign in
-                        </Link>
+                        </div>
+                      )}
+
+                      <div className="pt-3 mt-1 border-t border-stone text-center">
+                        <p className="text-charcoal-muted text-xs sm:text-sm">
+                          Already registered?{' '}
+                          <Link
+                            to="/login"
+                            className="text-brand-ink hover:text-brand font-bold underline underline-offset-4 transition-colors"
+                          >
+                            Sign in
+                          </Link>
+                        </p>
                       </div>
                     </div>
                   </form>
