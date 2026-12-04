@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import QRCode from 'react-qr-code';
 import {
   cancelTeamRequest,
   disbandSoloTeam,
+  getTeam,
   getTeamMembersByIds,
   removeMemberFromTeam,
   requestToLeaveTeam,
@@ -29,6 +30,7 @@ import {
 } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 import {
+  AlertCircle,
   Users,
   Copy,
   Check,
@@ -41,6 +43,7 @@ import {
   Bell,
   Clock,
   Download,
+  RefreshCw,
   X,
   ShieldCheck,
   MessageCircle,
@@ -64,7 +67,10 @@ export default function MyTeamPage() {
   const [resolvingReqId, setResolvingReqId] = useState<string | null>(null);
   const [disbanding, setDisbanding] = useState(false);
   const [downloadingTeamQr, setDownloadingTeamQr] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const teamPassRef = useRef<HTMLDivElement>(null);
+  const resolvingReqRef = useRef<string | null>(null);
+  const disbandingRef = useRef(false);
 
   const handleDownloadTeamPass = async () => {
     if (!teamPassRef.current || !team) return;
@@ -109,23 +115,60 @@ export default function MyTeamPage() {
   const isLeader = Boolean(studentProfile?.uid && team?.leaderId === studentProfile.uid);
   const leaderRequests = isLeader ? rawLeaderRequests : [];
 
-  useEffect(() => {
+  const reloadTeamSnapshot = useCallback(async () => {
     if (!teamIdParam) return;
-
-    const unsub = subscribeTeam(teamIdParam, async (t) => {
+    setRawLoading(true);
+    setSyncError(null);
+    try {
+      const t = await getTeam(teamIdParam);
       setRawTeam(t);
       if (t) {
-        try {
-          const list = await getTeamMembersByIds(t.memberIds || []);
-          setRawMembers(list);
-        } catch {
+        const list = await getTeamMembersByIds(t.memberIds || []);
+        setRawMembers(list);
+      } else {
+        setRawMembers([]);
+      }
+    } catch {
+      setSyncError('Unable to load squad details right now. Check your connection and retry.');
+    } finally {
+      setRawLoading(false);
+    }
+  }, [teamIdParam]);
+
+  useEffect(() => {
+    if (!teamIdParam) return;
+    let active = true;
+    const unsub = subscribeTeam(
+      teamIdParam,
+      async (t) => {
+        if (!active) return;
+        setRawTeam(t);
+        setSyncError(null);
+        if (t) {
+          try {
+            const list = await getTeamMembersByIds(t.memberIds || []);
+            if (active) setRawMembers(list);
+          } catch {
+            if (active) {
+              setSyncError('Unable to load full member roster. Tap Retry.');
+            }
+          }
+        } else {
           setRawMembers([]);
         }
+        if (active) setRawLoading(false);
+      },
+      () => {
+        if (!active) return;
+        setSyncError('Real-time squad connection lost. Tap Retry.');
+        setRawLoading(false);
       }
-      setRawLoading(false);
-    });
+    );
 
-    return unsub;
+    return () => {
+      active = false;
+      unsub();
+    };
   }, [teamIdParam]);
 
   const activeTeamId = team?.id;
@@ -134,14 +177,22 @@ export default function MyTeamPage() {
 
   useEffect(() => {
     if (!studentUid || !activeTeamId || activeTeamLeaderId !== studentUid) return;
-    return subscribeTeamRequestsForLeader(studentUid, (list) => {
-      setRawLeaderRequests(list.filter((r) => r.teamId === activeTeamId && r.status === 'pending'));
-    });
+    return subscribeTeamRequestsForLeader(
+      studentUid,
+      (list) => {
+        setRawLeaderRequests(list.filter((r) => r.teamId === activeTeamId && r.status === 'pending'));
+      },
+      () => setSyncError('Unable to sync incoming join/leave requests. Tap Retry.')
+    );
   }, [studentUid, activeTeamId, activeTeamLeaderId]);
 
   useEffect(() => {
     if (!studentProfile?.uid) return;
-    return subscribeTeamRequestsForStudent(studentProfile.uid, setMyRequests);
+    return subscribeTeamRequestsForStudent(
+      studentProfile.uid,
+      setMyRequests,
+      () => setSyncError('Unable to sync your team requests. Tap Retry.')
+    );
   }, [studentProfile?.uid]);
 
   const myLeaveRequest = team
@@ -175,10 +226,11 @@ export default function MyTeamPage() {
   };
 
   const handleDisbandSolo = async () => {
-    if (!studentProfile || !team) return;
+    if (!studentProfile || !team || disbandingRef.current) return;
     if (!window.confirm('Disband your solo team? This will unassign you so you can change sport or join another team.')) {
       return;
     }
+    disbandingRef.current = true;
     setDisbanding(true);
     try {
       await disbandSoloTeam(team.id, studentProfile.uid);
@@ -187,6 +239,7 @@ export default function MyTeamPage() {
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to disband team');
     } finally {
+      disbandingRef.current = false;
       setDisbanding(false);
     }
   };
@@ -223,7 +276,8 @@ export default function MyTeamPage() {
   };
 
   const handleLeaderDecision = async (req: TeamRequestData, decision: 'approved' | 'rejected') => {
-    if (!studentProfile) return;
+    if (!studentProfile || resolvingReqRef.current === req.id) return;
+    resolvingReqRef.current = req.id;
     setResolvingReqId(req.id);
     try {
       const res = await respondToTeamRequest(req.id, studentProfile.uid, decision);
@@ -232,7 +286,10 @@ export default function MyTeamPage() {
       } else {
         toast.error(res.message);
       }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to process request right now.');
     } finally {
+      resolvingReqRef.current = null;
       setResolvingReqId(null);
     }
   };
@@ -243,6 +300,24 @@ export default function MyTeamPage() {
     <StudentLayout>
       <div className="max-w-4xl mx-auto">
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }}>
+          {syncError && (
+            <div
+              role="alert"
+              className="mb-4 p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+            >
+              <span className="flex items-center gap-2 font-medium">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                {syncError}
+              </span>
+              <button
+                type="button"
+                onClick={() => void reloadTeamSnapshot()}
+                className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Retry
+              </button>
+            </div>
+          )}
 
           {loading ? (
             <div className="flex items-center justify-center py-20">

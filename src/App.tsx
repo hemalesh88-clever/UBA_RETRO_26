@@ -287,10 +287,18 @@ export default function App() {
           });
 
           const profileDocUid = initialProfile?.uid || currentUser.uid;
-          unsubProfile = subscribeStudentProfile(profileDocUid, (profile) => {
-            setStudentProfile(profile);
-            setProfileFetchError(false);
-          });
+          unsubProfile = subscribeStudentProfile(
+            profileDocUid,
+            (profile) => {
+              setStudentProfile(profile);
+              setProfileFetchError(false);
+            },
+            () => {
+              if (!useAppStore.getState().studentProfile) {
+                setProfileFetchError(true);
+              }
+            }
+          );
         } catch {
           setIsLoading(false);
         }

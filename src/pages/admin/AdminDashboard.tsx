@@ -1,12 +1,14 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
   Users,
   Dumbbell,
   QrCode,
   CheckCircle,
   Clock,
+  RefreshCw,
   UserCheck,
   ArrowRight,
   Sparkles,
@@ -29,29 +31,60 @@ export default function AdminDashboard() {
   const [sports, setSports] = useState<SportData[]>([]);
   const [recentAudit, setRecentAudit] = useState<AuditLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
 
+  const fetchAll = useCallback(async (force = false) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [studentsRes, sportsRes, teamsRes, auditRes] = await Promise.all([
+        getAllStudents(5000, undefined, force),
+        getAllSportsAdmin(),
+        getTeamsByStatus(undefined, true),
+        getAuditLogs(6, force),
+      ]);
+      setStudents(studentsRes.students);
+      setSports(sportsRes);
+      setTeams(teamsRes);
+      setRecentAudit(auditRes);
+    } catch (err) {
+      console.error('Dashboard load error:', err);
+      setLoadError('Unable to load all live overview metrics cleanly. Check your connection and retry.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        const [studentsRes, sportsRes, teamsRes, auditRes] = await Promise.all([
-          getAllStudents(5000),
-          getAllSportsAdmin(),
-          getTeamsByStatus(undefined, true).catch(() => []),
-          getAuditLogs(6).catch(() => []),
-        ]);
+    let active = true;
+    Promise.all([
+      getAllStudents(5000),
+      getAllSportsAdmin(),
+      getTeamsByStatus(undefined, true),
+      getAuditLogs(6),
+    ])
+      .then(([studentsRes, sportsRes, teamsRes, auditRes]) => {
+        if (!active) return;
         setStudents(studentsRes.students);
         setSports(sportsRes);
         setTeams(teamsRes);
         setRecentAudit(auditRes);
-      } catch (err) {
+        setLoadError(null);
+      })
+      .catch((err) => {
         console.error('Dashboard load error:', err);
-      } finally {
-        setLoading(false);
-      }
+        if (active) {
+          setLoadError('Unable to load all live overview metrics cleanly. Check your connection and retry.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
     };
-    fetchAll();
   }, []);
 
   const allocationReport = useMemo(
@@ -151,6 +184,14 @@ export default function AdminDashboard() {
             </p>
           </div>
           <div className="relative z-10 flex flex-wrap gap-3 flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => void fetchAll(true)}
+              disabled={loading}
+              className="inline-flex items-center gap-2 border border-brand-light/45 bg-white/10 hover:bg-white/20 text-[#FFF4E8] font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
             <Link
               to="/admin/scanner"
               className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep text-white font-semibold text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-colors"
@@ -165,6 +206,25 @@ export default function AdminDashboard() {
             </Link>
           </div>
         </motion.div>
+
+        {loadError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {loadError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void fetchAll(true)}
+              className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {/* KPI Grid (2 cards per row mobile/small, 4 per row large screens) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">

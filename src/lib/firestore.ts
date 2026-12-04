@@ -615,7 +615,8 @@ export async function getStudentProfile(
 
 export function subscribeStudentProfile(
   uid: string,
-  cb: (profile: StudentProfile | null) => void
+  cb: (profile: StudentProfile | null) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   return onSnapshot(
     doc(db, 'students', uid),
@@ -630,6 +631,7 @@ export function subscribeStudentProfile(
     },
     (error) => {
       console.warn('Student profile listener failed:', error);
+      onError?.(error);
     }
   );
 }
@@ -873,25 +875,38 @@ export async function adminCorrectStudentGoodsOrder(
 export async function confirmStudentGoodsDelivery(
   credId: string,
   actorId?: string
-): Promise<{ deliveredAt: Date }> {
+): Promise<{ deliveredAt: Date; alreadyDelivered: boolean }> {
   if (useCloudFunctions) {
     const res = await callServerFn<
       { credId: string },
-      { deliveredAtMs: number }
+      { deliveredAtMs: number; alreadyDelivered?: boolean }
     >('markStudentGoodsDeliveredServer', { credId });
     invalidateStudentReadCaches();
     invalidateAuditLogCaches();
-    return { deliveredAt: new Date(res.deliveredAtMs || Date.now()) };
+    return {
+      deliveredAt: new Date(res.deliveredAtMs || Date.now()),
+      alreadyDelivered: res.alreadyDelivered === true,
+    };
   }
 
   const resolvedActor = auth.currentUser?.uid || actorId || '';
-  const studentId = await runTxWithRetry(async (tx) => {
+  const outcome = await runTxWithRetry(async (tx) => {
     const credRef = doc(db, 'qrCredentials', credId);
     const credSnap = await tx.get(credRef);
     if (!credSnap.exists()) throw new Error('Student QR credential not found.');
     const cred = credSnap.data();
     if (cred.kind !== 'student') throw new Error('Not a student goods credential.');
     if (cred.status !== 'active') throw new Error('Cannot deliver against a revoked QR credential.');
+
+    if (cred.goodsDelivered === true) {
+      const existingDate = (cred.deliveredAt as Timestamp)?.toDate?.() || new Date();
+      return {
+        studentId: String(cred.studentId),
+        alreadyDelivered: true,
+        deliveredAt: existingDate,
+      };
+    }
+
     const targetStudentId = String(cred.studentId);
     const studentRef = doc(db, 'students', targetStudentId);
     await tx.get(studentRef);
@@ -905,19 +920,23 @@ export async function confirmStudentGoodsDelivery(
       goodsDelivered: true,
       goodsDeliveredAt: serverTimestamp(),
     });
-    return targetStudentId;
+    return {
+      studentId: targetStudentId,
+      alreadyDelivered: false,
+      deliveredAt: new Date(),
+    };
   });
 
-  if (resolvedActor) {
+  if (!outcome.alreadyDelivered && resolvedActor) {
     await logAudit(
       resolvedActor,
       'DELIVER_STUDENT_GOODS',
-      `students/${studentId}`,
+      `students/${outcome.studentId}`,
       `Confirmed purchased goods handover for credential ${credId}`
     );
   }
   invalidateStudentReadCaches();
-  return { deliveredAt: new Date() };
+  return { deliveredAt: outcome.deliveredAt, alreadyDelivered: outcome.alreadyDelivered };
 }
 
 export async function getAllStudents(
@@ -1500,6 +1519,9 @@ export async function createTeam(
         throw new Error(`Registration for "${sportData.name || sportId}" is currently paused by the administrator.`);
       }
       safeCapacity = Math.max(1, Math.min(100, Math.trunc(Number(sportData.teamCapacity) || fallbackCapacity)));
+      if (sportData.participationModel === 'individual' || safeCapacity <= 1) {
+        throw new Error(`"${sportData.name || sportId}" is an individual event — no team creation is needed.`);
+      }
     } else {
       const defaultSport = INITIAL_SPORTS.find((s) => s.id === sportId);
       if (!defaultSport) {
@@ -1508,6 +1530,9 @@ export async function createTeam(
         );
       }
       safeCapacity = defaultSport.teamCapacity;
+      if (defaultSport.participationModel === 'individual' || safeCapacity <= 1) {
+        throw new Error(`"${defaultSport.name}" is an individual event — no team creation is needed.`);
+      }
     }
 
     const teamRef = doc(collection(db, 'teams'));
@@ -1584,7 +1609,8 @@ function mapTeamRequestSnap(d: QueryDocumentSnapshot): TeamRequestData {
 
 export function subscribeTeamRequestsForStudent(
   studentId: string,
-  cb: (requests: TeamRequestData[]) => void
+  cb: (requests: TeamRequestData[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const q = query(collection(db, 'teamRequests'), where('studentId', '==', studentId));
   return onSnapshot(
@@ -1597,14 +1623,15 @@ export function subscribeTeamRequestsForStudent(
     },
     (error) => {
       console.warn('Student team requests listener failed:', error);
-      cb([]);
+      onError?.(error);
     }
   );
 }
 
 export function subscribeTeamRequestsForLeader(
   leaderId: string,
-  cb: (requests: TeamRequestData[]) => void
+  cb: (requests: TeamRequestData[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const q = query(collection(db, 'teamRequests'), where('leaderId', '==', leaderId));
   return onSnapshot(
@@ -1617,7 +1644,7 @@ export function subscribeTeamRequestsForLeader(
     },
     (error) => {
       console.warn('Leader team requests listener failed:', error);
-      cb([]);
+      onError?.(error);
     }
   );
 }
@@ -1732,6 +1759,9 @@ export async function requestToJoinTeam(
       if (!publicTeamSnap.exists()) return { success: false, message: 'Team does not exist.' };
 
       const team = publicTeamSnap.data();
+      if (Number(team.capacity) <= 1) {
+        return { success: false, message: 'This is an individual event and does not accept squad join requests.' };
+      }
       if (team.leaderId === studentId) {
         return { success: false, message: 'You are already the leader of this squad.' };
       }
@@ -2060,14 +2090,25 @@ export async function getTeam(teamId: string): Promise<TeamData | null> {
   return mapTeamDoc(snap.id, snap.data());
 }
 
-export function subscribeTeam(teamId: string, cb: (team: TeamData | null) => void): Unsubscribe {
-  return onSnapshot(doc(db, 'teams', teamId), (snap) => {
-    if (!snap.exists()) {
-      cb(null);
-      return;
+export function subscribeTeam(
+  teamId: string,
+  cb: (team: TeamData | null) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'teams', teamId),
+    (snap) => {
+      if (!snap.exists()) {
+        cb(null);
+        return;
+      }
+      cb(mapTeamDoc(snap.id, snap.data()));
+    },
+    (error) => {
+      console.warn('Team subscription failed:', error);
+      onError?.(error);
     }
-    cb(mapTeamDoc(snap.id, snap.data()));
-  });
+  );
 }
 
 export function subscribeAllTeams(
@@ -2393,6 +2434,30 @@ export async function leaveTeam(studentId: string): Promise<void> {
   }
 }
 
+async function rejectPendingRequestsForDisbandedTeam(
+  teamId: string,
+  actorUid: string
+): Promise<void> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'teamRequests'), where('teamId', '==', teamId), where('status', '==', 'pending'))
+    );
+    if (snap.empty) return;
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => {
+      batch.update(d.ref, {
+        status: 'rejected',
+        resolvedBy: actorUid,
+        resolvedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+    await batch.commit();
+  } catch {
+    // Non-critical cleanup if network/rules prevent immediate batch resolution
+  }
+}
+
 export async function disbandSoloTeam(teamId: string, leaderId: string): Promise<void> {
   await runTxWithRetry(async (tx) => {
     const teamRef = doc(db, 'teams', teamId);
@@ -2438,6 +2503,7 @@ export async function disbandSoloTeam(teamId: string, leaderId: string): Promise
     );
     tx.update(studentRef, { teamId: null, teamRole: null });
   });
+  await rejectPendingRequestsForDisbandedTeam(teamId, auth.currentUser?.uid || leaderId);
   invalidateTeamReadCaches();
 }
 
@@ -2691,6 +2757,9 @@ export async function adminUpdateTeamDetails(
   });
 
   const resolvedActor = auth.currentUser?.uid || actorId;
+  if (updates.status === 'disbanded' && resolvedActor) {
+    await rejectPendingRequestsForDisbandedTeam(teamId, resolvedActor);
+  }
   if (resolvedActor && summaries.length > 0) {
     await logAudit(resolvedActor, 'UPDATE_TEAM', `teams/${teamId}`, summaries.join('; '));
   }
@@ -2826,12 +2895,13 @@ export async function verifyQRToken(
   checkedInAt?: Date | null;
   message: string;
 }> {
+  const resolvedActor = auth.currentUser?.uid || actorId || '';
   const trimmed = String(rawInput || '').trim();
   if (!trimmed) {
     return {
       valid: false,
       statusType: 'invalid',
-      message: 'QR payload, credential ID, team code, or 13-digit roll number required.',
+      message: 'QR payload, credential ID, team code, mobile number, email, or roll number required.',
     };
   }
 
@@ -2855,11 +2925,16 @@ export async function verifyQRToken(
     if (parsed && typeof parsed.hash === 'string') payloadHash = parsed.hash.trim();
     if (parsed && (parsed.kind === 'student' || parsed.kind === 'team')) payloadKind = parsed.kind;
   } catch {
-    // Allow direct credential ID, UBA-XXXXXX team code, or 13-digit roll number
+    // Allow direct credential ID, RETRO-XXXXXX team code, mobile number, email, or 13-digit roll number
   }
 
+  const normalizedDigits = normalizeMobile(credId);
+  const isMobileLookup = /^[6-9]\d{9}$/.test(normalizedDigits) && !/^\d{13}$/.test(credId);
+  const isEmailLookup = !credId.startsWith('{') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(credId);
   const isRollLookup = /^\d{13}$/.test(credId);
-  if (useCloudFunctions && (payloadKind === 'student' || isRollLookup)) {
+  const isDirectStudentLookup = isRollLookup || isMobileLookup || isEmailLookup;
+
+  if (useCloudFunctions && (payloadKind === 'student' || isDirectStudentLookup)) {
     const res = await callServerFn<
       { rawInput: string },
       {
@@ -2902,14 +2977,31 @@ export async function verifyQRToken(
     };
   }
 
-  if (isRollLookup) {
-    const rollSnap = await getDocs(
-      query(collection(db, 'students'), where('rollNumber', '==', credId), limit(1))
-    );
-    if (rollSnap.empty) {
-      return { valid: false, statusType: 'invalid', message: `No student found with roll number ${credId}.` };
+  if (isDirectStudentLookup) {
+    let lookupSnap;
+    let lookupLabel = credId;
+    if (isRollLookup) {
+      lookupSnap = await getDocs(
+        query(collection(db, 'students'), where('rollNumber', '==', credId), limit(1))
+      );
+      lookupLabel = `roll number ${credId}`;
+    } else if (isMobileLookup) {
+      lookupSnap = await getDocs(
+        query(collection(db, 'students'), where('mobile', '==', normalizedDigits), limit(1))
+      );
+      lookupLabel = `mobile number ${normalizedDigits}`;
+    } else {
+      const cleanEmail = normalizeEmail(credId);
+      lookupSnap = await getDocs(
+        query(collection(db, 'students'), where('email', '==', cleanEmail), limit(1))
+      );
+      lookupLabel = `email ${cleanEmail}`;
     }
-    const foundStudent = mapStudentDoc(rollSnap.docs[0].id, rollSnap.docs[0].data());
+
+    if (lookupSnap.empty) {
+      return { valid: false, statusType: 'invalid', message: `No participant found with ${lookupLabel}.` };
+    }
+    const foundStudent = mapStudentDoc(lookupSnap.docs[0].id, lookupSnap.docs[0].data());
     if (!foundStudent.studentQrCredentialId) {
       return {
         valid: false,
@@ -2917,7 +3009,7 @@ export async function verifyQRToken(
         statusType: 'invalid',
         student: foundStudent,
         purchasedGoods: foundStudent.purchasedGoods,
-        message: `${foundStudent.name} (${foundStudent.rollNumber}) has not issued a Goods QR Pass yet.`,
+        message: `${foundStudent.name} (${foundStudent.mobile || foundStudent.email}) has not generated a Virtual E-Pass QR yet.`,
       };
     }
     credId = foundStudent.studentQrCredentialId;
@@ -2931,7 +3023,7 @@ export async function verifyQRToken(
   if (
     useCloudFunctions &&
     payloadKind !== 'student' &&
-    !isRollLookup &&
+    !isDirectStudentLookup &&
     (isTeamCodeLookup || Boolean(payloadTeamId))
   ) {
     const res = await callServerFn<
@@ -2996,7 +3088,6 @@ export async function verifyQRToken(
     return { valid: false, statusType: 'invalid', message: 'QR credential does not exist.' };
   }
   const cred = credSnap.data();
-  const resolvedActor = auth.currentUser?.uid || actorId || '';
 
   // ── Student Profile + Purchased Goods Cross-Match Verification ──────────────
   if (cred.kind === 'student' || payloadKind === 'student') {

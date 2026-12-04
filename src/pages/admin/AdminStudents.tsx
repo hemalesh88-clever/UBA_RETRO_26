@@ -15,12 +15,14 @@ import { useAppStore, type SportData, type StudentProfile } from '../../store/ap
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
+  AlertCircle,
   Edit2,
   X,
   Check,
   Loader2,
   ChevronLeft,
   ChevronRight,
+  RefreshCw,
   ShoppingBag,
   ShieldAlert,
 } from 'lucide-react';
@@ -34,6 +36,7 @@ export default function AdminStudents() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [filterSport, setFilterSport] = useState('all');
@@ -56,6 +59,7 @@ export default function AdminStudents() {
 
   const loadData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [sRes, spRes] = await Promise.all([
         getAllStudents(2000, undefined, true),
@@ -64,6 +68,7 @@ export default function AdminStudents() {
       setStudents(sRes.students);
       setSports(spRes);
     } catch {
+      setLoadError('Failed to load participant records. Check your connection and retry.');
       toast.error('Failed to load student records');
     } finally {
       setLoading(false);
@@ -77,9 +82,13 @@ export default function AdminStudents() {
         if (!active) return;
         setStudents(sRes.students);
         setSports(spRes);
+        setLoadError(null);
       })
       .catch(() => {
-        if (active) toast.error('Failed to load student records');
+        if (active) {
+          setLoadError('Failed to load participant records. Check your connection and retry.');
+          toast.error('Failed to load student records');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -233,7 +242,34 @@ export default function AdminStudents() {
               {filtered.length} matching records out of {students.length} total registered students
             </p>
           </div>
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            disabled={loading}
+            className="btn-secondary text-xs py-2 px-3.5 self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
         </div>
+
+        {loadError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {loadError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {/* Real-Time KPI Summary Bar */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

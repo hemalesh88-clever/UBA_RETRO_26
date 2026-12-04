@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -25,6 +25,7 @@ import {
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import toast from 'react-hot-toast';
 import {
+  AlertCircle,
   Trophy,
   Loader2,
   KeyRound,
@@ -39,6 +40,7 @@ import {
   Copy,
   Check,
   QrCode,
+  RefreshCw,
   Sparkles,
   MessageCircle,
   Plus,
@@ -64,12 +66,16 @@ export default function SquadHub() {
   } | null>(null);
   const [copiedCreated, setCopiedCreated] = useState(false);
   const submittingCreateRef = useRef(false);
+  const submittingCodeRef = useRef(false);
+  const submittingJoinCardRef = useRef<string | null>(null);
+  const cancellingReqRef = useRef<string | null>(null);
 
   // Join & Discovery State
   const [code, setCode] = useState('');
   const [joiningCode, setJoiningCode] = useState(false);
   const [teams, setTeams] = useState<PublicTeamData[]>([]);
   const [loadingTeams, setLoadingTeams] = useState(true);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [myRequests, setMyRequests] = useState<TeamRequestData[]>([]);
   const [search, setSearch] = useState('');
   const [sportFilterOverride, setSportFilterOverride] = useState<string | null>(null);
@@ -85,28 +91,38 @@ export default function SquadHub() {
   const isIndividualSport = mySport?.participationModel === 'individual' || mySport?.teamCapacity === 1;
   const alreadyInTeam = Boolean(studentProfile?.teamId);
 
-  const fetchTeams = async (force = false) => {
+  const fetchTeams = useCallback(async (force = false) => {
+    setSyncError(null);
     try {
       const list = await getPublicTeams(undefined, force);
       setTeams(list);
-    } catch {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to refresh squads right now.';
+      setSyncError(msg);
       toast.error('Failed to refresh teams');
     } finally {
       setLoadingTeams(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const unsub = subscribePublicTeams(
       (list) => {
         setTeams(list);
+        setSyncError(null);
         setLoadingTeams(false);
       },
       () => {
         // Fallback one-time read if real-time listener is interrupted
         getPublicTeams(undefined, true)
-          .then(setTeams)
-          .catch(() => toast.error('Failed to load teams'))
+          .then((list) => {
+            setTeams(list);
+            setSyncError(null);
+          })
+          .catch(() => {
+            setSyncError('Live squad updates disconnected. Tap Retry to reload.');
+            toast.error('Failed to load teams');
+          })
           .finally(() => setLoadingTeams(false));
       }
     );
@@ -115,7 +131,11 @@ export default function SquadHub() {
 
   useEffect(() => {
     if (!studentProfile?.uid) return;
-    return subscribeTeamRequestsForStudent(studentProfile.uid, setMyRequests);
+    return subscribeTeamRequestsForStudent(
+      studentProfile.uid,
+      setMyRequests,
+      () => setSyncError('Unable to sync your pending join requests. Tap Retry.')
+    );
   }, [studentProfile?.uid]);
 
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
@@ -132,8 +152,15 @@ export default function SquadHub() {
   }, [myRequests]);
 
   const activePendingJoinRequests = useMemo(
-    () => (alreadyInTeam ? [] : myRequests.filter((r) => r.type === 'join' && r.status === 'pending')),
-    [myRequests, alreadyInTeam]
+    () =>
+      alreadyInTeam
+        ? []
+        : myRequests.filter((r) => {
+            if (r.type !== 'join' || r.status !== 'pending') return false;
+            const targetTeam = teamById.get(r.teamId);
+            return !targetTeam || targetTeam.status !== 'disbanded';
+          }),
+    [myRequests, alreadyInTeam, teamById]
   );
 
   const filteredTeams = useMemo(() => {
@@ -192,6 +219,10 @@ export default function SquadHub() {
       setChangeSportOpen(true);
       return;
     }
+    if (isIndividualSport) {
+      toast.error(`${mySport.name} is an individual event — no team creation needed.`);
+      return;
+    }
     const cleanName = teamName.trim();
     if (cleanName.length < 2) {
       toast.error('Team name must be at least 2 characters');
@@ -227,14 +258,20 @@ export default function SquadHub() {
 
   const handleCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingCodeRef.current || joiningCode) return;
     if (!code.trim() || !studentProfile) {
       toast.error('Please enter a valid team code');
+      return;
+    }
+    if (isIndividualSport) {
+      toast.error('Individual sports do not support joining teams.');
       return;
     }
     if (studentProfile.teamId) {
       toast.error('Leave your current team (with team leader permission) before joining another squad.');
       return;
     }
+    submittingCodeRef.current = true;
     setJoiningCode(true);
     try {
       const res = await requestToJoinTeamByCode(studentProfile.uid, code.trim());
@@ -244,13 +281,20 @@ export default function SquadHub() {
       } else {
         toast.error(res.message);
       }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to process team code right now.');
     } finally {
+      submittingCodeRef.current = false;
       setJoiningCode(false);
     }
   };
 
   const handleRequestJoinCard = async (team: PublicTeamData) => {
-    if (!studentProfile) return;
+    if (!studentProfile || submittingJoinCardRef.current === team.id) return;
+    if (isIndividualSport) {
+      toast.error('Individual sports do not support joining teams.');
+      return;
+    }
     if (studentProfile.teamId === team.id) {
       navigate('/my-team');
       return;
@@ -268,6 +312,7 @@ export default function SquadHub() {
       return;
     }
 
+    submittingJoinCardRef.current = team.id;
     setJoiningId(team.id);
     try {
       const res = await requestToJoinTeam(studentProfile.uid, team.id);
@@ -275,15 +320,19 @@ export default function SquadHub() {
         toast.success(res.message);
       } else {
         toast.error(res.message);
-        fetchTeams(true);
+        void fetchTeams(true);
       }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to send join request right now.');
     } finally {
+      submittingJoinCardRef.current = null;
       setJoiningId(null);
     }
   };
 
   const handleCancelRequest = async (reqId: string) => {
-    if (!studentProfile) return;
+    if (!studentProfile || cancellingReqRef.current === reqId) return;
+    cancellingReqRef.current = reqId;
     setCancellingId(reqId);
     try {
       await cancelTeamRequest(reqId, studentProfile.uid);
@@ -291,6 +340,7 @@ export default function SquadHub() {
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Unable to cancel request');
     } finally {
+      cancellingReqRef.current = null;
       setCancellingId(null);
     }
   };
@@ -345,6 +395,25 @@ export default function SquadHub() {
             )}
           </div>
         </motion.div>
+
+        {syncError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {syncError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void fetchTeams(true)}
+              className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {alreadyInTeam && !created && (
           <div className="p-4 rounded-2xl bg-gold/15 border border-gold/45 text-gold-ink text-xs flex flex-wrap items-center justify-between gap-3">

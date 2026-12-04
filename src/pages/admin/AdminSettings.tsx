@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   DEFAULT_EVENT_SETTINGS,
   getEventSettings,
@@ -10,9 +10,11 @@ import {
 } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import {
+  AlertCircle,
   Save,
   Loader2,
   Globe,
+  RefreshCw,
   Sparkles,
   CheckCircle,
 } from 'lucide-react';
@@ -24,16 +26,35 @@ export default function AdminSettings() {
   const [form, setForm] = useState<EventSettings>(DEFAULT_EVENT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadSettings = useCallback(async (force = false) => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const settings = await getEventSettings(force);
+      setForm(settings);
+    } catch {
+      setLoadError('Failed to load event settings cleanly. Tap Retry before saving.');
+      toast.error('Failed to load settings');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
-    getEventSettings()
+    getEventSettings(false)
       .then((settings) => {
         if (!active) return;
         setForm(settings);
+        setLoadError(null);
       })
       .catch(() => {
-        if (active) toast.error('Failed to load settings');
+        if (active) {
+          setLoadError('Failed to load event settings cleanly. Tap Retry before saving.');
+          toast.error('Failed to load settings');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -91,6 +112,25 @@ export default function AdminSettings() {
             {saving ? 'Saving...' : 'Save All Settings'}
           </button>
         </div>
+
+        {loadError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {loadError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadSettings(true)}
+              className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {/* Dedicated Event Title Section */}
         <div className="rounded-2xl">

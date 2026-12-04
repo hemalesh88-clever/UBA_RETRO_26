@@ -1264,13 +1264,31 @@ export const verifyStudentGoodsQRServer = onCall(async (request) => {
     if (typeof parsed.uid === 'string') payloadUid = parsed.uid.trim();
     if (typeof parsed.hash === 'string') payloadHash = parsed.hash.trim();
   } catch {
-    // Allow direct credential ID or 13-digit roll number
+    // Allow direct credential ID, mobile number, email, or 13-digit roll number
   }
 
-  if (/^\d{13}$/.test(credId)) {
-    const rSnap = await db.collection('students').where('rollNumber', '==', credId).limit(1).get();
+  const normalizedDigits = credId.replace(/\D/g, '').slice(-10);
+  const isRollLookup = /^\d{13}$/.test(credId);
+  const isMobileLookup = !isRollLookup && /^(?:\+?91[\s-]?)?[6-9]\d{9}$/.test(credId) && /^[6-9]\d{9}$/.test(normalizedDigits);
+  const isEmailLookup = !credId.startsWith('{') && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(credId);
+
+  if (isRollLookup || isMobileLookup || isEmailLookup) {
+    let rSnap;
+    let label = credId;
+    if (isRollLookup) {
+      rSnap = await db.collection('students').where('rollNumber', '==', credId).limit(1).get();
+      label = `roll number ${credId}`;
+    } else if (isMobileLookup) {
+      rSnap = await db.collection('students').where('mobile', '==', normalizedDigits).limit(1).get();
+      label = `mobile number ${normalizedDigits}`;
+    } else {
+      const cleanEmail = credId.trim().toLowerCase();
+      rSnap = await db.collection('students').where('email', '==', cleanEmail).limit(1).get();
+      label = `email ${cleanEmail}`;
+    }
+
     if (rSnap.empty) {
-      return { valid: false, verificationKind: 'student', statusType: 'invalid', message: `No student found with roll number ${credId}.` };
+      return { valid: false, verificationKind: 'student', statusType: 'invalid', message: `No participant found with ${label}.` };
     }
     const sDoc = rSnap.docs[0];
     const sData = sDoc.data();
@@ -1281,7 +1299,7 @@ export const verifyStudentGoodsQRServer = onCall(async (request) => {
         statusType: 'invalid',
         student: serializeStudent(sDoc.id, sData),
         purchasedGoods: Array.isArray(sData.purchasedGoods) ? sData.purchasedGoods : [],
-        message: `${sData.name} (${sData.rollNumber}) has not issued a Goods QR Pass yet.`,
+        message: `${sData.name} (${sData.mobile || sData.email}) has not generated a Virtual E-Pass QR yet.`,
       };
     }
     credId = String(sData.studentQrCredentialId);

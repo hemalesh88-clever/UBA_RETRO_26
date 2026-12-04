@@ -40,6 +40,7 @@ export default function QrAndGoodsContent() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const personalPassRef = useRef<HTMLDivElement>(null);
+  const issuingQrRef = useRef(false);
 
   const personalSport = getSportById(studentProfile?.selectedSport, sports);
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
@@ -75,7 +76,7 @@ export default function QrAndGoodsContent() {
   };
 
   const handleIssueStudentGoodsQr = async () => {
-    if (!studentProfile) return;
+    if (!studentProfile || issuingQrRef.current) return;
     setActionError(null);
 
     if (!studentProfile.selectedSport) {
@@ -104,6 +105,7 @@ export default function QrAndGoodsContent() {
       return;
     }
 
+    issuingQrRef.current = true;
     setIssuingPersonalQr(true);
     try {
       const res = await issueImmutableStudentGoodsQR(studentProfile.uid, chosen, '');
@@ -117,6 +119,7 @@ export default function QrAndGoodsContent() {
     } catch (err: unknown) {
       setActionError(err instanceof Error ? err.message : 'Could not lock Meal & generate QR Pass.');
     } finally {
+      issuingQrRef.current = false;
       setIssuingPersonalQr(false);
     }
   };

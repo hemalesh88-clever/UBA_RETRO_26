@@ -18,6 +18,7 @@ import { useAppStore, type SportData, type StudentProfile, type TeamData } from 
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
+  AlertCircle,
   Trophy,
   Users,
   X,
@@ -26,6 +27,7 @@ import {
   UserPlus,
   Lock,
   Unlock,
+  RefreshCw,
   Trash2,
   Loader2,
   Check,
@@ -39,6 +41,7 @@ export default function AdminTeams() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<'all' | 'full' | 'incomplete' | 'unassigned'>('all');
   const [search, setSearch] = useState('');
@@ -51,6 +54,7 @@ export default function AdminTeams() {
 
   const loadAll = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [tRes, sRes, spRes] = await Promise.all([
         getTeamsByStatus(undefined, true),
@@ -65,6 +69,7 @@ export default function AdminTeams() {
         setSelectedTeam(updated);
       }
     } catch {
+      setLoadError('Failed to load teams and rosters. Check your connection and retry.');
       toast.error('Failed to load teams');
     } finally {
       setLoading(false);
@@ -79,9 +84,13 @@ export default function AdminTeams() {
         setTeams(tRes);
         setStudents(sRes.students);
         setSports(spRes);
+        setLoadError(null);
       })
       .catch(() => {
-        if (active) toast.error('Failed to load teams');
+        if (active) {
+          setLoadError('Failed to load teams and rosters. Check your connection and retry.');
+          toast.error('Failed to load teams');
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -236,14 +245,43 @@ export default function AdminTeams() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-            Team Management
-          </h1>
-          <p className="text-charcoal-muted text-sm">
-            View squads, reassign members, change leaders, or manage team status
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
+              Team Management
+            </h1>
+            <p className="text-charcoal-muted text-sm">
+              View squads, reassign members, change leaders, or manage team status
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            disabled={loading}
+            className="btn-secondary text-xs py-2 px-3.5 self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
         </div>
+
+        {loadError && (
+          <div
+            role="alert"
+            className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
+          >
+            <span className="flex items-center gap-2 font-medium">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {loadError}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadAll()}
+              className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">

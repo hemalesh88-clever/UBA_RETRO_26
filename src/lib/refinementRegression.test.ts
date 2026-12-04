@@ -19,6 +19,10 @@ import navbarSrc from '../components/layout/Navbar.tsx?raw';
 import changeSportModalSrc from '../components/student/ChangeSportModal.tsx?raw';
 import adminStudentsSrc from '../pages/admin/AdminStudents.tsx?raw';
 import adminTeamsSrc from '../pages/admin/AdminTeams.tsx?raw';
+import adminDashboardSrc from '../pages/admin/AdminDashboard.tsx?raw';
+import adminScannerSrc from '../pages/admin/AdminQRScanner.tsx?raw';
+import adminSettingsSrc from '../pages/admin/AdminSettings.tsx?raw';
+import { buildStudentQrPayload } from '../utils/helpers';
 
 describe('RETRO Production Refinement & Consistency Guardrails', () => {
   it('enforces canonical APP_NAME & EVENT_NAME without unconfirmed dates in initial settings', () => {
@@ -91,5 +95,42 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(adminStudentsSrc).toContain('viewport-modal-panel');
     expect(adminTeamsSrc).toContain('viewport-modal-panel');
     expect(myTeamSrc).toContain('viewport-modal-panel');
+  });
+
+  it('enforces real-time listener error callbacks, team/QR idempotency guards, and admin retry resilience', () => {
+    // Listener error propagation instead of silently clearing live data
+    expect(firestoreLibSrc).toContain('onError?.(error)');
+    expect(squadHubSrc).toContain('syncError');
+    expect(squadHubSrc).toContain('isIndividualSport');
+    expect(myTeamSrc).toContain('reloadTeamSnapshot');
+    expect(myTeamSrc).toContain('resolvingReqRef');
+
+    // QR replay-safe meal delivery & manual lookup by mobile/email
+    expect(firestoreLibSrc).toContain('alreadyDelivered: true');
+    expect(firestoreLibSrc).toContain('isMobileLookup');
+    expect(firestoreLibSrc).toContain('isEmailLookup');
+    expect(adminScannerSrc).toContain('lastProcessedRef');
+    expect(adminScannerSrc).toContain('deliverLockRef');
+
+    // Admin overview, students, teams, and settings surface recoverable retry controls
+    expect(adminDashboardSrc).toContain('loadError');
+    expect(adminStudentsSrc).toContain('loadError');
+    expect(adminTeamsSrc).toContain('loadError');
+    expect(adminSettingsSrc).toContain('loadError');
+
+    // Canonical QR payload omits legacy class/department/roll leakage
+    const qrPayloadJson = buildStudentQrPayload({
+      uid: 'uid_abc123',
+      studentQrCredentialId: 'cred_xyz789',
+      studentQrHash: 'a'.repeat(64),
+    });
+    const parsed = JSON.parse(qrPayloadJson);
+    expect(parsed).toEqual({
+      ver: 2,
+      kind: 'student',
+      credId: 'cred_xyz789',
+      uid: 'uid_abc123',
+      hash: 'a'.repeat(64),
+    });
   });
 });

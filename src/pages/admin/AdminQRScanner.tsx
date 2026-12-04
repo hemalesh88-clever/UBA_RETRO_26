@@ -78,6 +78,9 @@ export default function AdminQRScanner() {
   const scannerRef = useRef<QrScanner | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const processingLockRef = useRef(false);
+  const manualVerifyLockRef = useRef(false);
+  const deliverLockRef = useRef(false);
+  const lastProcessedRef = useRef<{ raw: string; at: number } | null>(null);
   const [deliveringGoods, setDeliveringGoods] = useState(false);
 
   const [status, setStatus] = useState<ScanStatus>('idle');
@@ -96,17 +99,20 @@ export default function AdminQRScanner() {
 
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
+  const [studentsError, setStudentsError] = useState<string | null>(null);
   const [sportFilter, setSportFilter] = useState<string>('all');
   const [studentSearch, setStudentSearch] = useState('');
 
   const verifierUid = user?.uid;
 
   const refreshStudents = useCallback(async () => {
+    setLoadingStudents(true);
+    setStudentsError(null);
     try {
       const res = await getAllStudents(2000, undefined, true);
       setStudents(res.students);
     } catch {
-      // Ignore refresh errors silently
+      setStudentsError('Unable to load issued student E-Passes. Tap Refresh to retry.');
     } finally {
       setLoadingStudents(false);
     }
@@ -116,9 +122,15 @@ export default function AdminQRScanner() {
     let active = true;
     getAllStudents(2000, undefined, true)
       .then((res) => {
-        if (active) setStudents(res.students);
+        if (!active) return;
+        setStudents(res.students);
+        setStudentsError(null);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (active) {
+          setStudentsError('Unable to load issued student E-Passes. Tap Refresh to retry.');
+        }
+      })
       .finally(() => {
         if (active) setLoadingStudents(false);
       });
@@ -213,20 +225,33 @@ export default function AdminQRScanner() {
 
   const processQRData = useCallback(
     async (rawData: string) => {
-      if (processingLockRef.current) return;
+      const cleanRaw = String(rawData || '').trim();
+      if (!cleanRaw || processingLockRef.current) return;
+      const now = Date.now();
+      if (
+        lastProcessedRef.current &&
+        lastProcessedRef.current.raw === cleanRaw &&
+        now - lastProcessedRef.current.at < 2500
+      ) {
+        return;
+      }
+      lastProcessedRef.current = { raw: cleanRaw, at: now };
       processingLockRef.current = true;
       setStatus('processing');
       setInlineNotice(null);
       try {
-        const verification = await verifyQRToken(rawData, verifierUid);
-        recordScanResult(verification, rawData);
-      } catch {
+        const verification = await verifyQRToken(cleanRaw, verifierUid);
+        recordScanResult(verification, cleanRaw);
+      } catch (err: unknown) {
         const failRes: VerificationResult = {
           valid: false,
           statusType: 'invalid',
-          message: 'Verification request failed. Check network connection.',
+          message:
+            err instanceof Error && err.message
+              ? err.message
+              : 'Verification request failed. Check network connection.',
         };
-        recordScanResult(failRes, rawData);
+        recordScanResult(failRes, cleanRaw);
       } finally {
         stopCamera();
         processingLockRef.current = false;
@@ -382,30 +407,37 @@ export default function AdminQRScanner() {
 
   const handleManualVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!manualInput.trim()) return;
+    const clean = manualInput.trim();
+    if (!clean || manualVerifyLockRef.current || manualLoading) return;
+    manualVerifyLockRef.current = true;
     setManualLoading(true);
     setInlineNotice(null);
     try {
-      const verification = await verifyQRToken(manualInput.trim(), verifierUid);
-      recordScanResult(verification, manualInput.trim());
-    } catch {
+      const verification = await verifyQRToken(clean, verifierUid);
+      recordScanResult(verification, clean);
+    } catch (err: unknown) {
       setResult({
         valid: false,
         statusType: 'invalid',
-        message: 'Manual verification failed.',
+        message:
+          err instanceof Error && err.message
+            ? err.message
+            : 'Manual verification failed. Check your connection and retry.',
       });
       setStatus('done');
     } finally {
+      manualVerifyLockRef.current = false;
       setManualLoading(false);
     }
   };
 
   const handleConfirmStudentGoods = async (credId: string) => {
-    if (!verifierUid || deliveringGoods) return;
+    if (!verifierUid || deliverLockRef.current || deliveringGoods) return;
+    deliverLockRef.current = true;
     setDeliveringGoods(true);
     setInlineNotice(null);
     try {
-      const { deliveredAt } = await confirmStudentGoodsDelivery(credId, verifierUid);
+      const { deliveredAt, alreadyDelivered } = await confirmStudentGoodsDelivery(credId, verifierUid);
       setResult((prev) =>
         prev && prev.credentialId === credId
           ? {
@@ -413,11 +445,18 @@ export default function AdminQRScanner() {
               goodsDelivered: true,
               deliveredAt,
               alreadyCheckedIn: true,
-              message: `Cross-match confirmed & Meal Pass marked delivered for ${prev.student?.name}.`,
+              message: alreadyDelivered
+                ? `Meal Pass was already marked delivered earlier for ${prev.student?.name}.`
+                : `Cross-match confirmed & Meal Pass marked delivered for ${prev.student?.name}.`,
             }
           : prev
       );
-      setInlineNotice({ type: 'ok', text: 'Meal handover verified and recorded.' });
+      setInlineNotice({
+        type: 'ok',
+        text: alreadyDelivered
+          ? 'Already handed over earlier (not double-counted).'
+          : 'Meal handover verified and recorded.',
+      });
       void refreshStudents();
     } catch (err: unknown) {
       setInlineNotice({
@@ -425,6 +464,7 @@ export default function AdminQRScanner() {
         text: err instanceof Error ? err.message : 'Unable to mark meal delivered.',
       });
     } finally {
+      deliverLockRef.current = false;
       setDeliveringGoods(false);
     }
   };
@@ -460,7 +500,7 @@ export default function AdminQRScanner() {
                 Virtual E-Pass &amp; Meal QR Scanner
               </h1>
               <p className="text-charcoal-muted text-sm">
-                Scan Student Virtual E-Passes or Qualifying Team Passes (RETRO-XXXXXX), verify Meal / Kit handovers, or look up by 13-digit Roll Number
+                Scan Participant Virtual E-Passes or Qualifying Team Passes (RETRO-XXXXXX), verify Meal / Kit handovers, or look up by Mobile Number / Email
               </p>
             </div>
           </div>
@@ -717,17 +757,17 @@ export default function AdminQRScanner() {
             <div className="card">
               <h2 className="text-forest font-semibold text-base mb-1.5 flex items-center gap-2">
                 <Shield className="w-4 h-4 text-forest" />
-                Manual Team Code / Credential Lookup
+                Manual Participant / Team Code / Credential Lookup
               </h2>
               <p className="text-charcoal-muted text-xs mb-4">
-                Enter a Team Code (RETRO-XXXXXX), QR credential ID, or raw QR JSON payload.
+                Enter a 10-digit Mobile Number, Email Address, Team Code (RETRO-XXXXXX), QR credential ID, or raw QR JSON payload.
               </p>
               <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row gap-3">
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   className="input-field flex-1 font-mono text-sm"
-                  placeholder="RETRO-XXXXXX, Credential ID, or QR Payload"
+                  placeholder="Mobile, Email, RETRO-XXXXXX, Credential ID, or JSON"
                 />
                 <button
                   type="submit"
@@ -1033,6 +1073,22 @@ export default function AdminQRScanner() {
                   Refresh
                 </button>
               </div>
+
+              {studentsError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded-xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex items-center justify-between gap-2"
+                >
+                  <span>{studentsError}</span>
+                  <button
+                    type="button"
+                    onClick={() => void refreshStudents()}
+                    className="font-semibold underline whitespace-nowrap"
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
 
               <StructuredSearchInput
                 value={studentSearch}
