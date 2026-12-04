@@ -1,7 +1,8 @@
-import type { HTMLAttributes, ImgHTMLAttributes } from 'react';
+import type { ImgHTMLAttributes } from 'react';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 
 export const RETRO_LOGO_PATH = '/logos/retro-logo.png';
+export const RETRO_WORDMARK_PATH = '/logos/retro-wordmark.png';
 
 interface RetroLogoProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   size?: number;
@@ -34,18 +35,18 @@ export default function RetroLogo({
   );
 }
 
-interface RetroWordmarkProps extends HTMLAttributes<HTMLSpanElement> {
+interface RetroWordmarkProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   alt?: string;
   decorative?: boolean;
   tone?: 'auto' | 'light' | 'hero';
 }
 
 /**
- * Authoritative typographic RETRO brand wordmark paired with `RetroLogo`
- * (replaces the obsolete RETRO'26 graphic wordmark consistently across navigation, hero, passes, and shells).
+ * Official graphic RETRO wordmark (`public/logos/retro-wordmark.png`) paired with `RetroLogo`
+ * across navigation, hero, passes, loading screen, and portal shells.
  */
 export function RetroWordmark({
-  className = 'text-xl sm:text-2xl',
+  className = 'h-8 sm:h-9 w-auto',
   alt = RETRO_OFFICIAL_IDENTITY.primaryBrand,
   decorative = false,
   tone = 'auto',
@@ -53,19 +54,20 @@ export function RetroWordmark({
 }: RetroWordmarkProps) {
   const toneClass =
     tone === 'hero'
-      ? 'bg-gradient-to-r from-[#FFF4E8] via-[#FFA447] to-[#FFC107] bg-clip-text text-transparent drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]'
+      ? 'drop-shadow-[0_10px_26px_rgba(0,0,0,0.62)]'
       : tone === 'light'
-      ? 'text-[#FFF4E8]'
-      : 'text-charcoal';
+      ? 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]'
+      : 'drop-shadow-[0_1px_2px_rgba(31,31,31,0.28)] dark:drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]';
 
   return (
-    <span
-      aria-label={decorative ? undefined : alt}
+    <img
+      src={RETRO_WORDMARK_PATH}
+      alt={decorative ? '' : alt}
       aria-hidden={decorative || undefined}
-      className={`inline-flex items-baseline font-display font-bold uppercase tracking-[0.08em] leading-none select-none flex-shrink-0 ${toneClass} ${className}`.trim()}
+      decoding="async"
+      draggable={false}
+      className={`object-contain select-none flex-shrink-0 ${toneClass} ${className}`.trim()}
       {...rest}
-    >
-      {RETRO_OFFICIAL_IDENTITY.primaryBrand}
-    </span>
+    />
   );
 }

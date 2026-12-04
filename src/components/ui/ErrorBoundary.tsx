@@ -1,7 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
 import { reportClientError } from '../../lib/telemetry';
-import { RETRO_LOGO_PATH } from './RetroLogo';
+import { RETRO_LOGO_PATH, RETRO_WORDMARK_PATH } from './RetroLogo';
 
 interface State {
   hasError: boolean;
@@ -29,7 +29,7 @@ export default class ErrorBoundary extends React.Component<
       return (
         <div className="viewport-stable bg-cream flex items-center justify-center p-4 safe-area-top safe-area-bottom">
           <div className="card max-w-md w-full text-center border-[#EF4444]/40 shadow-theme-lg">
-            <div className="inline-flex items-center justify-center gap-2 mb-4">
+            <div className="inline-flex items-center justify-center gap-2.5 mb-4">
               <img
                 src={RETRO_LOGO_PATH}
                 alt="RETRO"
@@ -37,9 +37,11 @@ export default class ErrorBoundary extends React.Component<
                 height={32}
                 className="w-8 h-8 rounded-full ring-1 ring-[#FF6A00]/30 object-contain"
               />
-              <span className="font-display text-xl font-bold uppercase tracking-[0.1em] text-charcoal">
-                RETRO
-              </span>
+              <img
+                src={RETRO_WORDMARK_PATH}
+                alt="RETRO"
+                className="h-7 w-auto object-contain"
+              />
             </div>
             <div className="w-14 h-14 rounded-2xl bg-[#EF4444]/12 border border-[#EF4444]/30 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-7 h-7 text-[#EF4444]" />

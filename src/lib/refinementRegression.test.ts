@@ -46,26 +46,22 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(INITIAL_EVENT_SETTINGS.countdownTarget).toBe(EVENT_COUNTDOWN_TARGET_IST);
   });
 
-  it('removes obsolete RETRO\'26 graphic wordmark asset from active components and layouts', () => {
-    for (const content of [
-      retroLogoSrc,
-      brandLogosSrc,
-      loadingScreenSrc,
-      studentLayoutSrc,
-      adminLayoutSrc,
-      landingPageSrc,
-    ]) {
-      expect(content).not.toContain('/logos/retro-wordmark.png');
-    }
+  it('uses the official graphic RETRO wordmark and crest logos everywhere across components and layouts', () => {
     expect(retroLogoSrc).toContain('/logos/retro-logo.png');
+    expect(retroLogoSrc).toContain('/logos/retro-wordmark.png');
+    expect(retroLogoSrc).not.toContain('bg-clip-text');
+    expect(brandLogosSrc).toContain('RetroWordmark');
+    expect(loadingScreenSrc).toContain('RetroWordmark');
     expect(brandLogosSrc).not.toContain('shadow-theme-sm');
     expect(brandLogosSrc).not.toContain('shadow-sm');
     expect(landingPageSrc).toContain('<BrandLogos variant="footer" />');
     expect(studentLayoutSrcRaw).toContain('<BrandLogos variant="compact" />');
     expect(adminLayoutSrcRaw).toContain('<BrandLogos variant="compact" />');
     expect(errorBoundarySrc).toContain('RETRO_LOGO_PATH');
+    expect(errorBoundarySrc).toContain('RETRO_WORDMARK_PATH');
     expect(manifestRaw).toContain('/logos/retro-logo-192.png');
     expect(indexHtmlSrc).toContain('/logos/retro-logo-192.png');
+    expect(indexHtmlSrc).toContain('/logos/retro-wordmark.png');
   });
 
   it('classifies Athletics & Badminton as individual sports and avoids missing-team warnings or Consent Form UI', () => {

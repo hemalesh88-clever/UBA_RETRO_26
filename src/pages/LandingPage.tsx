@@ -326,10 +326,11 @@ export default function LandingPage() {
                     className="w-16 h-16 sm:w-[72px] sm:h-[72px] md:w-20 md:h-20 rounded-full"
                   />
                 </div>
-                <h1 className="relative drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+                <h1 className="relative">
+                  <span className="sr-only">{RETRO_OFFICIAL_IDENTITY.primaryBrand}</span>
                   <RetroWordmark
                     tone="hero"
-                    className="text-5xl sm:text-7xl md:text-8xl tracking-[0.08em]"
+                    className="h-14 sm:h-20 md:h-24 w-auto"
                     alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
                   />
                 </h1>

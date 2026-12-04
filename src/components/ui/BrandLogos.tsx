@@ -29,7 +29,7 @@ export default function BrandLogos({
         <div className="min-w-0">
           <RetroWordmark
             tone={wordmarkTone}
-            className="text-xl sm:text-2xl tracking-[0.1em] translate-y-[0.5px]"
+            className="h-8 sm:h-9 w-auto"
             alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
           />
           {showOfficialDescriptor && (
@@ -55,7 +55,7 @@ export default function BrandLogos({
             <div className="min-w-0">
               <RetroWordmark
                 tone="light"
-                className="text-2xl sm:text-3xl tracking-[0.1em] translate-y-[0.5px]"
+                className="h-10 sm:h-11 w-auto"
                 alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
               />
               {showOfficialDescriptor && (
@@ -82,7 +82,7 @@ export default function BrandLogos({
           <div className="min-w-0">
             <RetroWordmark
               tone="light"
-              className="text-lg sm:text-xl tracking-[0.1em] translate-y-[0.5px]"
+              className="h-7 sm:h-8 w-auto"
               alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
             />
             {showOfficialDescriptor && (
@@ -106,7 +106,7 @@ export default function BrandLogos({
         />
         <RetroWordmark
           tone={wordmarkTone}
-          className="text-lg sm:text-xl tracking-[0.1em] translate-y-[0.5px]"
+          className="h-7 sm:h-8 w-auto"
           alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
         />
       </div>
@@ -124,7 +124,7 @@ export default function BrandLogos({
       <div className="min-w-0 leading-none">
         <RetroWordmark
           tone={wordmarkTone}
-          className="text-xl sm:text-2xl tracking-[0.1em] translate-y-[0.5px]"
+          className="h-8 sm:h-9 w-auto"
           alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
         />
         {showOfficialDescriptor && (
