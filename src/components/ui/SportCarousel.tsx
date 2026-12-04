@@ -44,7 +44,7 @@ const SPORT_VISUAL_ACCENTS: Record<string, SportVisualAccent> = {
   },
   athletics: {
     barClass: 'from-[#A43D00] via-[#FF6A00] to-[#FFC107]',
-    badgeText: 'Individual Track · Gear',
+    badgeText: 'Individual Participation',
     overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(255,193,7,0.30), transparent 55%)',
   },
   badminton: {

@@ -94,9 +94,21 @@ describe('Official RETRO Five-Sport Catalogue & Allocation Rules', () => {
     ]);
     expect(volleyballSpec?.qualifyingSize).toBe(12);
 
+    const athletics = OFFICIAL_SPORTS.find((s) => s.id === 'athletics');
+    expect(athletics).toMatchObject({
+      id: 'athletics',
+      active: true,
+      category: 'outdoor',
+      participationModel: 'individual',
+      teamCapacity: 1,
+    });
+    expect(athletics?.description).toContain('Athletics — Individual Participation');
+    expect(athletics?.description.toLowerCase()).not.toMatch(/sprint|relay|distance/);
+
     const athleticsSpec = getOfficialSportAllocationSpec('athletics');
     expect(athleticsSpec?.items).toEqual([{ name: 'Shoe', quantity: 1, confirmationRequired: true }]);
     expect(athleticsSpec?.confirmationRequired).toBe(true);
+    expect(athleticsSpec?.summary.toLowerCase()).toContain('pending');
 
     const badmintonSpec = getOfficialSportAllocationSpec('badminton');
     expect(badmintonSpec?.items).toEqual([

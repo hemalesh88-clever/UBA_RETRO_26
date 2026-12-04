@@ -21,7 +21,7 @@ export default function LoadingScreen({ message = 'Loading RETRO' }: LoadingScre
           <RetroLogo size={120} decorative className="w-24 h-24 sm:w-28 sm:h-28 rounded-full" />
         </div>
       </div>
-      <RetroWordmark className="h-8 sm:h-9 w-auto mb-2.5" alt="RETRO" />
+      <RetroWordmark tone="light" className="text-3xl tracking-[0.14em] mb-2.5" alt="RETRO" />
       <p className="text-xs text-[#FFF4E8]/80 font-medium tracking-wide">{message}</p>
     </div>
   );

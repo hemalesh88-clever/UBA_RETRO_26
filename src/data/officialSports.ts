@@ -136,7 +136,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
     id: 'athletics',
     name: 'Athletics',
     description:
-      'Individual track and field event registration for sprint, relay, and distance athletes.',
+      'Athletics — Individual Participation. Specific track or field discipline details await organiser confirmation.',
     imageUrl: '/sports/athletics.jpg',
     teamCapacity: 1,
     participationModel: 'individual',
@@ -148,7 +148,7 @@ export const OFFICIAL_SPORTS: SportData[] = [
       qualifyingSize: 1,
       quantity: 1,
       items: [{ name: 'Shoe', quantity: 1, confirmationRequired: true }],
-      summary: '1 shoe per participant (confirm single shoe vs pair)',
+      summary: '1 shoe per participant (clarification pending: confirm 1 unit vs 1 pair)',
       confirmationRequired: true,
     },
     equipmentRequirements:

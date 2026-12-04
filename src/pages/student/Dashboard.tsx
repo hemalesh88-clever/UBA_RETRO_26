@@ -41,17 +41,46 @@ import {
   validateIndianMobile,
 } from '../../utils/helpers';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
 function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?: string }) {
   const [countdown, setCountdown] = useState(() => getTimeUntil(target));
 
   useEffect(() => {
+    if (!target.trim()) return undefined;
     const id = setInterval(() => setCountdown(getTimeUntil(target)), 1000);
     return () => clearInterval(id);
   }, [target]);
 
-  if (!target.trim()) return null;
+  if (!target.trim() || !countdown.configured) {
+    return (
+      <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/40 rounded-2xl p-3 sm:p-3.5 shadow-inner shadow-black/25 flex flex-col gap-1 max-w-[260px]">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
+          <Clock className="w-3.5 h-3.5" /> Official Schedule · IST
+        </div>
+        <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight">
+          Event Date To Be Announced
+        </div>
+        <div className="text-[11px] text-[#FFF4E8]/75">
+          Check the Programme section for event-day timings.
+        </div>
+      </div>
+    );
+  }
+
+  if (countdown.expired) {
+    return (
+      <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/45 rounded-2xl p-3 sm:p-3.5 shadow-inner shadow-black/25 flex flex-col gap-1 max-w-[260px]">
+        <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
+          <span className="w-1.5 h-1.5 rounded-full bg-brand-light" /> {dateLabel || 'Festival Schedule'}
+        </div>
+        <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight">
+          Event Day · Asia/Kolkata
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/40 rounded-2xl p-2.5 sm:p-3 shadow-inner shadow-black/25 flex flex-col gap-2">
@@ -61,7 +90,7 @@ function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?:
           Countdown
         </span>
         <span className="text-[10px] font-semibold text-[#FFF4E8]/75 uppercase tracking-wider">
-          {dateLabel || '2026'}
+          {dateLabel || 'Asia/Kolkata'}
         </span>
       </div>
       <div className="grid grid-cols-4 gap-1.5">
@@ -137,7 +166,8 @@ export default function StudentDashboard() {
   const sportData = getSportById(studentProfile?.selectedSport, sports);
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
   const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
-  const countdownTarget = eventSettings?.countdownTarget || '2026-12-06T08:00:00+05:30';
+  const countdownTarget =
+    eventSettings?.countdownTarget?.trim() || eventSettings?.eventDate?.trim() || '';
 
   const hasEPass = Boolean(
     studentProfile?.studentQrCredentialId &&
@@ -310,7 +340,7 @@ export default function StudentDashboard() {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
                 <span className="text-brand-light font-bold uppercase tracking-[0.16em]">
-                  {eventTitle} · Participant Home
+                  {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                 </span>
               </div>
 

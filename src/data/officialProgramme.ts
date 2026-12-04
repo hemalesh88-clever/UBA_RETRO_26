@@ -6,10 +6,13 @@ export interface OfficialProgrammeItem {
   category: 'ceremony' | 'hospitality' | 'enrolment' | 'cultural' | 'martial_arts' | 'guest';
 }
 
+export const APP_NAME = 'RETRO' as const;
+export const EVENT_NAME = 'LEGEND STUDENT FESTIVAL – 2026' as const;
+export const EVENT_TIMEZONE = 'Asia/Kolkata' as const;
+
 export const RETRO_OFFICIAL_IDENTITY = {
-  primaryBrand: 'RETRO',
-  officialEventTitle: 'LEGEND STUDENT FESTIVAL - 2026',
-  combinedDescriptor: 'LEGEND STUDENT FESTIVAL RETRO - 2026',
+  primaryBrand: APP_NAME,
+  officialEventTitle: EVENT_NAME,
   specialGuest: 'Legend Saravanan',
   organisingAssociation: 'All India Legend Saravanan Thalaimai Rasigar Narpani Mandram',
 } as const;

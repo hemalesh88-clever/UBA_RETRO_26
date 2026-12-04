@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { OFFICIAL_EVENT_PROGRAMME, RETRO_OFFICIAL_IDENTITY } from './officialProgramme';
+import {
+  APP_NAME,
+  EVENT_NAME,
+  EVENT_TIMEZONE,
+  OFFICIAL_EVENT_PROGRAMME,
+  RETRO_OFFICIAL_IDENTITY,
+} from './officialProgramme';
 
 describe('RETRO Official Identity & Event Programme', () => {
-  it('maintains RETRO as primary identity with corrected LEGEND spelling and special guest metadata', () => {
+  it('maintains RETRO as primary identity with canonical LEGEND STUDENT FESTIVAL – 2026 event title', () => {
+    expect(APP_NAME).toBe('RETRO');
+    expect(EVENT_NAME).toBe('LEGEND STUDENT FESTIVAL – 2026');
+    expect(EVENT_TIMEZONE).toBe('Asia/Kolkata');
     expect(RETRO_OFFICIAL_IDENTITY.primaryBrand).toBe('RETRO');
-    expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).toBe('LEGEND STUDENT FESTIVAL - 2026');
+    expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).toBe('LEGEND STUDENT FESTIVAL – 2026');
     expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).not.toContain('LENGEND');
+    expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).not.toContain('RETRO');
     expect(RETRO_OFFICIAL_IDENTITY.specialGuest).toBe('Legend Saravanan');
     expect(RETRO_OFFICIAL_IDENTITY.organisingAssociation).toBe(
       'All India Legend Saravanan Thalaimai Rasigar Narpani Mandram'

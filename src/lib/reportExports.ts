@@ -1,3 +1,5 @@
+import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
+
 export interface ReportExportMeta {
   title: string;
   subtitle?: string;
@@ -200,7 +202,10 @@ export async function exportReportPDF(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(
-      (meta.institution || 'RETRO · Official Event Report').toUpperCase(),
+      (
+        meta.institution ||
+        `${RETRO_OFFICIAL_IDENTITY.primaryBrand} · ${RETRO_OFFICIAL_IDENTITY.officialEventTitle}`
+      ).toUpperCase(),
       textLeftX,
       topMargin + 7.2
     );

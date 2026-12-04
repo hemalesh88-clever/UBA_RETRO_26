@@ -44,8 +44,11 @@ import {
   X,
   ShieldCheck,
   MessageCircle,
+  UserCheck,
+  Edit2,
 } from 'lucide-react';
 import BrandLogos from '../../components/ui/BrandLogos';
+import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StudentLayout from '../../components/layout/StudentLayout';
 
 export default function MyTeamPage() {
@@ -91,6 +94,7 @@ export default function MyTeamPage() {
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
   const [leaveReason, setLeaveReason] = useState('');
   const [submittingLeave, setSubmittingLeave] = useState(false);
+  const [changeSportOpen, setChangeSportOpen] = useState(false);
 
   const teamIdParam = studentProfile?.teamId;
   const team = teamIdParam ? rawTeam : null;
@@ -98,6 +102,10 @@ export default function MyTeamPage() {
   const loading = Boolean(teamIdParam) && rawLoading;
 
   const sport = getSportById(team?.sportId, sports);
+  const registeredSport = getSportById(studentProfile?.selectedSport, sports);
+  const isIndividualSport =
+    registeredSport?.participationModel === 'individual' || registeredSport?.teamCapacity === 1;
+  const registeredAllocation = getOfficialSportAllocationSpec(registeredSport?.id);
   const isLeader = Boolean(studentProfile?.uid && team?.leaderId === studentProfile.uid);
   const leaderRequests = isLeader ? rawLeaderRequests : [];
 
@@ -239,6 +247,70 @@ export default function MyTeamPage() {
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <Loader2 className="w-8 h-8 animate-spin text-forest" />
+            </div>
+          ) : !team && isIndividualSport && registeredSport ? (
+            <div className="card border-brand/45 p-6 sm:p-8 space-y-6 shadow-theme-md">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-stone">
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div className="w-12 h-12 rounded-2xl bg-brand/12 border border-brand/35 flex items-center justify-center text-brand flex-shrink-0">
+                    <UserCheck className="w-6 h-6" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-ink">
+                      Individual Participation Track
+                    </div>
+                    <h1 className="text-forest font-display text-2xl sm:text-3xl font-bold uppercase mt-0.5">
+                      Individual Event — No Team Required
+                    </h1>
+                    <p className="text-charcoal-muted text-sm mt-1">
+                      You are registered for an individual event. Team creation and joining are not required for your participation.
+                    </p>
+                  </div>
+                </div>
+                <span className="badge badge-green text-xs self-start flex-shrink-0">
+                  Confirmed · Individual
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl bg-cream border border-stone">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                    Registered Sport
+                  </div>
+                  <div className="text-sm font-bold text-forest mt-1">{registeredSport.name}</div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-cream border border-stone">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                    Equipment Allocation
+                  </div>
+                  <div className="text-sm font-semibold text-charcoal mt-1 leading-snug">
+                    {registeredAllocation?.summary || registeredSport.equipmentRequirements || 'Official allocation'}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-cream border border-stone">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                    QR E-Pass Status
+                  </div>
+                  <div className="text-sm font-semibold text-forest mt-1">
+                    {studentProfile?.studentQrCredentialId ? 'Active & Locked' : 'Ready in Profile'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link to="/profile" className="btn-primary text-sm">
+                  <QrCode className="w-4 h-4" /> Open Profile &amp; E-Pass
+                </Link>
+                {!studentProfile?.studentQrCredentialId && (
+                  <button
+                    type="button"
+                    onClick={() => setChangeSportOpen(true)}
+                    className="btn-secondary text-sm"
+                  >
+                    <Edit2 className="w-4 h-4" /> Change Sport
+                  </button>
+                )}
+              </div>
             </div>
           ) : !team ? (
             <div className="rounded-2xl">
@@ -855,6 +927,15 @@ export default function MyTeamPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {studentProfile && !studentProfile.teamId && (
+        <ChangeSportModal
+          open={changeSportOpen}
+          onClose={() => setChangeSportOpen(false)}
+          student={studentProfile}
+          sports={sports}
+        />
+      )}
     </StudentLayout>
   );
 }

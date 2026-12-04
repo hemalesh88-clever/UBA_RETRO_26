@@ -12,8 +12,10 @@ import {
   getTimeUntil,
   normalizeEmail,
   normalizeMobile,
+  normalizeOfficialEventTitle,
   normalizeRollNumber,
   optimizeImageUrl,
+  parseEventDateTargetIST,
   splitEventTitle,
   validateAuthorizedEmail,
   validateIndianMobile,
@@ -82,13 +84,45 @@ describe('event title, countdown, status badges & image helpers', () => {
     expect(splitEventTitle('RETRO 26')).toEqual(['RETRO', '']);
     expect(splitEventTitle("RETRO'26")).toEqual(['RETRO', '']);
     expect(splitEventTitle('CHAMPIONSHIP')).toEqual(['CHAMPIONSHIP', '']);
+    expect(normalizeOfficialEventTitle('LEGEND STUDENT FESTIVAL - 2026')).toBe(
+      'LEGEND STUDENT FESTIVAL – 2026'
+    );
+    expect(normalizeOfficialEventTitle('LEGEND STUDENT FESTIVAL RETRO - 2026')).toBe(
+      'LEGEND STUDENT FESTIVAL – 2026'
+    );
+    expect(normalizeOfficialEventTitle('')).toBe('LEGEND STUDENT FESTIVAL – 2026');
   });
 
-  it('handles expired and invalid countdown targets safely', () => {
-    expect(getTimeUntil('2020-01-01T00:00:00Z').expired).toBe(true);
-    expect(getTimeUntil('not-a-date').expired).toBe(true);
+  it('handles missing, date-only IST, expired, and future countdown targets safely without negative values', () => {
+    expect(getTimeUntil('')).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      expired: true,
+      configured: false,
+    });
+    expect(getTimeUntil('not-a-date')).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      expired: true,
+      configured: false,
+    });
+    expect(getTimeUntil('2020-01-01T00:00:00Z')).toEqual({
+      days: 0,
+      hours: 0,
+      minutes: 0,
+      seconds: 0,
+      expired: true,
+      configured: true,
+    });
+    const istParsed = parseEventDateTargetIST('2030-05-15');
+    expect(istParsed?.toISOString()).toBe('2030-05-15T02:30:00.000Z');
     const future = new Date(Date.now() + 3600_000 * 5).toISOString();
     const res = getTimeUntil(future);
+    expect(res.configured).toBe(true);
     expect(res.expired).toBe(false);
     expect(res.hours).toBeGreaterThanOrEqual(4);
   });

@@ -1,4 +1,5 @@
 import type { EventSettings, SportData } from '../store/appStore';
+import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
 
 export function nanoid(length = 21): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -69,24 +70,48 @@ export function formatDateTime(date: Date | string | null | undefined): string {
   });
 }
 
+/**
+ * Parses an event date or ISO target in Asia/Kolkata (+05:30) timezone.
+ * Returns null if missing or invalid so callers show "To Be Announced" instead of misleading countdowns.
+ */
+export function parseEventDateTargetIST(raw?: string | null): Date | null {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const parsed = new Date(`${trimmed}T08:00:00+05:30`);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  const hasExplicitOffset = /(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed);
+  const candidate =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(trimmed) && !hasExplicitOffset
+      ? `${trimmed}+05:30`
+      : trimmed;
+  const parsed = new Date(candidate);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export function getTimeUntil(target: string): {
   days: number;
   hours: number;
   minutes: number;
   seconds: number;
   expired: boolean;
+  configured: boolean;
 } {
+  const targetDate = parseEventDateTargetIST(target);
+  if (!targetDate) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true, configured: false };
+  }
   const now = new Date();
-  const targetDate = new Date(target);
   const diff = targetDate.getTime() - now.getTime();
-  if (Number.isNaN(targetDate.getTime()) || diff <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+  if (diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true, configured: true };
   }
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-  return { days, hours, minutes, seconds, expired: false };
+  return { days, hours, minutes, seconds, expired: false, configured: true };
 }
 
 export function validateIndianMobile(mobile: string): boolean {
@@ -220,10 +245,19 @@ export function getPublicActiveSports(sports: SportData[]): SportData[] {
 }
 
 const LEGACY_TITLE_PATTERN = /^(?:uba\s+)?retro(?:[\s'’-]*(?:26|2026))?$/i;
+const FESTIVAL_TITLE_VARIANT_PATTERN = /^legend\s+student\s+festival(?:\s+retro)?\s*[-–—]\s*2026$/i;
 
 function normalizeEventTitle(raw?: string | null): string {
   const trimmed = String(raw || '').trim();
-  if (!trimmed || LEGACY_TITLE_PATTERN.test(trimmed)) return 'RETRO';
+  if (!trimmed || LEGACY_TITLE_PATTERN.test(trimmed)) return RETRO_OFFICIAL_IDENTITY.primaryBrand;
+  return trimmed;
+}
+
+export function normalizeOfficialEventTitle(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || FESTIVAL_TITLE_VARIANT_PATTERN.test(trimmed)) {
+    return RETRO_OFFICIAL_IDENTITY.officialEventTitle;
+  }
   return trimmed;
 }
 
@@ -232,7 +266,11 @@ export function getDisplayEventTitle(settings: EventSettings | null): {
   isOfficial: boolean;
 } {
   if (settings?.officialTitlePublished && settings.officialEventTitle?.trim()) {
-    return { title: normalizeEventTitle(settings.officialEventTitle), isOfficial: true };
+    const rawOfficial = settings.officialEventTitle.trim();
+    if (FESTIVAL_TITLE_VARIANT_PATTERN.test(rawOfficial)) {
+      return { title: RETRO_OFFICIAL_IDENTITY.primaryBrand, isOfficial: true };
+    }
+    return { title: normalizeEventTitle(rawOfficial), isOfficial: true };
   }
   return {
     title: normalizeEventTitle(settings?.tempEventName),

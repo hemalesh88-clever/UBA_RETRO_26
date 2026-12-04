@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
-import { RetroWordmark } from '../components/ui/RetroLogo';
+import RetroLogo, { RetroWordmark } from '../components/ui/RetroLogo';
 import BackToTop from '../components/ui/BackToTop';
 import SportIcon from '../components/ui/SportIcon';
 import StructuredSearchInput from '../components/ui/StructuredSearchInput';
@@ -140,11 +140,20 @@ export default function LandingPage() {
     }
   };
 
-  const countdownTarget = eventSettings?.countdownTarget?.trim() || '';
+  const countdownTarget =
+    eventSettings?.countdownTarget?.trim() || eventSettings?.eventDate?.trim() || '';
   const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
   const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
+  const teamSportsCount = useMemo(
+    () => activeSports.filter((s) => s.participationModel === 'team').length,
+    [activeSports]
+  );
+  const individualSportsCount = useMemo(
+    () => activeSports.filter((s) => s.participationModel === 'individual').length,
+    [activeSports]
+  );
 
   const heroPreviewSport = heroSport || activeSport || activeSports[0] || null;
   const activeHeroImage = getSportImage(
@@ -283,7 +292,7 @@ export default function LandingPage() {
                 className="mb-3"
               >
                 <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light">
-                  {RETRO_OFFICIAL_IDENTITY.combinedDescriptor}
+                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                 </p>
                 <div className="w-16 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mt-2" />
               </motion.div>
@@ -292,7 +301,7 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.42, ease: EASE_CURVE }}
-                className="relative inline-block leading-none"
+                className="relative inline-flex items-center gap-4 sm:gap-5 leading-none"
               >
                 <div
                   aria-hidden="true"
@@ -302,10 +311,17 @@ export default function LandingPage() {
                       'radial-gradient(ellipse at 36% 52%, rgba(255,106,0,0.34), rgba(255,193,7,0.12) 48%, transparent 72%)',
                   }}
                 />
+                <div className="relative rounded-full border-2 border-[#FF6A00]/80 bg-[#151C26]/90 p-1 shadow-[0_12px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(255,106,0,0.35)] flex-shrink-0">
+                  <RetroLogo
+                    size={72}
+                    alt={`${RETRO_OFFICIAL_IDENTITY.primaryBrand} official emblem`}
+                    className="w-14 h-14 sm:w-18 sm:h-18 md:w-20 md:h-20 rounded-full"
+                  />
+                </div>
                 <h1 className="relative drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
-                  <span className="sr-only">{RETRO_OFFICIAL_IDENTITY.primaryBrand}</span>
                   <RetroWordmark
-                    className="h-16 sm:h-24 md:h-28 xl:h-32 w-auto max-w-[92vw]"
+                    tone="hero"
+                    className="text-5xl sm:text-7xl md:text-8xl tracking-[0.08em]"
                     alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
                   />
                 </h1>
@@ -376,7 +392,7 @@ export default function LandingPage() {
               <div className="mt-6 pt-5 border-t border-white/15 max-w-xl">
                 <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light mb-2.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  {RETRO_OFFICIAL_IDENTITY.combinedDescriptor}
+                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · Date To Be Announced (IST)
                 </div>
                 {countdownTarget ? (
                   <Countdown target={countdownTarget} />
@@ -384,10 +400,10 @@ export default function LandingPage() {
                   <div className="grid grid-cols-3 gap-2 sm:gap-3 rounded-2xl bg-[#0B0F14]/55 backdrop-blur-md border border-brand-light/25 p-3">
                     <div>
                       <div className="font-display text-base sm:text-lg font-bold text-[#FFF4E8] tabular-nums leading-none">
-                        05 Sports
+                        {String(activeSports.length).padStart(2, '0')} Sports
                       </div>
                       <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
-                        Team (11/12) &amp; Solo
+                        {teamSportsCount} Team · {individualSportsCount} Individual
                       </div>
                     </div>
                     <div className="border-l border-white/15 pl-2.5 sm:pl-3">
@@ -447,7 +463,7 @@ export default function LandingPage() {
               </div>
               <div className="text-xs font-semibold text-[#FFF4E8] mt-1">Official Sports</div>
               <div className="text-[11px] text-[#FFF4E8]/70">
-                3 Team squads · 2 Individual tracks
+                {teamSportsCount} Team squads · {individualSportsCount} Individual events
               </div>
             </div>
             <div className="rounded-xl p-2.5 -m-1 hover:bg-white/[0.04] transition-colors">

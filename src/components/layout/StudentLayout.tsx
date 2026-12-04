@@ -252,7 +252,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                 decorative
                 className="w-7 h-7 rounded-full shadow-sm"
               />
-              <RetroWordmark className="h-5 sm:h-6 w-auto" alt={eventTitle} />
+              <RetroWordmark tone="auto" className="text-lg sm:text-xl tracking-[0.1em]" alt={eventTitle} />
             </Link>
           </div>
 

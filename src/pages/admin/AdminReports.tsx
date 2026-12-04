@@ -32,6 +32,7 @@ import {
   OFFICIAL_ACTIVE_SPORT_IDS,
 } from '../../data/officialSports';
 import { formatGoodsSummary } from '../../data/officialGoods';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import {
   exportReportCSV,
   exportReportPDF,
@@ -561,8 +562,8 @@ export default function AdminReports() {
             title: scopeLabel || def.label,
             subtitle: def.desc,
             institution: eventSettings?.collegeName
-              ? `RETRO · ${eventSettings.collegeName}`
-              : 'RETRO · Official Event Report',
+              ? `${RETRO_OFFICIAL_IDENTITY.primaryBrand} · ${RETRO_OFFICIAL_IDENTITY.officialEventTitle} · ${eventSettings.collegeName}`
+              : `${RETRO_OFFICIAL_IDENTITY.primaryBrand} · ${RETRO_OFFICIAL_IDENTITY.officialEventTitle}`,
             generatedAt,
             filterSummary: filterParts.join('  |  '),
           },

@@ -47,6 +47,7 @@ import {
   normalizePurchasedGoods,
   validatePurchasedGoodsSelection,
 } from '../data/officialGoods';
+import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
 import {
   EXCLUDED_LEGACY_SPORT_IDS,
   OFFICIAL_ACTIVE_SPORT_IDS,
@@ -56,6 +57,7 @@ import {
   nanoid,
   normalizeEmail,
   normalizeMobile,
+  normalizeOfficialEventTitle,
   normalizeRollNumber,
 } from '../utils/helpers';
 
@@ -3181,14 +3183,14 @@ export async function verifyQRToken(
 const SETTINGS_DOC = 'main';
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
-  tempEventName: 'RETRO',
-  officialEventTitle: 'RETRO',
+  tempEventName: RETRO_OFFICIAL_IDENTITY.primaryBrand,
+  officialEventTitle: RETRO_OFFICIAL_IDENTITY.officialEventTitle,
   officialTitlePublished: true,
   eventDescription:
-    `An independent flagship sporting championship featuring a curated athlete kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official outdoor and indoor sporting disciplines.`,
-  eventDate: '2026-12-06',
-  countdownTarget: '2026-12-06T08:00:00+05:30',
-  clubInfo: 'RETRO Event Operations',
+    `${RETRO_OFFICIAL_IDENTITY.primaryBrand} — ${RETRO_OFFICIAL_IDENTITY.officialEventTitle} featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside the official festival programme and Virtual QR E-Pass verification.`,
+  eventDate: '',
+  countdownTarget: '',
+  clubInfo: RETRO_OFFICIAL_IDENTITY.organisingAssociation,
   collegeName: '',
   contactEmail: '',
   contactPhone: '',
@@ -3206,16 +3208,24 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
   if (!forceRefresh) {
     const persisted = readLocalCacheWithTtl<EventSettings>(SETTINGS_STORAGE_KEY);
     if (persisted) {
-      settingsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
-      return persisted;
+      const normalized: EventSettings = {
+        ...persisted,
+        officialEventTitle: normalizeOfficialEventTitle(persisted.officialEventTitle),
+      };
+      settingsCache = { data: normalized, expiresAt: Date.now() + PUBLIC_TTL_MS };
+      return normalized;
     }
   }
   if (!inflightSettingsPromise) {
     inflightSettingsPromise = getDoc(doc(db, 'eventSettings', SETTINGS_DOC))
       .then((snap) => {
-        const merged = !snap.exists()
+        const raw = !snap.exists()
           ? DEFAULT_EVENT_SETTINGS
           : { ...DEFAULT_EVENT_SETTINGS, ...(snap.data() as Partial<EventSettings>) };
+        const merged: EventSettings = {
+          ...raw,
+          officialEventTitle: normalizeOfficialEventTitle(raw.officialEventTitle),
+        };
         settingsCache = { data: merged, expiresAt: Date.now() + PUBLIC_TTL_MS };
         writeLocalCacheTtl(SETTINGS_STORAGE_KEY, merged);
         return merged;

@@ -169,7 +169,7 @@ export default function AdminSettings() {
                 value={form.countdownTarget}
                 onChange={(e) => setForm((f) => ({ ...f, countdownTarget: e.target.value }))}
                 className="input-field font-mono text-sm"
-                placeholder="2026-12-06T08:00:00+05:30"
+                placeholder="YYYY-MM-DDTHH:mm:ss+05:30"
               />
             </div>
           </div>

@@ -8,6 +8,7 @@ import {
   type SportDiscipline,
 } from '../data/officialSports';
 import type { PurchasedGoodItem } from '../data/officialGoods';
+import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
 
 export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData, SportDiscipline };
 
@@ -140,14 +141,14 @@ export interface AuditLogRecord {
 export const DEFAULT_AUTHORIZED_DOMAINS: string[] = [];
 
 export const INITIAL_EVENT_SETTINGS: EventSettings = {
-  tempEventName: 'RETRO',
-  officialEventTitle: 'LEGEND STUDENT FESTIVAL - 2026',
+  tempEventName: RETRO_OFFICIAL_IDENTITY.primaryBrand,
+  officialEventTitle: RETRO_OFFICIAL_IDENTITY.officialEventTitle,
   officialTitlePublished: true,
   eventDescription:
-    'RETRO — LEGEND STUDENT FESTIVAL - 2026 featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside official cultural performances and Virtual QR Pass verification.',
+    `${RETRO_OFFICIAL_IDENTITY.primaryBrand} — ${RETRO_OFFICIAL_IDENTITY.officialEventTitle} featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside the official festival programme and Virtual QR Pass verification.`,
   eventDate: '',
   countdownTarget: '',
-  clubInfo: 'All India Legend Saravanan Thalaimai Rasigar Narpani Mandram',
+  clubInfo: RETRO_OFFICIAL_IDENTITY.organisingAssociation,
   collegeName: '',
   contactEmail: '',
   contactPhone: '',

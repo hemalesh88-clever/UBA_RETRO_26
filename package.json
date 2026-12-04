@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "verify": "npm run lint && npm run build && npx vitest run src/lib/theme.test.ts src/lib/soundEffects.test.ts src/data/officialSports.test.ts src/data/officialProgramme.test.ts src/data/officialGoods.test.ts src/utils/helpers.test.ts src/lib/reportExports.test.ts src/lib/savedAccounts.test.ts src/lib/authRouting.test.ts",
+    "verify": "npm run lint && npm run build && npx vitest run src/lib/theme.test.ts src/lib/soundEffects.test.ts src/data/officialSports.test.ts src/data/officialProgramme.test.ts src/data/officialGoods.test.ts src/utils/helpers.test.ts src/lib/reportExports.test.ts src/lib/savedAccounts.test.ts src/lib/authRouting.test.ts src/lib/refinementRegression.test.ts",
     "deploy": "npm run verify && firebase deploy --only hosting,firestore:rules,firestore:indexes --project uba-event"
   },
   "dependencies": {

@@ -317,7 +317,7 @@ export default function SquadHub() {
               <Sparkles className="w-3.5 h-3.5" /> Squad Formation &amp; Discovery Hub
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
-              {isIndividualSport ? 'Individual Track & Squads' : 'Create or Join a Squad'}
+              {isIndividualSport ? 'Individual Event Participation' : 'Create or Join a Squad'}
             </h1>
             <p className="text-[#FFF4E8]/80 text-xs sm:text-sm mt-1 max-w-2xl">
               {mySport
@@ -425,36 +425,61 @@ export default function SquadHub() {
         )}
 
         {isIndividualSport && mySport ? (
-          <div className="card border-brand/45 bg-cream-elevated p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1.5 min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-ink">
-                <ShieldCheck className="w-4 h-4" /> Individual Sport Track
+          <div className="card border-brand/45 bg-cream-elevated p-5 sm:p-6 space-y-5 shadow-theme-md">
+            <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-4 border-b border-stone">
+              <div className="space-y-1.5 min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-ink">
+                  <ShieldCheck className="w-4 h-4" /> Individual Event Participation
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
+                  {mySport.name} — No Squad Required
+                </h2>
+                <p className="text-sm text-charcoal-muted max-w-2xl">
+                  Your registration is confirmed for an individual event. No squad creation, team invite code, or team leader approval is required.
+                </p>
               </div>
-              <h2 className="font-display text-2xl font-bold text-forest uppercase">
-                {mySport.name} — Individual Registration Only
-              </h2>
-              <p className="text-sm text-charcoal-muted">
-                Equipment Allocation:{' '}
-                <strong className="text-charcoal">{myAllocation?.summary || mySport.equipmentRequirements}</strong>. No squad creation or team invite code is needed for individual events.
-              </p>
+              <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+                <Link to="/profile" className="btn-primary text-xs sm:text-sm px-4 py-2.5">
+                  <QrCode className="w-4 h-4" /> Profile &amp; E-Pass
+                </Link>
+                {!studentProfile?.studentQrCredentialId && (
+                  <button
+                    type="button"
+                    onClick={() => setChangeSportOpen(true)}
+                    className="btn-secondary text-xs sm:text-sm px-4 py-2.5"
+                  >
+                    Change Sport
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
-              <Link to="/profile" className="btn-primary text-xs sm:text-sm px-4 py-2.5">
-                <QrCode className="w-4 h-4" /> Profile &amp; E-Pass
-              </Link>
-              {!studentProfile?.studentQrCredentialId && (
-                <button
-                  type="button"
-                  onClick={() => setChangeSportOpen(true)}
-                  className="btn-secondary text-xs sm:text-sm px-4 py-2.5"
-                >
-                  Switch to Team Sport
-                </button>
-              )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                { label: 'Selected Sport', value: mySport.name },
+                { label: 'Participation Type', value: 'Individual' },
+                {
+                  label: 'Equipment Allocation',
+                  value: myAllocation?.summary || mySport.equipmentRequirements || 'Official allocation',
+                },
+                {
+                  label: 'QR E-Pass Status',
+                  value: studentProfile?.studentQrCredentialId ? 'Active & Locked' : 'Ready in Profile',
+                },
+              ].map((cell) => (
+                <div key={cell.label} className="p-3.5 rounded-xl bg-cream border border-stone">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                    {cell.label}
+                  </div>
+                  <div className="text-sm font-semibold text-forest mt-1 leading-snug">
+                    {cell.value}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        ) : null}
-
+        ) : (
+          <>
         {/* Merged Dual Action Cards: Create Team + Join By Team Code */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* Left: Create a Squad */}
@@ -931,6 +956,8 @@ export default function SquadHub() {
               );
             })}
           </div>
+        )}
+          </>
         )}
       </div>
 
