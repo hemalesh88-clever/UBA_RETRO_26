@@ -146,7 +146,7 @@ export function AuthSplitLayout() {
                         ? 'Access your participant dashboard, choose your official sport, submit your one-time Consent Form, and open your Unique QR Pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : 'Create your student account, choose a sport inside your dashboard, and lock your one-time Consent Form & Unique QR Pass.'}
+                        : 'Create your participant account in seconds, customize your profile on your dashboard, and lock your one-time Consent Form & Unique QR Pass.'}
                     </p>
                   </motion.div>
                 </AnimatePresence>

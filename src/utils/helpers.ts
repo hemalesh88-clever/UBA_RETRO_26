@@ -316,15 +316,23 @@ export function scrollPortalToTop(): void {
  */
 export function formatStudentPassId(
   rollNumber?: string | null,
-  credId?: string | null
+  credId?: string | null,
+  uid?: string | null
 ): string {
-  const rollTail = String(rollNumber || '').replace(/\D/g, '').slice(-4).padStart(4, '0');
+  const digits = String(rollNumber || '').replace(/\D/g, '');
+  const primaryTail = digits
+    ? digits.slice(-4).padStart(4, '0')
+    : String(uid || credId || 'PART')
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .slice(-4)
+        .toUpperCase()
+        .padStart(4, '0');
   const credTail = String(credId || '0000')
     .replace(/[^a-zA-Z0-9]/g, '')
     .slice(-4)
     .toUpperCase()
     .padStart(4, '0');
-  return `RETRO-ORD-${rollTail}-${credTail}`;
+  return `RETRO-ORD-${primaryTail}-${credTail}`;
 }
 
 /**

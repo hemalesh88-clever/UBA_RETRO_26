@@ -22,8 +22,6 @@ import {
 } from './lib/googleAuth';
 import {
   clearSavedAccounts,
-  discoverDepartmentFromEmail,
-  discoverNameFromGoogleUser,
 } from './lib/savedAccounts';
 import {
   useAppStore,
@@ -158,21 +156,6 @@ export default function App() {
           setProfileFetchError(false);
         } else if (!outcome.profileVerified) {
           setProfileFetchError(true);
-        } else if (!outcome.adminStatus) {
-          const discoveredName = discoverNameFromGoogleUser(outcome.displayName, outcome.email);
-          const discoveredDept = discoverDepartmentFromEmail(outcome.email);
-          try {
-            sessionStorage.setItem(
-              'uba_pending_reg_draft_v1',
-              JSON.stringify({
-                email: outcome.email.toLowerCase(),
-                name: discoveredName,
-                department: discoveredDept || '',
-              })
-            );
-          } catch {
-            // Ignore storage errors
-          }
         }
       } catch {
         // Redirect auth errors are surfaced cleanly when user re-attempts sign-in

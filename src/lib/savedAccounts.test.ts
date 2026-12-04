@@ -1,11 +1,10 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
   clearSavedAccounts,
-  discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
 } from './savedAccounts';
 
-describe('Account Auto-Discovery & Saved Login Cleanup', () => {
+describe('Account Discovery & Saved Login Cleanup', () => {
   const store = new Map<string, string>();
 
   beforeEach(() => {
@@ -20,15 +19,12 @@ describe('Account Auto-Discovery & Saved Login Cleanup', () => {
     });
   });
 
-  it('discovers department from institutional subdomain emails and formats fallback display names', () => {
-    expect(discoverDepartmentFromEmail('hemalesh.250141@cse.university.edu.in')).toBe('CSE');
-    expect(discoverDepartmentFromEmail('student.250200@aids.university.edu.in')).toBe('AI & DS');
-    expect(discoverDepartmentFromEmail('student@gmail.com')).toBeNull();
-
+  it('formats fallback display names from any email domain without institutional restrictions', () => {
     expect(discoverNameFromGoogleUser('Austin Joshua', 'austin@gmail.com')).toBe('Austin Joshua');
     expect(discoverNameFromGoogleUser('', 'riya.sharma.250141@outlook.com')).toBe(
       'Riya Sharma'
     );
+    expect(discoverNameFromGoogleUser('', 'guest_runner@example.org')).toBe('Guest Runner');
   });
 
   it('clears legacy saved login entries from browser storage', () => {

@@ -30,7 +30,7 @@ import {
   Loader2,
   Check,
 } from 'lucide-react';
-import { formatDate, formatStudentAcademic, getSportName, getStatusColor } from '../../utils/helpers';
+import { formatDate, getSportName, getStatusColor } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 export default function AdminTeams() {
@@ -110,7 +110,7 @@ export default function AdminTeams() {
         const matchSearch =
           !q ||
           s.name.toLowerCase().includes(q) ||
-          s.rollNumber.toLowerCase().includes(q) ||
+          (s.mobile || '').includes(q) ||
           s.email.toLowerCase().includes(q);
         return !s.teamId && matchSport && matchSearch;
       }),
@@ -296,7 +296,7 @@ export default function AdminTeams() {
                 onChange={setSearch}
                 placeholder={
                   tab === 'unassigned'
-                    ? 'Search unassigned student by name or roll...'
+                    ? 'Search unassigned participant by name or email...'
                     : 'Search by team name, code, or leader...'
                 }
                 ariaLabel="Search teams"
@@ -345,18 +345,16 @@ export default function AdminTeams() {
               <table className="w-full">
                 <thead className="border-b border-stone">
                   <tr>
-                    <th className="table-header">Student</th>
-                    <th className="table-header">Roll Number</th>
-                    <th className="table-header">Class</th>
+                    <th className="table-header">Participant</th>
                     <th className="table-header">Sport</th>
-                    <th className="table-header">Mobile</th>
+                    <th className="table-header">Phone</th>
                   </tr>
                 </thead>
                 <tbody>
                   {unassignedStudents.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="table-cell text-center py-12 text-charcoal-muted">
-                        No unassigned students found
+                      <td colSpan={3} className="table-cell text-center py-12 text-charcoal-muted">
+                        No unassigned participants found
                       </td>
                     </tr>
                   ) : (
@@ -366,10 +364,8 @@ export default function AdminTeams() {
                           <div className="font-medium text-charcoal">{s.name}</div>
                           <div className="text-xs text-charcoal-muted">{s.email}</div>
                         </td>
-                        <td className="table-cell font-mono text-gold-ink font-semibold text-xs">{s.rollNumber}</td>
-                        <td className="table-cell text-xs">{formatStudentAcademic(s)}</td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
-                        <td className="table-cell font-mono text-xs">{s.mobile}</td>
+                        <td className="table-cell font-mono text-xs">{s.mobile || '—'}</td>
                       </tr>
                     ))
                   )}
@@ -617,7 +613,7 @@ export default function AdminTeams() {
                 selectedTeam.memberCount < selectedTeam.capacity && (
                   <div className="mb-6 p-4 rounded-xl bg-cream border border-stone">
                     <div className="text-xs font-semibold text-forest uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
-                      <UserPlus className="w-4 h-4 text-forest" /> Assign Unassigned Student
+                      <UserPlus className="w-4 h-4 text-forest" /> Assign Unassigned Participant
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <select
@@ -626,11 +622,11 @@ export default function AdminTeams() {
                         className="input-field py-2 text-xs flex-1"
                       >
                         <option value="">
-                          Select unassigned {getSportName(selectedTeam.sportId, sports)} student...
+                          Select unassigned {getSportName(selectedTeam.sportId, sports)} participant...
                         </option>
                         {eligibleUnassignedForTeam.map((s) => (
                           <option key={s.uid} value={s.uid}>
-                            {s.name} ({s.rollNumber} · {formatStudentAcademic(s)})
+                            {s.name} ({s.email})
                           </option>
                         ))}
                       </select>
@@ -670,7 +666,7 @@ export default function AdminTeams() {
                             )}
                           </div>
                           <div className="text-xs text-charcoal-muted truncate">
-                            {m.rollNumber} · {formatStudentAcademic(m)} · {m.mobile}
+                            {m.email}{m.mobile ? ` · ${m.mobile}` : ''}
                           </div>
                         </div>
 

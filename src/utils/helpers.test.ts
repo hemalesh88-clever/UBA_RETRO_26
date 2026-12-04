@@ -144,8 +144,9 @@ describe('CSV formula injection neutralization', () => {
 });
 
 describe('readable QR pass ID formatters', () => {
-  it('formats consistent student order pass IDs and identical unique student QR payloads', () => {
+  it('formats consistent participant pass IDs (with or without legacy rollNumber) and unique QR payloads', () => {
     expect(formatStudentPassId('2117240044001', 'abc123def999')).toBe('RETRO-ORD-4001-F999');
+    expect(formatStudentPassId(undefined, 'abc123def999', 'uid_alice_01')).toBe('RETRO-ORD-CE01-F999');
 
     const studentA = {
       uid: 'uid_alice_01',

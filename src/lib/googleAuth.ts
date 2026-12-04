@@ -10,6 +10,7 @@ import {
 import { auth } from './firebase';
 import {
   claimSingleSession,
+  createStudentProfileAtomically,
   getStudentEmailLockUid,
   getStudentProfile,
   isAdminUser,
@@ -18,6 +19,7 @@ import {
   type EventSettings,
   type StudentProfile,
 } from '../store/appStore';
+import { discoverNameFromGoogleUser } from './savedAccounts';
 import { validateAuthorizedEmail } from '../utils/helpers';
 
 export type GoogleAuthIntent = 'student_login' | 'student_register';
@@ -158,8 +160,6 @@ export function mapGoogleAuthError(err: unknown): MappedGoogleAuthError {
 }
 
 export function createGoogleProvider(options?: {
-  authorizedDomains?: string[];
-  restrictToCollegeDomain?: boolean;
   loginHint?: string;
 }): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
@@ -212,8 +212,6 @@ function clearRedirectIntent(): void {
 export async function signInWithGoogle(
   intent: GoogleAuthIntent,
   options?: {
-    authorizedDomains?: string[];
-    restrictToCollegeDomain?: boolean;
     loginHint?: string;
   }
 ): Promise<GoogleSignInOutcome> {
@@ -315,14 +313,28 @@ export async function completeStudentGoogleAuth(
       if (emailLockUid && emailLockUid === user.uid) {
         profile = await getStudentProfile(user.uid, email);
       } else if (emailLockUid && emailLockUid !== user.uid) {
-        // Re-check whether emailLockUid actually resolves to a readable existing student;
-        // if an orphan lock remains without a student doc, allow 1-time registration reclaim.
+        // Re-check whether emailLockUid actually resolves to a readable existing participant;
         const lockedProfile = await getStudentProfile(emailLockUid, email).catch(() => null);
         if (lockedProfile) {
           profile = lockedProfile;
         }
       }
     }
+
+    // First-time Google sign-in with no existing profile: provision a minimal participant profile
+    // immediately so the user lands directly on their personalized home page without pre-login forms.
+    if (!profile && !adminStatus && email) {
+      await createStudentProfileAtomically(user.uid, {
+        name: discoverNameFromGoogleUser(user.displayName, email),
+        email,
+        mobile: '',
+        selectedSport: '',
+      }).catch(() => {
+        // Ignore duplicate race if another handler provisioned concurrently
+      });
+      profile = await getStudentProfile(user.uid, email).catch(() => null);
+    }
+
     profileVerified = true;
   } catch (err: unknown) {
     if (err instanceof GoogleAuthError) {

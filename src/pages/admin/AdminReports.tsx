@@ -47,7 +47,6 @@ import {
 import {
   formatDate,
   formatDateTime,
-  formatStudentAcademic,
   getSportById,
   getSportCategoryLabel,
   getSportName,
@@ -356,13 +355,9 @@ export default function AdminReports() {
             .map((s) => {
               const sp = getSportById(s.selectedSport, sports);
               return {
-                'Student Name': s.name,
-                'Roll Number': s.rollNumber,
-                Department: s.department || '—',
-                Class: s.className,
-                Section: s.section,
-                Mobile: s.mobile,
+                'Participant Name': s.name,
                 Email: s.email,
+                Phone: s.mobile || '—',
                 Category: getCategoryForSport(s.selectedSport),
                 Sport: getSportName(s.selectedSport, sports),
                 Participation:
@@ -378,10 +373,9 @@ export default function AdminReports() {
           return students
             .filter((s) => matchesSport(s.selectedSport))
             .map((s) => ({
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Academic: formatStudentAcademic(s),
-              Mobile: s.mobile,
+              'Participant Name': s.name,
+              Email: s.email,
+              Phone: s.mobile || '—',
               Sport: getSportName(s.selectedSport, sports),
               'Meal Preference': formatGoodsSummary(s.purchasedGoods),
               'Order Ref': s.goodsPurchaseRef || '—',
@@ -400,10 +394,8 @@ export default function AdminReports() {
             .map((s) => ({
               Category: getCategoryForSport(s.selectedSport),
               Sport: getSportName(s.selectedSport, sports),
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Academic: formatStudentAcademic(s),
-              Mobile: s.mobile,
+              'Participant Name': s.name,
+              Phone: s.mobile || '—',
               Email: s.email,
               'Meal Order': formatGoodsSummary(s.purchasedGoods),
               'Extra Info': s.extraFields

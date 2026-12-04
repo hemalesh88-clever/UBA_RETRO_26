@@ -33,7 +33,7 @@ import {
   type StudentProfile,
   type TeamData,
 } from '../../store/appStore';
-import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
+import { formatDateTime, getSportName } from '../../utils/helpers';
 
 interface VerificationResult {
   valid: boolean;
@@ -64,7 +64,7 @@ interface ScanHistoryItem {
   valid: boolean;
   statusType: 'valid' | 'revoked' | 'invalid';
   studentName: string;
-  rollNumber: string;
+  subtitle: string;
   alreadyCheckedIn?: boolean;
   message: string;
 }
@@ -161,7 +161,8 @@ export default function AdminQRScanner() {
       ? mealStats.issued.filter(
           (s) =>
             s.name.toLowerCase().includes(q) ||
-            s.rollNumber.toLowerCase().includes(q) ||
+            s.email.toLowerCase().includes(q) ||
+            (s.mobile || '').includes(q) ||
             getSportName(s.selectedSport, sports).toLowerCase().includes(q)
         )
       : mealStats.issued;
@@ -194,7 +195,7 @@ export default function AdminQRScanner() {
     setResult(res);
     setStatus('done');
     const studentName = res.student?.name || res.team?.name || 'Unknown Credential';
-    const rollNumber = res.student?.rollNumber || res.team?.code || raw.slice(0, 14);
+    const subtitle = res.student?.mobile || res.student?.email || res.team?.code || raw.slice(0, 14);
     setHistory((prev) => [
       {
         id: `${Date.now()}-${Math.random()}`,
@@ -202,7 +203,7 @@ export default function AdminQRScanner() {
         valid: res.valid,
         statusType: res.statusType,
         studentName,
-        rollNumber,
+        subtitle,
         alreadyCheckedIn: res.alreadyCheckedIn,
         message: res.message,
       },
@@ -716,17 +717,17 @@ export default function AdminQRScanner() {
             <div className="card">
               <h2 className="text-forest font-semibold text-base mb-1.5 flex items-center gap-2">
                 <Shield className="w-4 h-4 text-forest" />
-                Manual Roll No / Team Code / Credential Lookup
+                Manual Team Code / Credential Lookup
               </h2>
               <p className="text-charcoal-muted text-xs mb-4">
-                Enter a 13-digit Student Roll Number, Team Code (RETRO-XXXXXX), QR credential ID, or raw QR JSON payload.
+                Enter a Team Code (RETRO-XXXXXX), QR credential ID, or raw QR JSON payload.
               </p>
               <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row gap-3">
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   className="input-field flex-1 font-mono text-sm"
-                  placeholder="Roll Number, RETRO-XXXXXX, or Credential ID"
+                  placeholder="RETRO-XXXXXX, Credential ID, or QR Payload"
                 />
                 <button
                   type="submit"
@@ -862,7 +863,7 @@ export default function AdminQRScanner() {
                                 <div key={m.uid} className="flex items-center justify-between px-3.5 py-2 text-xs">
                                   <span className="font-medium text-charcoal truncate">{m.name}</span>
                                   <span className="font-mono text-charcoal-muted text-[11px] flex-shrink-0">
-                                    {m.rollNumber}
+                                    {m.mobile || m.email}
                                   </span>
                                 </div>
                               ))}
@@ -900,9 +901,9 @@ export default function AdminQRScanner() {
                         )}
 
                         <div className="rounded-xl bg-cream border border-stone overflow-hidden">
-                          <div className="px-3.5 py-2 bg-shell text-[#FFF4E8] text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
+                          <div className="px-3.5 py-2 bg-shell text-[#FFF4E8] text-[11px] font-bold uppercase tracking-wider flex items-center justify-between gap-2">
                             <span>Participant Identity</span>
-                            <span className="text-brand-light font-mono">{result.student.rollNumber}</span>
+                            <span className="text-brand-light font-mono truncate">{result.student.email}</span>
                           </div>
                           <div className="divide-y divide-stone/70 text-xs">
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -912,9 +913,9 @@ export default function AdminQRScanner() {
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                              <span className="text-charcoal-muted">Academic</span>
+                              <span className="text-charcoal-muted">Email</span>
                               <span className="font-medium text-charcoal text-right truncate">
-                                {formatStudentAcademic(result.student)}
+                                {result.student.email}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -926,7 +927,7 @@ export default function AdminQRScanner() {
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
                               <span className="text-charcoal-muted">Mobile</span>
                               <span className="font-mono text-charcoal text-right">
-                                {result.student.mobile}
+                                {result.student.mobile || 'Not added'}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -1056,9 +1057,10 @@ export default function AdminQRScanner() {
                       key={st.uid}
                       type="button"
                       onClick={() => {
-                        setManualInput(st.rollNumber);
-                        void verifyQRToken(st.rollNumber, verifierUid).then((res) =>
-                          recordScanResult(res, st.rollNumber)
+                        const lookupId = st.studentQrCredentialId || st.uid;
+                        setManualInput(lookupId);
+                        void verifyQRToken(lookupId, verifierUid).then((res) =>
+                          recordScanResult(res, lookupId)
                         );
                       }}
                       className="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-lg bg-cream hover:bg-cream-elevated border border-stone text-xs transition-colors"
@@ -1066,7 +1068,7 @@ export default function AdminQRScanner() {
                       <div className="min-w-0">
                         <div className="text-charcoal font-medium truncate">{st.name}</div>
                         <div className="text-charcoal-muted text-[11px] truncate">
-                          {st.rollNumber} · {getSportName(st.selectedSport, sports)}
+                          {(st.mobile || st.email)} · {getSportName(st.selectedSport, sports)}
                         </div>
                       </div>
                       <span
@@ -1108,7 +1110,7 @@ export default function AdminQRScanner() {
                           {item.studentName}
                         </div>
                         <div className="text-charcoal-muted text-[11px] truncate">
-                          {item.rollNumber} · {formatDateTime(item.scannedAt)}
+                          {item.subtitle} · {formatDateTime(item.scannedAt)}
                         </div>
                       </div>
                       <span

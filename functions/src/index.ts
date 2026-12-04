@@ -256,22 +256,21 @@ export const registerStudent = onCall(async (request) => {
   const { name, mobile, email, className, department, section, rollNumber, selectedSport, extraFields } =
     request.data as Record<string, unknown>;
 
-  const cleanName = String(name || '').trim();
-  const cleanMobile = normalizeMobile(String(mobile || ''));
+  const cleanName = String(name || '').trim() || 'Participant';
+  const cleanMobile = mobile ? normalizeMobile(String(mobile)) : '';
   const cleanEmail = normalizeEmail(String(request.auth.token.email || email || ''));
   const cleanDept = String(department || '').trim();
-  const cleanRoll = normalizeRoll(String(rollNumber || ''));
+  const cleanRoll = rollNumber ? normalizeRoll(String(rollNumber)) : '';
   const cleanSport = String(selectedSport || '').trim();
 
   if (cleanName.length < 2) throw new HttpsError('invalid-argument', 'Valid full name is required.');
-  if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
+  if (cleanMobile && !/^[6-9]\d{9}$/.test(cleanMobile)) {
     throw new HttpsError('invalid-argument', 'Valid 10-digit Indian mobile number is required.');
   }
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
     throw new HttpsError('invalid-argument', 'Valid email address is required.');
   }
-  if (!cleanDept) throw new HttpsError('invalid-argument', 'Department is required.');
-  if (!/^\d{13}$/.test(cleanRoll)) {
+  if (cleanRoll && !/^\d{13}$/.test(cleanRoll)) {
     throw new HttpsError('invalid-argument', 'Exact 13-digit numeric roll number is required.');
   }
 
@@ -281,8 +280,8 @@ export const registerStudent = onCall(async (request) => {
     throw new HttpsError('failed-precondition', 'Registrations are currently closed.');
   }
 
-  const mobileLockRef = db.collection('studentUniqueLocks').doc(`mobile_${cleanMobile}`);
-  const rollLockRef = db.collection('studentUniqueLocks').doc(`roll_${cleanRoll}`);
+  const mobileLockRef = cleanMobile ? db.collection('studentUniqueLocks').doc(`mobile_${cleanMobile}`) : null;
+  const rollLockRef = cleanRoll ? db.collection('studentUniqueLocks').doc(`roll_${cleanRoll}`) : null;
   const emailLockRef = db.collection('studentUniqueLocks').doc(`email_${cleanEmail}`);
   const studentRef = db.collection('students').doc(uid);
   const sportRef = cleanSport ? db.collection('sports').doc(cleanSport) : null;
@@ -292,15 +291,15 @@ export const registerStudent = onCall(async (request) => {
   await db.runTransaction(async (tx) => {
     const [sSnap, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
       tx.get(studentRef),
-      tx.get(mobileLockRef),
-      tx.get(rollLockRef),
+      mobileLockRef ? tx.get(mobileLockRef) : Promise.resolve(null),
+      rollLockRef ? tx.get(rollLockRef) : Promise.resolve(null),
       tx.get(emailLockRef),
       sportRef ? tx.get(sportRef) : Promise.resolve(null),
     ]);
 
-    if (sSnap.exists) throw new HttpsError('already-exists', 'Student profile already exists.');
-    if (mSnap.exists) throw new HttpsError('already-exists', 'Mobile number already registered.');
-    if (rSnap.exists) throw new HttpsError('already-exists', 'Roll number already registered.');
+    if (sSnap.exists) throw new HttpsError('already-exists', 'Participant profile already exists.');
+    if (mSnap?.exists) throw new HttpsError('already-exists', 'Mobile number already registered.');
+    if (rSnap?.exists) throw new HttpsError('already-exists', 'Roll number already registered.');
     if (eSnap.exists) throw new HttpsError('already-exists', 'Email address already registered.');
 
     if (cleanSport) {
@@ -320,18 +319,18 @@ export const registerStudent = onCall(async (request) => {
     }
 
     const now = FieldValue.serverTimestamp();
-    tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: now });
-    tx.set(rollLockRef, { uid, type: 'roll', createdAt: now });
+    if (mobileLockRef) tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: now });
+    if (rollLockRef) tx.set(rollLockRef, { uid, type: 'roll', createdAt: now });
     tx.set(emailLockRef, { uid, type: 'email', createdAt: now });
     tx.set(studentRef, {
       uid,
       name: cleanName,
       mobile: cleanMobile,
       email: cleanEmail,
-      className: String(className || '').trim(),
-      department: cleanDept,
-      section: String(section || '').trim(),
-      rollNumber: cleanRoll,
+      ...(className ? { className: String(className).trim() } : {}),
+      ...(cleanDept ? { department: cleanDept } : {}),
+      ...(section ? { section: String(section).trim() } : {}),
+      ...(cleanRoll ? { rollNumber: cleanRoll } : {}),
       selectedSport: cleanSport,
       teamId: null,
       teamRole: null,
@@ -1162,7 +1161,6 @@ export const issueStudentGoodsQRServer = onCall(async (request) => {
       !/^[6-9]\d{9}$/.test(fatherMobile) ||
       !/^[6-9]\d{9}$/.test(motherMobile) ||
       !studentEmail ||
-      !rollNumber ||
       !eventDateOptIn ||
       declarationText.length < 10 ||
       !/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(signatureDataUrl) ||
@@ -1178,7 +1176,7 @@ export const issueStudentGoodsQRServer = onCall(async (request) => {
       studentName,
       studentMobile,
       studentEmail,
-      rollNumber,
+      ...(rollNumber ? { rollNumber } : {}),
       fatherMobile,
       motherMobile,
       signatureDataUrl,

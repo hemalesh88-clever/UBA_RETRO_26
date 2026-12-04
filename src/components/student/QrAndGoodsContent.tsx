@@ -1,7 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import QRCode from 'react-qr-code';
-import { issueImmutableStudentGoodsQR } from '../../lib/firestore';
+import {
+  issueImmutableStudentGoodsQR,
+  updateOwnParticipantProfile,
+} from '../../lib/firestore';
 import {
   OFFICIAL_GOODS_CATALOG,
   type PurchasedGoodItem,
@@ -11,7 +14,6 @@ import { useAppStore } from '../../store/appStore';
 import {
   buildStudentQrPayload,
   formatDateTime,
-  formatStudentAcademic,
   formatStudentPassId,
   getDisplayEventTitle,
   getSportById,
@@ -129,7 +131,6 @@ export default function QrAndGoodsContent() {
     resolvedName.length >= 2 &&
       validateIndianMobile(resolvedMobile) &&
       studentProfile?.email &&
-      studentProfile?.rollNumber &&
       validateIndianMobile(cleanFather) &&
       validateIndianMobile(cleanMother) &&
       signatureDataUrl.startsWith('data:image/') &&
@@ -236,11 +237,22 @@ export default function QrAndGoodsContent() {
 
     setIssuingPersonalQr(true);
     try {
+      let latestProfile = studentProfile;
+      if (
+        resolvedName !== (studentProfile.name || '').trim() ||
+        resolvedMobile !== normalizeMobile(studentProfile.mobile || '')
+      ) {
+        latestProfile = await updateOwnParticipantProfile(studentProfile.uid, {
+          name: resolvedName,
+          mobile: resolvedMobile,
+        });
+      }
+
       const consentPayload = {
         studentName: resolvedName,
         studentMobile: resolvedMobile,
-        studentEmail: studentProfile.email,
-        rollNumber: studentProfile.rollNumber,
+        studentEmail: latestProfile.email,
+        ...(latestProfile.rollNumber ? { rollNumber: latestProfile.rollNumber } : {}),
         fatherMobile: cleanFather,
         motherMobile: cleanMother,
         signatureDataUrl,
@@ -248,13 +260,13 @@ export default function QrAndGoodsContent() {
         declarationText: CONSENT_DECLARATION_TEXT,
       };
       const res = await issueImmutableStudentGoodsQR(
-        studentProfile.uid,
+        latestProfile.uid,
         chosen,
         '',
         consentPayload
       );
       setStudentProfile({
-        ...studentProfile,
+        ...latestProfile,
         purchasedGoods: chosen,
         goodsLockedAt: new Date(),
         studentQrCredentialId: res.credentialId,
@@ -332,7 +344,7 @@ export default function QrAndGoodsContent() {
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-bold text-brand-light bg-black/35 px-2.5 py-1 rounded-lg border border-brand-light/35">
-                    {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
+                    {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId, studentProfile.uid)}
                   </span>
                   <span
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${
@@ -382,18 +394,18 @@ export default function QrAndGoodsContent() {
                   <div className="grid grid-cols-2 gap-2.5 text-xs">
                     <div className="rounded-xl bg-cream border border-stone px-3 py-2">
                       <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
-                        Register No
+                        Phone Number
                       </div>
                       <div className="font-mono font-bold text-charcoal mt-0.5 break-all">
-                        {studentProfile.rollNumber}
+                        {studentProfile.mobile || studentProfile.consentForm?.studentMobile || '—'}
                       </div>
                     </div>
                     <div className="rounded-xl bg-cream border border-stone px-3 py-2">
                       <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
-                        Academic
+                        Email Address
                       </div>
-                      <div className="font-semibold text-charcoal mt-0.5 leading-snug">
-                        {formatStudentAcademic(studentProfile)}
+                      <div className="font-semibold text-charcoal mt-0.5 leading-snug truncate">
+                        {studentProfile.email}
                       </div>
                     </div>
                     <div className="rounded-xl bg-cream border border-stone px-3 py-2">
@@ -522,7 +534,7 @@ export default function QrAndGoodsContent() {
             onClick={() =>
               exportElementPng(
                 personalPassRef.current,
-                `${studentProfile.rollNumber}-RETRO-QR-Pass.png`,
+                `${(studentProfile.name || 'Participant').replace(/[^a-zA-Z0-9_-]+/g, '-')}-RETRO-QR-Pass.png`,
                 setDownloadingPersonal
               )
             }
@@ -631,31 +643,11 @@ export default function QrAndGoodsContent() {
                 />
               </div>
 
-              <div>
-                <label className="label">College Email *</label>
+              <div className="sm:col-span-2">
+                <label className="label">Email Address *</label>
                 <input
                   type="email"
                   value={studentProfile?.email || ''}
-                  readOnly
-                  className="input-field text-sm bg-stone/35 text-charcoal-muted cursor-not-allowed"
-                />
-              </div>
-
-              <div>
-                <label className="label">Register Number (13 Digits) *</label>
-                <input
-                  type="text"
-                  value={studentProfile?.rollNumber || ''}
-                  readOnly
-                  className="input-field font-mono text-sm bg-stone/35 text-charcoal-muted cursor-not-allowed"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="label">Class / Department / Section</label>
-                <input
-                  type="text"
-                  value={formatStudentAcademic(studentProfile)}
                   readOnly
                   className="input-field text-sm bg-stone/35 text-charcoal-muted cursor-not-allowed"
                 />

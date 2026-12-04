@@ -53,7 +53,7 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
     ).toThrow(/Duplicate entry/);
   });
 
-  it('produces deterministic SHA-256 hash independent of email casing', async () => {
+  it('produces deterministic SHA-256 hash independent of email casing and optional rollNumber', async () => {
     const hashA = await computeStudentGoodsHash({
       uid: 'u1',
       rollNumber: '2117240000123',
@@ -70,8 +70,16 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
       goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       token: 'tok_1234567890abcdef1234567890abcdef',
     });
+    const generalParticipantHash = await computeStudentGoodsHash({
+      uid: 'u2',
+      email: 'open@example.com',
+      selectedSport: 'badminton',
+      goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }],
+      token: 'tok_1234567890abcdef1234567890abcdef',
+    });
     expect(hashA).toBe(hashB);
     expect(hashA).toMatch(/^[a-f0-9]{64}$/);
+    expect(generalParticipantHash).toMatch(/^[a-f0-9]{64}$/);
     expect(formatGoodsSummary([{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Non-Veg' }])).toBe(
       'Meal (Non-Veg) ×1'
     );

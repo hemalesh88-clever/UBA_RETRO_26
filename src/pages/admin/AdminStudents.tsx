@@ -11,7 +11,7 @@ import {
   formatGoodsSummary,
   type PurchasedGoodItem,
 } from '../../data/officialGoods';
-import { useAppStore, DEPARTMENT_OPTIONS, type SportData, type StudentProfile } from '../../store/appStore';
+import { useAppStore, type SportData, type StudentProfile } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
@@ -24,7 +24,7 @@ import {
   ShoppingBag,
   ShieldAlert,
 } from 'lucide-react';
-import { formatDate, formatStudentAcademic, getSportName } from '../../utils/helpers';
+import { formatDate, getSportName } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 const PAGE_SIZE = 25;
@@ -38,7 +38,7 @@ export default function AdminStudents() {
   const [search, setSearch] = useState('');
   const [filterSport, setFilterSport] = useState('all');
   const [filterMeal, setFilterMeal] = useState<'all' | 'veg' | 'nonveg' | 'pending'>('all');
-  const [sortBy, setSortBy] = useState<'date' | 'name' | 'roll'>('date');
+  const [sortBy, setSortBy] = useState<'date' | 'name'>('date');
   const [page, setPage] = useState(1);
 
   const [selectedStudent, setSelectedStudent] = useState<StudentProfile | null>(null);
@@ -97,9 +97,7 @@ export default function AdminStudents() {
           !q ||
           s.name.toLowerCase().includes(q) ||
           s.email.toLowerCase().includes(q) ||
-          s.mobile.includes(q) ||
-          (s.department || '').toLowerCase().includes(q) ||
-          s.rollNumber.toLowerCase().includes(q);
+          (s.mobile || '').includes(q);
         const matchSport = filterSport === 'all' || s.selectedSport === filterSport;
         const mealVar = s.purchasedGoods?.[0]?.variant || '';
         const matchMeal =
@@ -113,7 +111,6 @@ export default function AdminStudents() {
       })
       .sort((a, b) => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
-        if (sortBy === 'roll') return a.rollNumber.localeCompare(b.rollNumber);
         return new Date(b.registrationDate).getTime() - new Date(a.registrationDate).getTime();
       });
   }, [students, search, filterSport, filterMeal, sortBy]);
@@ -126,11 +123,7 @@ export default function AdminStudents() {
     setSelectedStudent(student);
     setEditForm({
       name: student.name,
-      mobile: student.mobile,
-      className: student.className,
-      department: student.department || '',
-      section: student.section,
-      rollNumber: student.rollNumber,
+      mobile: student.mobile || '',
       selectedSport: student.selectedSport,
       status: student.status,
     });
@@ -178,7 +171,7 @@ export default function AdminStudents() {
     }
     if (
       !window.confirm(
-        `Revoke any prior Goods QR for ${selectedStudent.name} (${selectedStudent.rollNumber}) and issue a corrected E-Pass? This action is logged immutably.`
+        `Revoke any prior Goods QR for ${selectedStudent.name} (${selectedStudent.email}) and issue a corrected E-Pass? This action is logged immutably.`
       )
     ) {
       return;
@@ -209,7 +202,7 @@ export default function AdminStudents() {
       selectedStudent.status === 'active' &&
       editForm.status === 'inactive' &&
       !window.confirm(
-        `Deactivate student account for ${selectedStudent.name} (${selectedStudent.rollNumber})? They will be blocked from QR E-Pass operations.`
+        `Deactivate participant account for ${selectedStudent.name} (${selectedStudent.email})? They will be blocked from QR E-Pass operations.`
       )
     ) {
       return;
@@ -217,18 +210,12 @@ export default function AdminStudents() {
     setSaving(true);
     try {
       const payload: Partial<StudentProfile> = { ...editForm };
-      const trimmedDept = payload.department?.trim();
-      if (trimmedDept) {
-        payload.department = trimmedDept;
-      } else {
-        delete payload.department;
-      }
       await adminUpdateStudent(selectedStudent.uid, payload, user.uid);
-      toast.success('Student record updated & logged');
+      toast.success('Participant record updated & logged');
       setSelectedStudent(null);
       await loadData();
     } catch {
-      toast.error('Failed to update student record');
+      toast.error('Failed to update participant record');
     } finally {
       setSaving(false);
     }
@@ -240,7 +227,7 @@ export default function AdminStudents() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-              Student Management
+              Participant Management
             </h1>
             <p className="text-charcoal-muted text-sm">
               {filtered.length} matching records out of {students.length} total registered students
@@ -277,8 +264,8 @@ export default function AdminStudents() {
                   setSearch(val);
                   setPage(1);
                 }}
-                placeholder="Search name, email, roll, mobile..."
-                ariaLabel="Search students"
+                placeholder="Search name, email, or phone..."
+                ariaLabel="Search participants"
               />
             </div>
 
@@ -320,15 +307,14 @@ export default function AdminStudents() {
               <select
                 value={sortBy}
                 onChange={(e) => {
-                  setSortBy(e.target.value as 'date' | 'name' | 'roll');
+                  setSortBy(e.target.value as 'date' | 'name');
                   setPage(1);
                 }}
-                aria-label="Sort students"
+                aria-label="Sort participants"
                 className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
               >
                 <option value="date">Sort: Latest Registered</option>
                 <option value="name">Sort: Name (A–Z)</option>
-                <option value="roll">Sort: Roll Number</option>
               </select>
             </div>
           </div>
@@ -355,12 +341,11 @@ export default function AdminStudents() {
                         <Edit2 className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="text-[11px] font-mono text-gold-ink font-semibold truncate">{s.rollNumber}</div>
-                    <div className="text-[11px] text-charcoal-muted truncate">{formatStudentAcademic(s)}</div>
+                    <div className="text-[11px] text-charcoal-muted truncate">{s.email}</div>
                     <div className="text-[11px] font-medium text-charcoal truncate">{getSportName(s.selectedSport, sports)}</div>
                   </div>
                   <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-stone text-[10px]">
-                    <span className="font-mono text-charcoal-muted truncate">{s.mobile}</span>
+                    <span className="font-mono text-charcoal-muted truncate">{s.mobile || 'No phone'}</span>
                     {s.studentQrCredentialId ? (
                       <span className="badge badge-green text-[9px] truncate max-w-[92px]">
                         {s.purchasedGoods?.[0]?.variant || 'QR Active'}
@@ -382,7 +367,6 @@ export default function AdminStudents() {
                 <tr>
                   <th className="table-header">Student</th>
                   <th className="table-header">Mobile</th>
-                  <th className="table-header">Class &amp; Roll</th>
                   <th className="table-header">Sport</th>
                   <th className="table-header">Meal &amp; E-Pass</th>
                   <th className="table-header">Status</th>
@@ -393,14 +377,14 @@ export default function AdminStudents() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
-                      Loading student records...
+                    <td colSpan={7} className="table-cell text-center py-12 text-charcoal-muted">
+                      Loading participant records...
                     </td>
                   </tr>
                 ) : paginated.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="table-cell text-center py-12 text-charcoal-muted">
-                      No students match your filters
+                    <td colSpan={7} className="table-cell text-center py-12 text-charcoal-muted">
+                      No participants match your filters
                     </td>
                   </tr>
                 ) : (
@@ -410,11 +394,7 @@ export default function AdminStudents() {
                           <div className="font-semibold text-charcoal">{s.name}</div>
                           <div className="text-xs text-charcoal-muted">{s.email}</div>
                         </td>
-                        <td className="table-cell font-mono text-xs">{s.mobile}</td>
-                        <td className="table-cell">
-                          <div className="text-charcoal text-xs">{formatStudentAcademic(s)}</div>
-                          <div className="font-mono text-xs text-gold-ink font-semibold">{s.rollNumber}</div>
-                        </td>
+                        <td className="table-cell font-mono text-xs">{s.mobile || '—'}</td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
                         <td className="table-cell">
                           {s.studentQrCredentialId ? (
@@ -529,39 +509,6 @@ export default function AdminStudents() {
                     className="input-field"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="label">Class</label>
-                    <input
-                      value={editForm.className || ''}
-                      onChange={(e) => setEditForm((f) => ({ ...f, className: e.target.value }))}
-                      className="input-field"
-                    />
-                  </div>
-                  <div>
-                    <label className="label">Department</label>
-                    <input
-                      list="dept-suggestions"
-                      value={editForm.department || ''}
-                      onChange={(e) => setEditForm((f) => ({ ...f, department: e.target.value }))}
-                      className="input-field"
-                      placeholder="e.g. CSE"
-                    />
-                    <datalist id="dept-suggestions">
-                      {DEPARTMENT_OPTIONS.filter((d) => d !== 'Other').map((d) => (
-                        <option key={d} value={d} />
-                      ))}
-                    </datalist>
-                  </div>
-                  <div>
-                    <label className="label">Section</label>
-                    <input
-                      value={editForm.section || ''}
-                      onChange={(e) => setEditForm((f) => ({ ...f, section: e.target.value }))}
-                      className="input-field"
-                    />
-                  </div>
-                </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="label">Mobile</label>
@@ -569,6 +516,7 @@ export default function AdminStudents() {
                       value={editForm.mobile || ''}
                       onChange={(e) => setEditForm((f) => ({ ...f, mobile: e.target.value }))}
                       className="input-field"
+                      placeholder="10-digit phone number"
                     />
                   </div>
                   <div>

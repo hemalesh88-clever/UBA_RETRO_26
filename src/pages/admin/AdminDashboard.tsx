@@ -17,7 +17,7 @@ import { getAllSportsAdmin, getAllStudents, getAuditLogs, getTeamsByStatus } fro
 import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { calculateSportsAllocations } from '../../data/officialSports';
-import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
+import { formatDateTime, getSportName } from '../../utils/helpers';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
 const AdminOverviewCharts = lazy(() => import('../../components/admin/AdminOverviewCharts'));
@@ -294,7 +294,7 @@ export default function AdminDashboard() {
               <table className="w-full">
                 <thead className="border-b border-stone">
                   <tr>
-                    <th className="table-header">Student</th>
+                    <th className="table-header">Participant</th>
                     <th className="table-header">Sport</th>
                     <th className="table-header">Meal / QR</th>
                   </tr>
@@ -312,7 +312,7 @@ export default function AdminDashboard() {
                         <td className="table-cell">
                           <div className="font-medium text-charcoal">{s.name}</div>
                           <div className="text-xs text-charcoal-muted">
-                            {formatStudentAcademic(s)} · {s.rollNumber}
+                            {s.email}{s.mobile ? ` · ${s.mobile}` : ''}
                           </div>
                         </td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
@@ -343,7 +343,7 @@ export default function AdminDashboard() {
               <table className="w-full">
                 <thead className="border-b border-stone">
                   <tr>
-                    <th className="table-header">Student</th>
+                    <th className="table-header">Participant</th>
                     <th className="table-header">Meal</th>
                     <th className="table-header">Status</th>
                   </tr>
@@ -364,7 +364,7 @@ export default function AdminDashboard() {
                           <td className="table-cell">
                             <div className="font-medium text-charcoal">{s.name}</div>
                             <div className="text-xs font-mono text-forest font-semibold">
-                              {s.rollNumber} · {getSportName(s.selectedSport, sports)}
+                              {(s.mobile || s.email)} · {getSportName(s.selectedSport, sports)}
                             </div>
                           </td>
                           <td className="table-cell text-xs font-semibold">

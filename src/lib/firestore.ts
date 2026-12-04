@@ -53,7 +53,6 @@ import {
   OFFICIAL_SPORTS,
 } from '../data/officialSports';
 import {
-  formatStudentAcademic,
   nanoid,
   normalizeEmail,
   normalizeMobile,
@@ -336,19 +335,35 @@ export async function getStudentEmailLockUid(email: string): Promise<string | nu
 
 export async function createStudentProfileAtomically(
   uid: string,
-  data: Omit<StudentProfile, 'uid' | 'registrationDate' | 'status'>
+  data: {
+    name: string;
+    email: string;
+    mobile?: string;
+    className?: string;
+    department?: string;
+    section?: string;
+    rollNumber?: string;
+    selectedSport?: string;
+    teamId?: null;
+    teamRole?: null;
+    extraFields?: Record<string, string>;
+  }
 ): Promise<void> {
-  const mobile = normalizeMobile(data.mobile);
+  const mobile = normalizeMobile(data.mobile || '');
   const email = normalizeEmail(data.email);
-  const rollNumber = normalizeRollNumber(data.rollNumber);
+  const rollNumber = data.rollNumber ? normalizeRollNumber(data.rollNumber) : '';
+  const cleanName = (data.name || 'Participant').trim().slice(0, 100) || 'Participant';
 
-  if (!/^\d{13}$/.test(rollNumber)) {
+  if (mobile && !/^[6-9]\d{9}$/.test(mobile)) {
+    throw new Error('Mobile number must be a valid 10-digit Indian number.');
+  }
+  if (rollNumber && !/^\d{13}$/.test(rollNumber)) {
     throw new Error('Roll number must be an exact 13-digit numeric integer (0-9 only).');
   }
 
   const cleanSport = (data.selectedSport || '').trim();
-  const mobileLockRef = doc(db, 'studentUniqueLocks', lockId('mobile', mobile));
-  const rollLockRef = doc(db, 'studentUniqueLocks', lockId('roll', rollNumber));
+  const mobileLockRef = mobile ? doc(db, 'studentUniqueLocks', lockId('mobile', mobile)) : null;
+  const rollLockRef = rollNumber ? doc(db, 'studentUniqueLocks', lockId('roll', rollNumber)) : null;
   const emailLockRef = doc(db, 'studentUniqueLocks', lockId('email', email));
   const studentRef = doc(db, 'students', uid);
   const sportRef = cleanSport ? doc(db, 'sports', cleanSport) : null;
@@ -361,19 +376,19 @@ export async function createStudentProfileAtomically(
     await runTxWithRetry(async (tx) => {
       const [existingStudent, mSnap, rSnap, eSnap, sportSnap] = await Promise.all([
         tx.get(studentRef),
-        tx.get(mobileLockRef),
-        tx.get(rollLockRef),
+        mobileLockRef ? tx.get(mobileLockRef) : Promise.resolve(null),
+        rollLockRef ? tx.get(rollLockRef) : Promise.resolve(null),
         tx.get(emailLockRef),
         sportRef ? tx.get(sportRef) : Promise.resolve(null),
       ]);
 
       if (existingStudent.exists()) {
-        throw new Error('Student profile already exists for this account.');
+        throw new Error('Participant profile already exists for this account.');
       }
 
       conflictLock = {
-        mobile: mSnap.exists() && mSnap.data()?.uid !== uid,
-        roll: rSnap.exists() && rSnap.data()?.uid !== uid,
+        mobile: Boolean(mSnap && mSnap.exists() && mSnap.data()?.uid !== uid),
+        roll: Boolean(rSnap && rSnap.exists() && rSnap.data()?.uid !== uid),
         email: eSnap.exists() && eSnap.data()?.uid !== uid,
       };
 
@@ -390,22 +405,34 @@ export async function createStudentProfileAtomically(
         }
       }
 
-      tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
-      tx.set(rollLockRef, { uid, type: 'roll', createdAt: serverTimestamp() });
+      if (mobileLockRef) {
+        tx.set(mobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
+      }
+      if (rollLockRef) {
+        tx.set(rollLockRef, { uid, type: 'roll', createdAt: serverTimestamp() });
+      }
       tx.set(emailLockRef, { uid, type: 'email', createdAt: serverTimestamp() });
 
-      tx.set(studentRef, {
-        ...data,
-        selectedSport: cleanSport,
+      const profileDoc: Record<string, unknown> = {
         uid,
+        name: cleanName,
         mobile,
         email,
-        rollNumber,
+        selectedSport: cleanSport,
         teamId: null,
         teamRole: null,
         status: 'active',
         registrationDate: serverTimestamp(),
-      });
+      };
+      if (rollNumber) profileDoc.rollNumber = rollNumber;
+      if (data.className?.trim()) profileDoc.className = data.className.trim().slice(0, 50);
+      if (data.department?.trim()) profileDoc.department = data.department.trim().slice(0, 60);
+      if (data.section?.trim()) profileDoc.section = data.section.trim().slice(0, 20);
+      if (data.extraFields && Object.keys(data.extraFields).length > 0) {
+        profileDoc.extraFields = data.extraFields;
+      }
+
+      tx.set(studentRef, profileDoc);
     });
   } catch (err: unknown) {
     const code = extractFirebaseErrorCode(err);
@@ -423,6 +450,81 @@ export async function createStudentProfileAtomically(
     throw err;
   }
   invalidateStudentReadCaches();
+}
+
+export async function updateOwnParticipantProfile(
+  uid: string,
+  updates: { name: string; mobile: string }
+): Promise<StudentProfile> {
+  const cleanName = updates.name.trim().slice(0, 100);
+  const nextMobile = normalizeMobile(updates.mobile || '');
+
+  if (cleanName.length < 2) {
+    throw new Error('Full Name must be at least 2 characters.');
+  }
+  if (!/^[6-9]\d{9}$/.test(nextMobile)) {
+    throw new Error('Enter a valid 10-digit Indian mobile number starting with 6–9.');
+  }
+
+  let conflictMobile = false;
+  try {
+    await runTxWithRetry(async (tx) => {
+      const studentRef = doc(db, 'students', uid);
+      const sSnap = await tx.get(studentRef);
+      if (!sSnap.exists()) {
+        throw new Error('Participant profile not found.');
+      }
+      const existing = sSnap.data();
+      const prevMobile = normalizeMobile(String(existing.mobile || ''));
+      const mobileChanged = nextMobile !== prevMobile;
+
+      const nextMobileLockRef = mobileChanged
+        ? doc(db, 'studentUniqueLocks', lockId('mobile', nextMobile))
+        : null;
+      const prevMobileLockRef =
+        mobileChanged && prevMobile.length === 10
+          ? doc(db, 'studentUniqueLocks', lockId('mobile', prevMobile))
+          : null;
+
+      const [nextLockSnap, prevLockSnap] = await Promise.all([
+        nextMobileLockRef ? tx.get(nextMobileLockRef) : Promise.resolve(null),
+        prevMobileLockRef ? tx.get(prevMobileLockRef) : Promise.resolve(null),
+      ]);
+
+      conflictMobile = Boolean(
+        nextLockSnap && nextLockSnap.exists() && nextLockSnap.data()?.uid !== uid
+      );
+
+      if (conflictMobile) {
+        throw new Error('This phone number is already linked to another participant.');
+      }
+
+      if (prevMobileLockRef && prevLockSnap?.exists() && prevLockSnap.data()?.uid === uid) {
+        tx.delete(prevMobileLockRef);
+      }
+      if (nextMobileLockRef) {
+        tx.set(nextMobileLockRef, { uid, type: 'mobile', createdAt: serverTimestamp() });
+      }
+
+      tx.update(studentRef, {
+        name: cleanName,
+        mobile: nextMobile,
+      });
+    });
+  } catch (err: unknown) {
+    const code = extractFirebaseErrorCode(err);
+    if (code === 'permission-denied' && conflictMobile) {
+      throw new Error('This phone number is already linked to another participant.');
+    }
+    throw err;
+  }
+
+  invalidateStudentReadCaches();
+  const refreshed = await getStudentProfile(uid);
+  if (!refreshed) {
+    throw new Error('Updated profile could not be reloaded.');
+  }
+  return refreshed;
 }
 
 // ─── Students ────────────────────────────────────────────────────────────────
@@ -534,7 +636,7 @@ export interface ConsentFormSubmission {
   studentName: string;
   studentMobile: string;
   studentEmail: string;
-  rollNumber: string;
+  rollNumber?: string;
   fatherMobile: string;
   motherMobile: string;
   signatureDataUrl: string;
@@ -573,7 +675,7 @@ export async function issueImmutableStudentGoodsQR(
         studentName: consentForm.studentName.trim().slice(0, 100),
         studentMobile: normalizeMobile(consentForm.studentMobile),
         studentEmail: normalizeEmail(consentForm.studentEmail),
-        rollNumber: normalizeRollNumber(consentForm.rollNumber),
+        ...(consentForm.rollNumber ? { rollNumber: normalizeRollNumber(consentForm.rollNumber) } : {}),
         fatherMobile: normalizeMobile(consentForm.fatherMobile),
         motherMobile: normalizeMobile(consentForm.motherMobile),
         signatureDataUrl: consentForm.signatureDataUrl.trim(),
@@ -609,7 +711,7 @@ export async function issueImmutableStudentGoodsQR(
   const token = nanoid(32);
   const goodsHash = await computeStudentGoodsHash({
     uid: currentStudent.uid,
-    rollNumber: currentStudent.rollNumber,
+    rollNumber: currentStudent.rollNumber || '',
     email: currentStudent.email,
     selectedSport: currentStudent.selectedSport,
     goods,
@@ -630,7 +732,7 @@ export async function issueImmutableStudentGoodsQR(
     tx.set(qrRef, {
       kind: 'student',
       studentId: currentStudent.uid,
-      rollNumber: sData.rollNumber,
+      rollNumber: sData.rollNumber || '',
       selectedSport: sData.selectedSport,
       goodsSnapshot: goods,
       goodsHash,
@@ -700,7 +802,7 @@ export async function adminCorrectStudentGoodsOrder(
   const token = nanoid(32);
   const goodsHash = await computeStudentGoodsHash({
     uid: currentStudent.uid,
-    rollNumber: currentStudent.rollNumber,
+    rollNumber: currentStudent.rollNumber || '',
     email: currentStudent.email,
     selectedSport: currentStudent.selectedSport,
     goods,
@@ -726,7 +828,7 @@ export async function adminCorrectStudentGoodsOrder(
     tx.set(nextQrRef, {
       kind: 'student',
       studentId: uid,
-      rollNumber: sData.rollNumber,
+      rollNumber: sData.rollNumber || '',
       selectedSport: sData.selectedSport,
       goodsSnapshot: goods,
       goodsHash,
@@ -930,24 +1032,26 @@ export async function adminUpdateStudent(
     const nextMobile =
       updates.mobile !== undefined ? normalizeMobile(updates.mobile) : undefined;
     const nextRoll =
-      updates.rollNumber !== undefined ? normalizeRollNumber(updates.rollNumber) : undefined;
+      updates.rollNumber !== undefined && updates.rollNumber.trim()
+        ? normalizeRollNumber(updates.rollNumber)
+        : updates.rollNumber !== undefined
+        ? ''
+        : undefined;
 
-    if (nextMobile !== undefined && !/^[6-9]\d{9}$/.test(nextMobile)) {
+    if (nextMobile !== undefined && nextMobile !== '' && !/^[6-9]\d{9}$/.test(nextMobile)) {
       throw new Error('Valid 10-digit Indian mobile number is required.');
     }
-    if (nextRoll !== undefined && !/^\d{13}$/.test(nextRoll)) {
+    if (nextRoll !== undefined && nextRoll !== '' && !/^\d{13}$/.test(nextRoll)) {
       throw new Error('Roll number must be an exact 13-digit numeric integer.');
     }
 
-    const mobileChanged = nextMobile !== undefined && nextMobile !== existing.mobile;
-    const rollChanged = nextRoll !== undefined && nextRoll !== existing.rollNumber;
+    const mobileChanged = nextMobile !== undefined && nextMobile !== (existing.mobile || '');
+    const rollChanged = nextRoll !== undefined && nextRoll !== (existing.rollNumber || '');
 
-    const newMobileLockRef = mobileChanged
-      ? doc(db, 'studentUniqueLocks', lockId('mobile', nextMobile!))
-      : null;
-    const newRollLockRef = rollChanged
-      ? doc(db, 'studentUniqueLocks', lockId('roll', nextRoll!))
-      : null;
+    const newMobileLockRef =
+      mobileChanged && nextMobile ? doc(db, 'studentUniqueLocks', lockId('mobile', nextMobile)) : null;
+    const newRollLockRef =
+      rollChanged && nextRoll ? doc(db, 'studentUniqueLocks', lockId('roll', nextRoll)) : null;
 
     const [mobileLockSnap, rollLockSnap] = await Promise.all([
       newMobileLockRef ? tx.get(newMobileLockRef) : Promise.resolve(null),
@@ -1581,7 +1685,7 @@ function buildTeamRequestPayload(
     studentName: safeStudentName,
     studentEmail: String(student.email || '').slice(0, 254),
     studentRollNumber: String(student.rollNumber || '').slice(0, 64),
-    studentAcademic: formatStudentAcademic(student as StudentProfile).slice(0, 100),
+    studentAcademic: '',
     studentMobile: String(student.mobile || '').slice(0, 20),
     reason: reason.trim().slice(0, 300),
     status: 'pending' as const,
@@ -2909,7 +3013,7 @@ export async function verifyQRToken(
     const profileGoods = normalizePurchasedGoods(student.purchasedGoods || []);
     const expectedHash = await computeStudentGoodsHash({
       uid: student.uid,
-      rollNumber: student.rollNumber,
+      rollNumber: student.rollNumber || '',
       email: student.email,
       selectedSport: student.selectedSport,
       goods: credGoods,
@@ -2920,7 +3024,7 @@ export async function verifyQRToken(
       (!payloadUid || payloadUid === student.uid) &&
       cred.studentId === student.uid &&
       student.studentQrCredentialId === credId &&
-      cred.rollNumber === student.rollNumber &&
+      String(cred.rollNumber || '') === String(student.rollNumber || '') &&
       cred.selectedSport === student.selectedSport &&
       student.status === 'active';
 

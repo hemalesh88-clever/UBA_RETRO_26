@@ -15,7 +15,6 @@ import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import {
   buildStudentQrPayload,
   formatDateTime,
-  formatStudentAcademic,
   formatStudentPassId,
   getDisplayEventTitle,
   getSportById,
@@ -54,7 +53,7 @@ export default function StudentEPassCard({
   const sportData = getSportById(student.selectedSport, sports);
   const sportLabel = getSportName(student.selectedSport, sports);
   const passId = hasEPass
-    ? formatStudentPassId(student.rollNumber, student.studentQrCredentialId)
+    ? formatStudentPassId(student.rollNumber, student.studentQrCredentialId, student.uid)
     : null;
   const qrPayload = hasEPass ? buildStudentQrPayload(student) : '';
   const mealOrder = purchased.find((g) => g.id === 'athlete-meal-pass') || purchased[0];
@@ -143,8 +142,13 @@ export default function StudentEPassCard({
                 {student.name}
               </div>
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-charcoal-muted">
-                <span className="font-mono font-bold text-forest">Roll: {student.rollNumber}</span>
-                <span>{formatStudentAcademic(student)}</span>
+                <span className="truncate">{student.email}</span>
+                {student.mobile && (
+                  <>
+                    <span>·</span>
+                    <span className="font-mono font-semibold text-forest">{student.mobile}</span>
+                  </>
+                )}
               </div>
             </div>
           </div>

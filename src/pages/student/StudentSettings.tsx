@@ -6,7 +6,6 @@ import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import {
   formatDate,
-  formatStudentAcademic,
   getSportName,
 } from '../../utils/helpers';
 import StudentLayout from '../../components/layout/StudentLayout';
@@ -41,7 +40,7 @@ export default function StudentSettings() {
       ? providers
           .map((p) => (p === 'google.com' ? 'Google OAuth' : p === 'password' ? 'Email & Password' : p))
           .join(', ')
-      : 'College Account';
+      : 'Participant Account';
 
   const handleEnableNotifications = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -118,7 +117,7 @@ export default function StudentSettings() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-xl font-bold text-forest uppercase truncate">
-                    {studentProfile?.name || user?.displayName || 'Registered Student'}
+                    {studentProfile?.name || user?.displayName || 'Registered Participant'}
                   </h2>
                   <span className="badge badge-green text-[10px]">
                     <ShieldCheck className="w-3 h-3" /> {studentProfile?.status || 'active'}
@@ -141,9 +140,9 @@ export default function StudentSettings() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-5">
             {[
-              { label: 'Academic Class', value: formatStudentAcademic(studentProfile) },
-              { label: 'Roll Number', value: studentProfile?.rollNumber || '—' },
-              { label: 'Mobile Number', value: studentProfile?.mobile || '—' },
+              { label: 'Full Name', value: studentProfile?.name || '—' },
+              { label: 'Email Address', value: studentProfile?.email || user?.email || '—' },
+              { label: 'Phone Number', value: studentProfile?.mobile || 'Not added yet' },
               {
                 label: 'Registered On',
                 value: studentProfile?.registrationDate

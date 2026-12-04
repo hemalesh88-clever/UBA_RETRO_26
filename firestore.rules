@@ -506,7 +506,7 @@ service cloud.firestore {
                'eventDateOptIn', 'declarationText', 'submittedAt'
              ]) &&
              consent.keys().hasAll([
-               'studentName', 'studentMobile', 'studentEmail', 'rollNumber',
+               'studentName', 'studentMobile', 'studentEmail',
                'fatherMobile', 'motherMobile', 'signatureDataUrl',
                'eventDateOptIn', 'declarationText', 'submittedAt'
              ]) &&
@@ -518,7 +518,8 @@ service cloud.firestore {
              consent.signatureDataUrl.size() <= 220000 &&
              consent.signatureDataUrl.matches("^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$") &&
              consent.studentName is string && consent.studentMobile is string &&
-             consent.studentEmail is string && consent.rollNumber is string &&
+             consent.studentEmail is string &&
+             (!('rollNumber' in consent) || consent.rollNumber is string) &&
              consent.declarationText is string && consent.submittedAt is timestamp;
     }
 
@@ -532,20 +533,22 @@ service cloud.firestore {
                'goodsDelivered', 'goodsDeliveredAt', 'consentForm'
              ]) &&
              hasRequiredFields([
-               'uid', 'name', 'mobile', 'email', 'className', 'section',
-               'rollNumber', 'selectedSport', 'teamId', 'teamRole',
+               'uid', 'name', 'email',
+               'selectedSport', 'teamId', 'teamRole',
                'registrationDate', 'status'
              ]) &&
              data.uid == docUid && isValidDocId(data.uid) &&
              validStringLength('name', 1, 100) &&
-             data.mobile is string && data.mobile.matches("^\\d{10}$") &&
+             (!('mobile' in data) || (data.mobile is string && (data.mobile == '' || data.mobile.matches("^\\d{10}$")))) &&
              isValidEmail(data.email) && data.email.size() <= 254 &&
-             validStringLength('className', 1, 50) &&
-             isValidOptionalString('department', 1, 60) &&
-             validStringLength('section', 1, 20) &&
-             data.rollNumber is string &&
-             data.rollNumber.size() >= 1 && data.rollNumber.size() <= 64 &&
-             data.rollNumber.lower().trim().matches("^[a-z0-9._-]{1,64}$") &&
+             isValidOptionalString('className', 0, 50) &&
+             isValidOptionalString('department', 0, 60) &&
+             isValidOptionalString('section', 0, 20) &&
+             (!('rollNumber' in data) ||
+              (data.rollNumber is string &&
+               (data.rollNumber == '' ||
+                (data.rollNumber.size() <= 64 &&
+                 data.rollNumber.lower().trim().matches("^[a-z0-9._-]{1,64}$"))))) &&
              (data.selectedSport == '' || isValidDocId(data.selectedSport)) &&
              ((data.teamId == null && data.teamRole == null) ||
               (isValidDocId(data.teamId) &&
@@ -564,28 +567,37 @@ service cloud.firestore {
     }
 
     function hasValidUniqueLocksAfter(data, uid) {
+      let emailLock = /databases/$(database)/documents/studentUniqueLocks/$('email_' + data.email.lower().trim());
       let mobileLock = /databases/$(database)/documents/studentUniqueLocks/$('mobile_' + data.mobile.trim());
       let rollLock = /databases/$(database)/documents/studentUniqueLocks/$('roll_' + data.rollNumber);
-      let emailLock = /databases/$(database)/documents/studentUniqueLocks/$('email_' + data.email.lower().trim());
-      return existsAfter(mobileLock) && getAfter(mobileLock).data.uid == uid &&
-             existsAfter(rollLock) && getAfter(rollLock).data.uid == uid &&
-             existsAfter(emailLock) && getAfter(emailLock).data.uid == uid;
+      return existsAfter(emailLock) && getAfter(emailLock).data.uid == uid &&
+             (!('mobile' in data) || !(data.mobile is string) || data.mobile == '' ||
+              (existsAfter(mobileLock) && getAfter(mobileLock).data.uid == uid)) &&
+             (!('rollNumber' in data) || !(data.rollNumber is string) || data.rollNumber == '' ||
+              (existsAfter(rollLock) && getAfter(rollLock).data.uid == uid));
     }
 
-    // Verify a newly created uniqueness lock is atomically bound to the caller's new student profile.
+    // Verify a newly created uniqueness lock is atomically bound to the caller's student profile.
     function isLockBoundToNewStudent(lockId, lockType, uid) {
       let studentPath = /databases/$(database)/documents/students/$(uid);
-      return !exists(studentPath) &&
-             existsAfter(studentPath) &&
-             ((lockType == 'mobile' &&
+      return existsAfter(studentPath) &&
+             ((!exists(studentPath) &&
+               ((lockType == 'mobile' &&
+                 getAfter(studentPath).data.mobile is string &&
+                 getAfter(studentPath).data.mobile != '' &&
+                 lockId == 'mobile_' + getAfter(studentPath).data.mobile.trim()) ||
+                (lockType in ['roll', 'rollNumber'] &&
+                 getAfter(studentPath).data.rollNumber is string &&
+                 getAfter(studentPath).data.rollNumber != '' &&
+                 lockId == 'roll_' + getAfter(studentPath).data.rollNumber) ||
+                (lockType == 'email' &&
+                 getAfter(studentPath).data.email is string &&
+                 lockId == 'email_' + getAfter(studentPath).data.email.lower().trim()))) ||
+              (exists(studentPath) &&
+               lockType == 'mobile' &&
                getAfter(studentPath).data.mobile is string &&
-               lockId == 'mobile_' + getAfter(studentPath).data.mobile.trim()) ||
-              (lockType in ['roll', 'rollNumber'] &&
-               getAfter(studentPath).data.rollNumber is string &&
-               lockId == 'roll_' + getAfter(studentPath).data.rollNumber) ||
-              (lockType == 'email' &&
-               getAfter(studentPath).data.email is string &&
-               lockId == 'email_' + getAfter(studentPath).data.email.lower().trim()));
+               getAfter(studentPath).data.mobile.matches("^\\d{10}$") &&
+               lockId == 'mobile_' + getAfter(studentPath).data.mobile.trim()));
     }
 
     // Check if a teamRequests document ID is strictly scoped to the caller's UID.
@@ -614,15 +626,27 @@ service cloud.firestore {
              data.teamRole == null &&
              data.status == 'active' &&
              isRecent(data.registrationDate) &&
-             'department' in data &&
-             data.department is string &&
-             data.department.size() >= 1 &&
-             data.department.size() <= 60 &&
              'email' in request.auth.token &&
              request.auth.token.email is string &&
              data.email.lower() == request.auth.token.email.lower() &&
              (data.selectedSport == '' || isSportActiveIfSeeded(data.selectedSport)) &&
              hasValidUniqueLocksAfter(data, uid);
+    }
+
+    function isValidStudentContactUpdate(uid) {
+      let oldMobile = ('mobile' in resource.data && resource.data.mobile is string) ? resource.data.mobile : '';
+      let newMobile = ('mobile' in request.resource.data && request.resource.data.mobile is string) ? request.resource.data.mobile : '';
+      let newMobileLock = /databases/$(database)/documents/studentUniqueLocks/$('mobile_' + newMobile.trim());
+      return (request.auth.uid == uid || isVerifiedEmailRecord(resource.data)) &&
+             resource.data.status == 'active' &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'mobile']) &&
+             validStringLength('name', 1, 100) &&
+             (!('mobile' in request.resource.data) ||
+              (request.resource.data.mobile is string &&
+               (request.resource.data.mobile == '' || request.resource.data.mobile.matches("^\\d{10}$")))) &&
+             (newMobile == '' ||
+              newMobile == oldMobile ||
+              (existsAfter(newMobileLock) && getAfter(newMobileLock).data.uid == uid));
     }
 
     function canReadStudentProfile(targetUid) {
@@ -998,12 +1022,12 @@ service cloud.firestore {
                     'goodsDelivered', 'deliveredAt', 'deliveredBy'
                   ]) &&
                   hasRequiredFields([
-                    'kind', 'studentId', 'rollNumber', 'selectedSport',
+                    'kind', 'studentId', 'selectedSport',
                     'goodsSnapshot', 'goodsHash', 'token',
                     'status', 'createdAt', 'revokedAt', 'goodsDelivered'
                   ]) &&
                   isValidDocId(data.studentId) &&
-                  validStringLength('rollNumber', 1, 64) &&
+                  isValidOptionalString('rollNumber', 0, 64) &&
                   isValidDocId(data.selectedSport) &&
                   isValidPurchasedGoodsList(data.goodsSnapshot) &&
                   data.goodsSnapshot.size() >= 1 &&
@@ -1040,7 +1064,7 @@ service cloud.firestore {
              isRecent(data.createdAt) &&
              sData.status == 'active' &&
              (!('studentQrCredentialId' in sData) || sData.studentQrCredentialId == null) &&
-             sData.rollNumber == data.rollNumber &&
+             (!('rollNumber' in data) || data.rollNumber == '' || sData.rollNumber == data.rollNumber) &&
              sData.selectedSport == data.selectedSport &&
              existsAfter(studentPath) &&
              sAfter.studentQrCredentialId == credId &&
@@ -1259,7 +1283,10 @@ service cloud.firestore {
                         (resource.data.uid == request.auth.uid ||
                          !exists(/databases/$(database)/documents/students/$(resource.data.uid))) &&
                         isLockBoundToNewStudent(lockId, request.resource.data.type, request.auth.uid));
-      allow delete: if isActiveAdmin();
+      allow delete: if isActiveAdmin() ||
+                       (isVerifiedCaller() &&
+                        resource.data.uid == request.auth.uid &&
+                        resource.data.type == 'mobile');
     }
 
     // 5. Students: Restricted PII; get allowed for self, verified-email owner, teammates, or active admins.
@@ -1276,19 +1303,23 @@ service cloud.firestore {
                       resource.data.email == request.auth.token.email.lower());
       allow create: if isVerifiedCaller() &&
                        isValidStudent(request.resource.data, uid) &&
-                       isValidRollNumber(request.resource.data.rollNumber) &&
+                       (!('rollNumber' in request.resource.data) ||
+                        request.resource.data.rollNumber == '' ||
+                        isValidRollNumber(request.resource.data.rollNumber)) &&
                        ((isOwner(uid) && isValidNewStudentCreate(request.resource.data, uid)) ||
                         (isActiveAdmin() &&
-                         'department' in request.resource.data &&
                          isRecent(request.resource.data.registrationDate)));
       allow update: if isVerifiedCaller() &&
                        areImmutableFieldsUnchanged(['uid', 'registrationDate']) &&
-                       (isValidStudentMembershipUpdate(uid) ||
+                       (isValidStudentContactUpdate(uid) ||
+                        isValidStudentMembershipUpdate(uid) ||
                         isValidStudentSportUpdate(uid) ||
                         isValidStudentGoodsLockUpdate(uid) ||
                         (isActiveAdmin() &&
                          isValidStudent(request.resource.data, uid) &&
-                         (('rollNumber' in resource.data &&
+                         (!('rollNumber' in request.resource.data) ||
+                          request.resource.data.rollNumber == '' ||
+                          ('rollNumber' in resource.data &&
                            request.resource.data.rollNumber == resource.data.rollNumber) ||
                           isValidRollNumber(request.resource.data.rollNumber))));
       allow delete: if isActiveAdmin();

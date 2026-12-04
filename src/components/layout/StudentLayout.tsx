@@ -20,7 +20,7 @@ import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
-import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../utils/helpers';
+import { getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import RetroLogo, { RetroWordmark } from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
@@ -305,9 +305,9 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
                     <div className="py-2.5 space-y-1.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-charcoal-muted">Academic</span>
+                        <span className="text-charcoal-muted">Phone</span>
                         <span className="font-semibold text-charcoal truncate">
-                          {formatStudentAcademic(studentProfile)}
+                          {studentProfile?.mobile || 'Not added'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">

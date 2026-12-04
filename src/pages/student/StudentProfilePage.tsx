@@ -3,15 +3,18 @@ import { motion } from 'framer-motion';
 import {
   Dumbbell,
   Edit2,
+  Loader2,
   Mail,
   Phone,
+  Save,
   ShieldCheck,
   UserCheck,
+  UserCircle2,
   Users,
   Calendar,
-  Hash,
-  GraduationCap,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { updateOwnParticipantProfile } from '../../lib/firestore';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import QrAndGoodsContent from '../../components/student/QrAndGoodsContent';
@@ -19,15 +22,47 @@ import StudentEPassCard from '../../components/student/StudentEPassCard';
 import { useAppStore } from '../../store/appStore';
 import {
   formatDate,
-  formatStudentAcademic,
   getSportById,
   getSportName,
+  normalizeMobile,
+  validateIndianMobile,
 } from '../../utils/helpers';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
 export default function StudentProfilePage() {
-  const { user, studentProfile, sports } = useAppStore();
+  const { user, studentProfile, sports, setStudentProfile } = useAppStore();
   const [changeSportOpen, setChangeSportOpen] = useState(false);
+  const [editName, setEditName] = useState(studentProfile?.name || '');
+  const [editMobile, setEditMobile] = useState(studentProfile?.mobile || '');
+  const [savingDetails, setSavingDetails] = useState(false);
+
+  const handleSaveDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentProfile) return;
+    const cleanName = editName.trim();
+    const cleanMobile = normalizeMobile(editMobile);
+    if (cleanName.length < 2) {
+      toast.error('Please enter your Full Name.');
+      return;
+    }
+    if (!validateIndianMobile(cleanMobile)) {
+      toast.error('Enter a valid 10-digit Indian phone number (starts with 6–9).');
+      return;
+    }
+    setSavingDetails(true);
+    try {
+      const updated = await updateOwnParticipantProfile(studentProfile.uid, {
+        name: cleanName,
+        mobile: cleanMobile,
+      });
+      setStudentProfile(updated);
+      toast.success('Profile details updated.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save details.');
+    } finally {
+      setSavingDetails(false);
+    }
+  };
 
   const sportData = getSportById(studentProfile?.selectedSport, sports);
   const extraEntries = Object.entries(studentProfile?.extraFields || {}).filter(([, val]) => val);
@@ -95,20 +130,20 @@ export default function StudentProfilePage() {
           </div>
         </motion.div>
 
-        {/* Personal & Academic Identity Details (2/4 grid matching Admin) */}
+        {/* Participant Identity Details (2/4 grid matching Admin) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {[
             {
-              icon: GraduationCap,
-              label: 'Academic Class',
-              value: formatStudentAcademic(studentProfile),
-              sub: `Dept: ${studentProfile?.department || '—'}`,
+              icon: UserCircle2,
+              label: 'Participant Name',
+              value: studentProfile?.name || '—',
+              sub: studentProfile?.email || user?.email || '—',
             },
             {
-              icon: Hash,
-              label: 'Roll Number',
-              value: studentProfile?.rollNumber || '—',
-              sub: `Section ${studentProfile?.section || '—'}`,
+              icon: Phone,
+              label: 'Phone Number',
+              value: studentProfile?.mobile || 'Not Added',
+              sub: studentProfile?.mobile ? 'Verified 10-digit contact' : 'Update below',
             },
             {
               icon: Dumbbell,
@@ -145,6 +180,50 @@ export default function StudentProfilePage() {
             </div>
           ))}
         </div>
+
+        {/* Editable Name & Phone Number Card */}
+        {studentProfile && (
+          <form onSubmit={handleSaveDetails} className="card border-stone shadow-sm space-y-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-forest uppercase">
+                Contact Details
+              </h2>
+              <p className="text-xs text-charcoal-muted">
+                Keep your display name and phone number accurate for your event pass and team updates.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-5">
+                <label className="label">Full Name *</label>
+                <input
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="input-field"
+                  placeholder="Your full name"
+                  required
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className="label">Phone Number (10 digits) *</label>
+                <input
+                  value={editMobile}
+                  onChange={(e) => setEditMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  className="input-field"
+                  placeholder="e.g. 9876543210"
+                  maxLength={10}
+                  inputMode="numeric"
+                  required
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <button type="submit" disabled={savingDetails} className="btn-primary w-full py-2.5 text-xs sm:text-sm">
+                  {savingDetails ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  {savingDetails ? 'Saving...' : 'Save Details'}
+                </button>
+              </div>
+            </div>
+          </form>
+        )}
 
         {(studentProfile || extraEntries.length > 0) && (
           <div className="card border-stone flex flex-wrap items-center justify-between gap-4 shadow-sm">

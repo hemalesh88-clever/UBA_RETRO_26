@@ -15,9 +15,12 @@ import {
   Utensils,
   Loader2,
   Lock,
+  Phone,
+  Save,
+  UserCircle2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { changeStudentSport } from '../../lib/firestore';
+import { changeStudentSport, updateOwnParticipantProfile } from '../../lib/firestore';
 import { useAppStore, type SportData } from '../../store/appStore';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
@@ -26,7 +29,6 @@ import SportIcon from '../../components/ui/SportIcon';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
   formatDate,
-  formatStudentAcademic,
   getDisplayEventTitle,
   getPublicActiveSports,
   getSportById,
@@ -34,7 +36,9 @@ import {
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
+  normalizeMobile,
   sanitizeExternalUrl,
+  validateIndianMobile,
 } from '../../utils/helpers';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import { formatGoodsSummary } from '../../data/officialGoods';
@@ -89,6 +93,45 @@ export default function StudentDashboard() {
   const [savingSportId, setSavingSportId] = useState<string | null>(null);
   const [sportSearch, setSportSearch] = useState('');
   const [sportCategoryFilter, setSportCategoryFilter] = useState<'all' | 'outdoor' | 'indoor'>('all');
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [draftMobile, setDraftMobile] = useState<string | null>(null);
+  const [savingDetails, setSavingDetails] = useState(false);
+
+  const editName = draftName ?? studentProfile?.name ?? '';
+  const editMobile = draftMobile ?? studentProfile?.mobile ?? '';
+  const needsPhoneSetup = Boolean(studentProfile && !validateIndianMobile(studentProfile.mobile || ''));
+
+  const handleSaveParticipantDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!studentProfile) return;
+    const cleanName = editName.trim();
+    const cleanMobile = normalizeMobile(editMobile);
+    if (cleanName.length < 2) {
+      toast.error('Please enter your Full Name (at least 2 characters).');
+      return;
+    }
+    if (!validateIndianMobile(cleanMobile)) {
+      toast.error('Please enter a valid 10-digit Indian phone number (starts with 6–9).');
+      return;
+    }
+    setSavingDetails(true);
+    try {
+      const updated = await updateOwnParticipantProfile(studentProfile.uid, {
+        name: cleanName,
+        mobile: cleanMobile,
+      });
+      setStudentProfile(updated);
+      setDraftName(null);
+      setDraftMobile(null);
+      setEditingDetails(false);
+      toast.success('Your name and phone number have been saved.');
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : 'Unable to save participant details.');
+    } finally {
+      setSavingDetails(false);
+    }
+  };
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
   const sportData = getSportById(studentProfile?.selectedSport, sports);
@@ -197,7 +240,7 @@ export default function StudentDashboard() {
 
   // Registration readiness milestones
   const journeySteps = [
-    { label: 'Profile Created', done: true },
+    { label: 'Name & Phone Added', done: Boolean(studentProfile?.name && validateIndianMobile(studentProfile?.mobile || '')) },
     { label: 'Sport Selected', done: Boolean(studentProfile?.selectedSport) },
     { label: 'Consent & QR Pass', done: hasEPass },
   ];
@@ -267,11 +310,7 @@ export default function StudentDashboard() {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
                 <span className="text-brand-light font-bold uppercase tracking-[0.16em]">
-                  {eventTitle} Portal
-                </span>
-                <span className="text-[#FFF4E8]/40">·</span>
-                <span className="text-[#FFF4E8]/85 font-medium">
-                  {formatStudentAcademic(studentProfile)}
+                  {eventTitle} · Participant Home
                 </span>
               </div>
 
@@ -306,6 +345,83 @@ export default function StudentDashboard() {
             </div>
           </div>
         </motion.div>
+
+        {/* Post-Login Details Prompt / Inline Editor */}
+        {(needsPhoneSetup || editingDetails) && (
+          <motion.form
+            onSubmit={handleSaveParticipantDetails}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="card border-brand/45 bg-gradient-to-br from-cream-surface to-brand-highlight/45 shadow-md space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-brand/12 border border-brand/30 flex items-center justify-center text-brand">
+                  <UserCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-forest uppercase leading-tight">
+                    {needsPhoneSetup ? 'Complete Your Participant Details' : 'Update Name & Phone Number'}
+                  </h2>
+                  <p className="text-xs text-charcoal-muted">
+                    Confirm your display name and 10-digit phone number for your event pass and team coordination.
+                  </p>
+                </div>
+              </div>
+              {!needsPhoneSetup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftName(null);
+                    setDraftMobile(null);
+                    setEditingDetails(false);
+                  }}
+                  className="btn-ghost text-xs py-1 px-2.5"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div className="sm:col-span-5">
+                <label className="label">Full Name *</label>
+                <input
+                  value={editName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  className="input-field"
+                  placeholder="Enter your full name"
+                  required
+                />
+              </div>
+              <div className="sm:col-span-4">
+                <label className="label">Phone Number (10 digits) *</label>
+                <div className="relative">
+                  <Phone className="w-3.5 h-3.5 text-charcoal-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={editMobile}
+                    onChange={(e) => setDraftMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    className="input-field pl-9"
+                    placeholder="e.g. 9876543210"
+                    maxLength={10}
+                    inputMode="numeric"
+                    required
+                  />
+                </div>
+              </div>
+              <div className="sm:col-span-3">
+                <button
+                  type="submit"
+                  disabled={savingDetails}
+                  className="btn-primary w-full py-2.5 text-xs sm:text-sm"
+                >
+                  {savingDetails ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  {savingDetails ? 'Saving...' : 'Save Details'}
+                </button>
+              </div>
+            </div>
+          </motion.form>
+        )}
 
         {/* KPI Grid (2 cards/row mobile, 4 cards/row desktop) */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -613,10 +729,8 @@ export default function StudentDashboard() {
             <div className="space-y-2.5">
               {[
                 { label: 'Full Name', value: studentProfile?.name },
-                { label: 'College Email', value: studentProfile?.email },
-                { label: 'Mobile Number', value: studentProfile?.mobile },
-                { label: 'Academic', value: formatStudentAcademic(studentProfile) },
-                { label: 'Roll Number', value: studentProfile?.rollNumber },
+                { label: 'Email Address', value: studentProfile?.email },
+                { label: 'Phone Number', value: studentProfile?.mobile || 'Not added yet' },
                 { label: 'Selected Sport', value: sportData?.name || 'Not Selected' },
                 {
                   label: 'Registered On',
@@ -628,8 +742,17 @@ export default function StudentDashboard() {
                   <span className="text-charcoal font-medium text-right truncate">{row.value || '—'}</span>
                 </div>
               ))}
-              {!hasEPass && (
-                <div className="pt-1 flex justify-end">
+              <div className="pt-1 flex flex-wrap justify-end gap-2">
+                {!editingDetails && !needsPhoneSetup && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingDetails(true)}
+                    className="btn-ghost text-xs py-1.5 px-3 min-h-[36px] border border-stone"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" /> Edit Name &amp; Phone
+                  </button>
+                )}
+                {!hasEPass && (
                   <button
                     type="button"
                     onClick={() => openSportChooser()}
@@ -637,8 +760,8 @@ export default function StudentDashboard() {
                   >
                     <Edit2 className="w-3.5 h-3.5" /> {studentProfile?.selectedSport ? 'Change Sport' : 'Select Sport'}
                   </button>
-                </div>
-              )}
+                )}
+              </div>
               {studentProfile?.purchasedGoods && studentProfile.purchasedGoods.length > 0 && (
                 <div className="flex justify-between items-center py-2 border-b border-stone/70 gap-4 text-sm">
                   <span className="text-charcoal-muted flex-shrink-0">Meal Order</span>

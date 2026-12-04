@@ -98,7 +98,7 @@ export function formatGoodsSummary(items?: PurchasedGoodItem[] | null): string {
 
 export async function computeStudentGoodsHash(params: {
   uid: string;
-  rollNumber: string;
+  rollNumber?: string | null;
   email: string;
   selectedSport: string;
   goods: PurchasedGoodItem[];
@@ -106,7 +106,7 @@ export async function computeStudentGoodsHash(params: {
 }): Promise<string> {
   const canonical = JSON.stringify({
     uid: params.uid,
-    rollNumber: params.rollNumber.trim(),
+    rollNumber: (params.rollNumber || '').trim(),
     email: params.email.trim().toLowerCase(),
     selectedSport: params.selectedSport.trim(),
     goods: normalizePurchasedGoods(params.goods),

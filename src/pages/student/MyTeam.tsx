@@ -22,7 +22,6 @@ import {
 } from '../../store/appStore';
 import {
   buildWhatsAppInviteUrl,
-  formatStudentAcademic,
   getSportById,
   getSportFallbackImage,
   getSportImage,
@@ -577,11 +576,8 @@ export default function MyTeamPage() {
                             >
                               <div className="min-w-0">
                                 <div className="text-charcoal text-sm font-semibold truncate">{req.studentName}</div>
-                                <div className="text-charcoal-muted text-xs mt-0.5">
-                                  {req.studentAcademic} · Roll: <span className="text-charcoal font-mono">{req.studentRollNumber}</span>
-                                </div>
-                                <div className="text-charcoal-muted text-[11px] truncate">
-                                  {req.studentEmail} · {req.studentMobile}
+                                <div className="text-charcoal-muted text-[11px] truncate mt-0.5">
+                                  {req.studentEmail}{req.studentMobile ? ` · ${req.studentMobile}` : ''}
                                 </div>
                                 {req.reason && (
                                   <div className="text-xs text-gold-ink mt-1">&ldquo;{req.reason}&rdquo;</div>
@@ -628,7 +624,7 @@ export default function MyTeamPage() {
                               <div className="min-w-0">
                                 <div className="text-charcoal text-sm font-semibold truncate">{req.studentName}</div>
                                 <div className="text-charcoal-muted text-xs mt-0.5">
-                                  {req.studentAcademic} · Roll: <span className="text-charcoal font-mono">{req.studentRollNumber}</span>
+                                  {req.studentEmail}{req.studentMobile ? ` · ${req.studentMobile}` : ''}
                                 </div>
                                 {req.reason && (
                                   <div className="text-xs text-gold-ink mt-1">Reason: &ldquo;{req.reason}&rdquo;</div>
@@ -746,7 +742,7 @@ export default function MyTeamPage() {
                             )}
                           </div>
                           <div className="text-charcoal-muted text-xs truncate mt-0.5">
-                            {formatStudentAcademic(member)} · Roll: {member.rollNumber}
+                            {member.email}{member.mobile ? ` · ${member.mobile}` : ''}
                           </div>
                         </div>
                       </div>

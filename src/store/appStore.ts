@@ -15,7 +15,7 @@ export interface ConsentFormRecord {
   studentName: string;
   studentMobile: string;
   studentEmail: string;
-  rollNumber: string;
+  rollNumber?: string;
   fatherMobile: string;
   motherMobile: string;
   signatureDataUrl: string;
@@ -29,10 +29,10 @@ export interface StudentProfile {
   name: string;
   mobile: string;
   email: string;
-  className: string;
+  className?: string;
   department?: string;
-  section: string;
-  rollNumber: string;
+  section?: string;
+  rollNumber?: string;
   selectedSport: string;
   teamId: string | null;
   teamRole: 'leader' | 'member' | null;
@@ -48,24 +48,6 @@ export interface StudentProfile {
   goodsDeliveredAt?: Date | null;
   consentForm?: ConsentFormRecord | null;
 }
-
-export const DEPARTMENT_OPTIONS = [
-  'CSE',
-  'AI & DS',
-  'AI & ML',
-  'CSBS',
-  'CCE',
-  'Cyber Security',
-  'IT',
-  'ECE',
-  'EEE',
-  'MECH',
-  'VLSI',
-  'BioTech',
-  'Civil',
-  'M.Tech',
-  'Other',
-] as const;
 
 export interface TeamData {
   id: string;
@@ -109,9 +91,9 @@ export interface TeamRequestData {
   studentId: string;
   studentName: string;
   studentEmail: string;
-  studentRollNumber: string;
-  studentAcademic: string;
-  studentMobile: string;
+  studentRollNumber?: string;
+  studentAcademic?: string;
+  studentMobile?: string;
   reason?: string;
   status: 'pending' | 'approved' | 'rejected' | 'cancelled';
   createdAt: Date;

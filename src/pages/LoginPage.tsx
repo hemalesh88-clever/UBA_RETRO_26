@@ -4,6 +4,7 @@ import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'fire
 import { auth } from '../lib/firebase';
 import {
   claimSingleSession,
+  createStudentProfileAtomically,
   getStudentEmailLockUid,
   getStudentProfile,
   isAdminUser,
@@ -14,10 +15,7 @@ import {
   GoogleAuthError,
   signInWithGoogle,
 } from '../lib/googleAuth';
-import {
-  discoverDepartmentFromEmail,
-  discoverNameFromGoogleUser,
-} from '../lib/savedAccounts';
+import { discoverNameFromGoogleUser } from '../lib/savedAccounts';
 import { useAppStore } from '../store/appStore';
 import {
   normalizeEmail,
@@ -80,6 +78,28 @@ export default function LoginPage() {
         navigate('/admin', { replace: true });
       } else if (profile) {
         navigate('/dashboard', { replace: true });
+      } else if (user.email) {
+        const cleanEmail = normalizeEmail(user.email);
+        const fallbackName = discoverNameFromGoogleUser(user.displayName, cleanEmail);
+        await createStudentProfileAtomically(user.uid, {
+          name: fallbackName,
+          email: cleanEmail,
+          mobile: '',
+          selectedSport: '',
+        }).catch(() => {});
+        const provisioned = await getStudentProfile(user.uid, cleanEmail).catch(() => null);
+        if (provisioned) {
+          setAuthSession({
+            user,
+            isAdmin: false,
+            studentProfile: provisioned,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/dashboard', { replace: true });
+        } else {
+          navigate('/register', { replace: true });
+        }
       } else {
         navigate('/register', { replace: true });
       }
@@ -150,6 +170,28 @@ export default function LoginPage() {
         navigate('/admin', { replace: true });
       } else if (profile) {
         navigate('/dashboard', { replace: true });
+      } else if (cred.user.email) {
+        const cleanEmail = normalizeEmail(cred.user.email);
+        const fallbackName = discoverNameFromGoogleUser(cred.user.displayName, cleanEmail);
+        await createStudentProfileAtomically(cred.user.uid, {
+          name: fallbackName,
+          email: cleanEmail,
+          mobile: '',
+          selectedSport: '',
+        }).catch(() => {});
+        const provisioned = await getStudentProfile(cred.user.uid, cleanEmail).catch(() => null);
+        if (provisioned) {
+          setAuthSession({
+            user: cred.user,
+            isAdmin: false,
+            studentProfile: provisioned,
+            profileFetchError: false,
+            isLoading: false,
+          });
+          navigate('/dashboard', { replace: true });
+        } else {
+          navigate('/register', { replace: true });
+        }
       } else {
         navigate('/register', { replace: true });
       }
@@ -213,23 +255,9 @@ export default function LoginPage() {
         });
         setAuthConfigError(
           res.firestoreWarning ||
-            'Could not verify your student profile in the database. Please try again.'
+            'Could not verify your participant profile in the database. Please try again.'
         );
       } else {
-        const discoveredName = discoverNameFromGoogleUser(res.displayName, res.email);
-        const discoveredDept = discoverDepartmentFromEmail(res.email);
-        try {
-          sessionStorage.setItem(
-            'uba_pending_reg_draft_v1',
-            JSON.stringify({
-              email: normalizeEmail(res.email),
-              name: discoveredName,
-              department: discoveredDept || '',
-            })
-          );
-        } catch {
-          // Ignore storage errors
-        }
         setAuthSession({
           user: outcome.credential.user,
           isAdmin: false,
