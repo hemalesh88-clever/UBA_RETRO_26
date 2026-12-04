@@ -11,7 +11,9 @@ import {
   ChevronRight,
   MoveHorizontal,
   UserCheck,
+  Users,
 } from 'lucide-react';
+import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';
 import SportIcon from './SportIcon';
@@ -41,7 +43,7 @@ export function HeroSportCarousel({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelLockUntilRef = useRef(0);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const safeLength = sports.length;
   const activeIdx = activeSport ? sports.findIndex((s) => s.id === activeSport.id) : -1;
@@ -134,7 +136,7 @@ export function HeroSportCarousel({
           <span className="font-mono text-[11px] font-bold text-brand-ink bg-brand-highlight border border-brand/30 px-2.5 py-0.5 rounded-full tabular-nums">
             {String(normalizedIndex + 1).padStart(2, '0')} / {String(safeLength).padStart(2, '0')}
           </span>
-          <span className="hidden sm:inline text-charcoal-muted font-medium">Two-finger swipe</span>
+          <span className="hidden sm:inline text-charcoal-muted font-medium">Drag or two-finger swipe</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -159,27 +161,26 @@ export function HeroSportCarousel({
         </div>
       </div>
 
-      {/* Touch & Two-Finger Swipe Visual Slide Stage */}
+      {/* Pointer Drag, Touch & Two-Finger Swipe Visual Slide Stage */}
       <div
-        onTouchStart={(e) => {
-          const touch = e.touches[0];
-          if (touch) {
-            touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-            setPaused(true);
-          }
+        onPointerDown={(e) => {
+          pointerStartRef.current = { x: e.clientX, y: e.clientY };
+          setPaused(true);
         }}
-        onTouchEnd={(e) => {
-          const start = touchStartRef.current;
-          touchStartRef.current = null;
-          const touch = e.changedTouches[0];
-          if (!start || !touch || safeLength <= 1) return;
-          const dx = touch.clientX - start.x;
-          const dy = touch.clientY - start.y;
-          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 32) {
+        onPointerUp={(e) => {
+          const start = pointerStartRef.current;
+          pointerStartRef.current = null;
+          if (!start || safeLength <= 1) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 28) {
             goTo(normalizedIndex + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
           }
         }}
-        className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-stone bg-shell-deep select-none touch-pan-y shadow-theme-sm"
+        onPointerCancel={() => {
+          pointerStartRef.current = null;
+        }}
+        className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-stone bg-shell-deep select-none touch-pan-y shadow-theme-sm cursor-grab active:cursor-grabbing"
       >
         <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.div
@@ -222,7 +223,9 @@ export function HeroSportCarousel({
                   {currentSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-white/95 border border-brand-light/45 text-[#1F1F1F] text-[10px] font-semibold uppercase tracking-wider">
-                  Individual
+                  {currentSport.participationModel === 'team'
+                    ? `Team · ${currentSport.teamCapacity}`
+                    : 'Individual'}
                 </span>
               </div>
             </div>
@@ -369,7 +372,9 @@ export function SportsNameMarquee({
                   isSelected ? 'text-white/85' : 'text-brand-light'
                 }`}
               >
-                {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
+                {sport.participationModel === 'team'
+                  ? `Team · ${sport.teamCapacity}`
+                  : 'Individual'}
               </span>
             </button>
           );
@@ -399,6 +404,12 @@ export function SportsTrackCarousel({
   const prefersReducedMotion = useReducedMotion();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const pausedUntilRef = useRef(0);
+  const dragRef = useRef<{ active: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    active: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
   const [hovered, setHovered] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
@@ -495,7 +506,7 @@ export function SportsTrackCarousel({
       <div className="flex items-center justify-between gap-3 mb-3.5">
         <div className="inline-flex items-center gap-2 text-xs text-charcoal-muted font-medium">
           <MoveHorizontal className="w-4 h-4 text-gold-ink" />
-          <span>Auto-moving arena showcase · Two-finger swipe or click any card for details</span>
+          <span>Auto-moving arena showcase · Drag, swipe, or click any card for details</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -522,11 +533,42 @@ export function SportsTrackCarousel({
         </div>
       </div>
 
-      {/* Native Two-Finger / Touch Swipeable Track Viewport with smooth category transition */}
+      {/* Draggable / Two-Finger / Touch Swipeable Track Viewport with smooth category transition */}
       <div
         ref={scrollContainerRef}
         onScroll={syncScrollControls}
-        className="overflow-x-auto no-scrollbar -mx-1 px-1 py-3 overscroll-x-contain"
+        onMouseDown={(e) => {
+          const el = scrollContainerRef.current;
+          if (!el) return;
+          dragRef.current = {
+            active: true,
+            startX: e.pageX - el.offsetLeft,
+            scrollLeft: el.scrollLeft,
+            moved: false,
+          };
+          pausedUntilRef.current = performance.now() + 4500;
+        }}
+        onMouseMove={(e) => {
+          const el = scrollContainerRef.current;
+          if (!el || !dragRef.current.active) return;
+          const x = e.pageX - el.offsetLeft;
+          const delta = x - dragRef.current.startX;
+          if (Math.abs(delta) > 6) {
+            dragRef.current.moved = true;
+          }
+          if (dragRef.current.moved) {
+            e.preventDefault();
+            el.scrollLeft = dragRef.current.scrollLeft - delta;
+            syncScrollControls();
+          }
+        }}
+        onMouseUp={() => {
+          dragRef.current.active = false;
+        }}
+        onMouseLeave={() => {
+          dragRef.current.active = false;
+        }}
+        className="overflow-x-auto no-scrollbar -mx-1 px-1 py-3 overscroll-x-contain cursor-grab active:cursor-grabbing"
       >
         <AnimatePresence mode="wait">
           <motion.div
@@ -539,13 +581,21 @@ export function SportsTrackCarousel({
           >
             {sports.map((sport) => {
               const isSelected = activeSportId === sport.id;
+              const isTeam = sport.participationModel === 'team';
+              const spec = getOfficialSportAllocationSpec(sport.id);
               return (
                 <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
                   <div className="rounded-2xl">
                     <button
                       type="button"
                       data-sound="slide"
-                      onClick={() => onSelectSport(sport)}
+                      onClick={() => {
+                        if (dragRef.current.moved) {
+                          dragRef.current.moved = false;
+                          return;
+                        }
+                        onSelectSport(sport);
+                      }}
                       className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-shell-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
                         isSelected
                           ? 'border-brand shadow-theme-accent ring-[3px] ring-brand/40 -translate-y-1.5'
@@ -564,11 +614,20 @@ export function SportsTrackCarousel({
                         }}
                         className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/30 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/35 to-transparent pointer-events-none" />
                       <div className="absolute top-3 left-3 right-3 flex flex-nowrap items-center justify-between gap-1.5 pointer-events-none">
                         <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-shell/90 border border-brand-light/45 text-[10px] sm:text-[11px] font-semibold text-[#FFF4E8] whitespace-nowrap flex-shrink-0">
-                          <UserCheck className="w-3 h-3 text-brand-light flex-shrink-0" />
-                          Individual
+                          {isTeam ? (
+                            <>
+                              <Users className="w-3 h-3 text-brand-light flex-shrink-0" />
+                              Team · {sport.teamCapacity}
+                            </>
+                          ) : (
+                            <>
+                              <UserCheck className="w-3 h-3 text-brand-light flex-shrink-0" />
+                              Individual
+                            </>
+                          )}
                         </span>
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/95 border border-stone text-[9px] uppercase tracking-wider text-[#1F1F1F] font-semibold whitespace-nowrap flex-shrink-0">
                           <SportIcon sportId={sport.id} className="w-3 h-3 text-[#C84700] flex-shrink-0" />
@@ -579,8 +638,8 @@ export function SportsTrackCarousel({
                         <h3 className="font-display text-lg sm:text-xl font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight whitespace-nowrap truncate">
                           {sport.name}
                         </h3>
-                        <p className="text-[#FFF4E8]/80 text-xs mt-1 line-clamp-2 min-h-[2rem] leading-4">
-                          {sport.description}
+                        <p className="text-[#FFF4E8]/85 text-[11px] mt-1 line-clamp-2 min-h-[2rem] leading-4">
+                          {spec?.summary || sport.description}
                         </p>
                       </div>
                     </button>
