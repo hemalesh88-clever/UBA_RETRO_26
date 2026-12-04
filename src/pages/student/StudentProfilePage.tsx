@@ -163,7 +163,7 @@ export default function StudentProfilePage() {
                 : '—',
               sub: studentProfile?.purchasedGoods?.length
                 ? formatGoodsSummary(studentProfile.purchasedGoods)
-                : 'Pending Consent Lock',
+                : 'Pending Pass Lock',
             },
           ].map((tile) => (
             <div key={tile.label} className="stat-card shadow-sm">

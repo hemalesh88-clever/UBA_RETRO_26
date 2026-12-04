@@ -1354,7 +1354,7 @@ export async function changeStudentSport(
     if (student.status !== 'active') throw new Error('Student account is not active.');
     if (student.studentQrCredentialId) {
       throw new Error(
-        'Your sport cannot be changed because your one-time Consent Form & Unique QR E-Pass are already locked.'
+        'Your sport cannot be changed because your Unique QR E-Pass is already locked.'
       );
     }
     if (student.teamId) {

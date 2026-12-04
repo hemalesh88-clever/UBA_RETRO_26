@@ -143,10 +143,10 @@ export function AuthSplitLayout() {
 
                     <p className="text-[#FFF4E8]/85 text-sm leading-relaxed max-w-sm">
                       {isLogin
-                        ? 'Access your participant dashboard, choose your official sport, submit your one-time Consent Form, and open your Unique QR Pass.'
+                        ? 'Access your participant dashboard, choose your official sport, select your meal, and open your Unique QR Pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : 'Create your participant account in seconds, customize your profile on your dashboard, and lock your one-time Consent Form & Unique QR Pass.'}
+                        : 'Create your participant account in seconds, customize your profile on your dashboard, and unlock your Unique QR Pass.'}
                     </p>
                   </motion.div>
                 </AnimatePresence>

@@ -222,7 +222,7 @@ export default function StudentDashboard() {
     },
     {
       icon: Utensils,
-      label: 'Consent & Selection',
+      label: 'Meal Selection',
       value: selectedMeal ? `${selectedMeal.toUpperCase()} LOCKED` : 'ACTION NEEDED',
       color: selectedMeal ? 'text-forest' : 'text-gold-ink',
       bg: selectedMeal ? 'bg-forest/10 border-forest/25' : 'bg-gold/18 border-gold/45',
@@ -242,7 +242,7 @@ export default function StudentDashboard() {
   const journeySteps = [
     { label: 'Name & Phone Added', done: Boolean(studentProfile?.name && validateIndianMobile(studentProfile?.mobile || '')) },
     { label: 'Sport Selected', done: Boolean(studentProfile?.selectedSport) },
-    { label: 'Consent & QR Pass', done: hasEPass },
+    { label: 'Unique QR Pass', done: hasEPass },
   ];
   const completedCount = journeySteps.filter((s) => s.done).length;
   const journeyPct = Math.round((completedCount / journeySteps.length) * 100);
@@ -266,7 +266,7 @@ export default function StudentDashboard() {
         to="/profile"
         className="btn-primary text-xs sm:text-sm py-2.5 px-5 rounded-xl"
       >
-        <QrCode className="w-4 h-4" /> {hasEPass ? 'Open Virtual E-Pass' : 'Complete Consent & QR'}
+        <QrCode className="w-4 h-4" /> {hasEPass ? 'Open Virtual E-Pass' : 'Generate QR E-Pass'}
       </Link>
     );
   };
@@ -324,8 +324,8 @@ export default function StudentDashboard() {
                         sportData.participationModel === 'team'
                           ? `Team · ${sportData.teamCapacity}`
                           : 'Individual Track'
-                      }). ${hasEPass ? 'Your non-shareable QR Pass is locked and ready.' : 'Complete your one-time Consent Form in My Profile.'}`
-                    : 'Choose one sport below, then lock your one-time Consent Form & Unique QR.'}
+                      }). ${hasEPass ? 'Your non-shareable QR Pass is locked and ready.' : 'Select your Meal preference in My Profile to unlock your QR Pass.'}`
+                    : 'Choose one sport below, then lock your Meal & Unique QR Pass in My Profile.'}
                 </p>
               </div>
 
@@ -546,7 +546,7 @@ export default function StudentDashboard() {
                     </Link>
                   ) : (
                     <Link to="/profile" className="btn-primary text-xs py-2 px-4 w-full sm:w-auto">
-                      Complete Consent &amp; Pass
+                      Unlock Meal &amp; QR Pass
                     </Link>
                   )}
                 </div>

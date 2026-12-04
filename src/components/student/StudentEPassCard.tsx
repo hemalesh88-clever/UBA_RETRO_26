@@ -85,7 +85,7 @@ export default function StudentEPassCard({
         >
           {!hasEPass ? (
             <>
-              <Sparkles className="w-3 h-3 text-gold-ink" /> Consent Pending
+              <Sparkles className="w-3 h-3 text-gold-ink" /> Pass Pending
             </>
           ) : student.goodsDelivered ? (
             <>
@@ -117,7 +117,7 @@ export default function StudentEPassCard({
             <div className="w-32 h-32 rounded-2xl bg-cream border-2 border-dashed border-stone-dark flex flex-col items-center justify-center text-center p-3 text-charcoal-muted">
               <QrCode className="w-8 h-8 text-forest/45 mb-1.5" />
               <span className="text-[11px] font-medium leading-tight">
-                QR unlocks after Consent Form
+                QR unlocks after Meal lock
               </span>
             </div>
           )}
@@ -245,7 +245,7 @@ export default function StudentEPassCard({
                     to="/profile"
                     className="inline-flex items-center gap-1.5 text-xs font-bold text-forest hover:text-gold-ink transition-colors"
                   >
-                    Download / View Consent in Profile <ArrowRight className="w-3.5 h-3.5" />
+                    Download QR Pass in Profile <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               )}
@@ -253,7 +253,7 @@ export default function StudentEPassCard({
           ) : (
             <div className="space-y-2.5 py-0.5">
               <p className="text-xs text-charcoal-muted leading-relaxed">
-                Complete your one-time <strong>Consent Form</strong> &amp; pick your Meal (<strong>Veg</strong> or <strong>Non-Veg</strong>) inside My Profile to unlock your unique non-shareable QR E-Pass.
+                Pick your Meal preference (<strong>Veg</strong> or <strong>Non-Veg</strong>) inside My Profile to unlock your unique non-shareable QR E-Pass.
               </p>
               {variant === 'dashboard' ? (
                 <Link
@@ -268,7 +268,7 @@ export default function StudentEPassCard({
                   onClick={onGenerateClick}
                   className="inline-flex items-center justify-center gap-1.5 bg-forest hover:bg-forest-hover text-cream font-bold text-xs py-2 px-3.5 rounded-xl w-full transition-colors"
                 >
-                  Complete Consent Form Below <ArrowRight className="w-3.5 h-3.5" />
+                  Generate QR E-Pass Below <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>

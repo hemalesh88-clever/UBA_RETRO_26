@@ -187,7 +187,7 @@ export default function LandingPage() {
     {
       step: '01',
       title: 'Register & Pick One Sport',
-      desc: 'Create your student account with any valid email address, then choose one priority discipline — Cricket, Throwball, Volleyball, Athletics, or Badminton — in your dashboard.',
+      desc: 'Create your participant account with any valid email address, then choose one priority discipline — Cricket, Throwball, Volleyball, Athletics, or Badminton — in your dashboard.',
     },
     {
       step: '02',
@@ -196,15 +196,15 @@ export default function LandingPage() {
     },
     {
       step: '03',
-      title: 'One-Time Consent Form & Lock QR',
-      desc: 'Open My Profile, review limited-stock item options carefully, enter student & parent details, upload your signature, tick permission, and lock once to unlock your strictly non-shareable QR Pass.',
+      title: 'One-Time Meal & QR Pass Lock',
+      desc: 'Open My Profile, review limited-stock item options carefully, pick your Veg or Non-Veg meal preference, and lock once to unlock your strictly non-shareable QR Pass.',
     },
   ];
 
   const faqItems = [
     {
       q: 'Can I change my sport after registering?',
-      a: 'Yes. Before submitting your one-time Consent Form and locking your pass in My Profile, you can update your sport freely (after leaving any joined team first). Once locked, changes are permanent.',
+      a: 'Yes. Before locking your Meal & QR Pass in My Profile, you can update your sport freely (after leaving any joined team first). Once locked, changes are permanent.',
     },
     {
       q: 'How do team sports (11 / 12) and equipment kits work?',
@@ -212,7 +212,7 @@ export default function LandingPage() {
     },
     {
       q: 'What unlocks my Unique QR Pass, and can it be shared?',
-      a: 'Completing the one-time Consent Form in My Profile — including parent contact numbers, uploaded signature, and attendance consent — unlocks your Unique QR Pass. It is strictly personal and non-shareable.',
+      a: 'Confirming your sport, contact details, and Veg or Non-Veg meal selection in My Profile unlocks your Unique QR Pass. It is strictly personal and non-shareable.',
     },
     {
       q: 'Why does RETRO highlight a Limited-Stock Goods notice?',
@@ -403,7 +403,7 @@ export default function LandingPage() {
                         Unique QR
                       </div>
                       <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
-                        One-Time Consent Lock
+                        One-Time Pass Lock
                       </div>
                     </div>
                   </div>
@@ -463,7 +463,7 @@ export default function LandingPage() {
               <div className="font-display text-2xl sm:text-3xl font-bold text-brand-light leading-none">
                 One-Time
               </div>
-              <div className="text-xs font-semibold text-[#FFF4E8] mt-1">Consent Form &amp; Lock</div>
+              <div className="text-xs font-semibold text-[#FFF4E8] mt-1">Meal &amp; Pass Lock</div>
               <div className="text-[11px] text-[#FFF4E8]/70">
                 Unlocks your strictly non-shareable QR Pass
               </div>
@@ -643,8 +643,8 @@ export default function LandingPage() {
                           </div>
                           <p className="text-xs text-charcoal font-medium leading-snug">
                             {activeSport.participationModel === 'team'
-                              ? `Create or join a ${activeSport.teamCapacity}-player squad for a Team Entry Pass, plus complete your individual Consent Form.`
-                              : 'Direct individual participation — switchable on your Dashboard before locking your Consent Form.'}
+                              ? `Create or join a ${activeSport.teamCapacity}-player squad for a Team Entry Pass, plus lock your individual Meal & QR Pass.`
+                              : 'Direct individual participation — switchable on your Dashboard before locking your Meal & QR Pass.'}
                           </p>
                         </div>
                         <div className="p-3.5 rounded-2xl bg-cream border border-stone">
@@ -654,7 +654,7 @@ export default function LandingPage() {
                           <p className="text-xs text-charcoal font-medium leading-snug">
                             {activeAllocationSpec?.confirmationRequired
                               ? 'Limited stock & item confirmation required. Review carefully before locking once in My Profile.'
-                              : 'Some goods are limited in stock. Lock once via the Consent Form for your non-shareable QR Pass.'}
+                              : 'Some goods are limited in stock. Lock once in My Profile to generate your non-shareable QR Pass.'}
                           </p>
                         </div>
                       </div>
@@ -1051,7 +1051,7 @@ export default function LandingPage() {
                       </div>
                       <div className="inline-flex items-center gap-1.5 text-[11px] text-brand-light font-semibold mt-1">
                         <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Unlocks After One-Time Consent Form</span>
+                        <span>Unlocks After One-Time Pass Lock</span>
                       </div>
                     </div>
                     <div className="w-14 h-14 rounded-xl bg-white text-[#FF6A00] flex items-center justify-center flex-shrink-0 shadow-theme-md">
@@ -1065,7 +1065,7 @@ export default function LandingPage() {
                         Verification
                       </div>
                       <div className="text-brand-light font-semibold mt-0.5">
-                        Parent Contacts + Sign
+                        SHA-256 + Unique ID
                       </div>
                     </div>
                     <div className="p-3 rounded-xl bg-shell-deep/75 border border-brand-light/25">
@@ -1126,7 +1126,7 @@ export default function LandingPage() {
                       },
                       {
                         label: 'Submission',
-                        value: 'One-Time Consent Lock',
+                        value: 'One-Time Final Lock',
                         tone: 'text-brand-light',
                       },
                     ].map((spec) => (
