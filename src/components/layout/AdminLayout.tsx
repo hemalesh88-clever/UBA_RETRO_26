@@ -220,10 +220,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-60 flex flex-col viewport-dynamic min-w-0">
         <header className="sticky top-0 z-30 glass-surface border-x-0 border-t-0 safe-area-top px-3 sm:px-5 md:px-6 min-h-14 py-1.5 flex items-center justify-between gap-2 shadow-theme-sm">
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 md:hidden">
             <button
               type="button"
-              className="md:hidden w-10 h-10 min-w-[40px] min-h-[40px] rounded-full text-charcoal-muted hover:text-brand-ink hover:bg-brand-highlight active:scale-[0.95] inline-flex items-center justify-center flex-shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-full text-charcoal-muted hover:text-brand-ink hover:bg-brand-highlight active:scale-[0.95] inline-flex items-center justify-center flex-shrink-0 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
             >
@@ -237,7 +237,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 setSidebarOpen(false);
               }}
               aria-label={`${eventTitle} Admin Dashboard Home`}
-              className="md:hidden inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <RetroLogo
                 size={28}

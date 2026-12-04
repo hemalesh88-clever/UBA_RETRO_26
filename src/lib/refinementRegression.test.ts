@@ -147,6 +147,8 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(adminSettingsSrc).toContain('loadError');
 
     // Clean restructured layouts without unwanted status pills or duplicate settings bloat
+    expect(studentLayoutSrcRaw).toContain('min-w-0 md:hidden');
+    expect(adminLayoutSrcRaw).toContain('min-w-0 md:hidden');
     expect(studentLayoutSrcRaw).not.toContain('Active Account');
     expect(studentLayoutSrcRaw).not.toContain('badge badge-gold');
     expect(adminLayoutSrcRaw).not.toContain('Access Level');
