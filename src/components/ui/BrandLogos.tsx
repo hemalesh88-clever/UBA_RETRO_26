@@ -21,11 +21,15 @@ export default function BrandLogos({
   if (variant === 'sidebar') {
     return (
       <div className="flex items-center gap-2.5 min-w-0">
-        <RetroLogo size={36} decorative className="w-8 h-8 rounded-full shadow-theme-sm" />
+        <RetroLogo
+          size={36}
+          decorative
+          className="w-9 h-9 rounded-full ring-1 ring-[#FF6A00]/30"
+        />
         <div className="min-w-0">
           <RetroWordmark
             tone={wordmarkTone}
-            className="text-xl sm:text-2xl tracking-[0.1em]"
+            className="text-xl sm:text-2xl tracking-[0.1em] translate-y-[0.5px]"
             alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
           />
           {showOfficialDescriptor && (
@@ -42,16 +46,20 @@ export default function BrandLogos({
     return (
       <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <RetroLogo size={46} decorative className="w-11 h-11 rounded-full shadow-theme-sm" />
+          <RetroLogo
+            size={44}
+            decorative
+            className="w-11 h-11 rounded-full ring-1 ring-[#FF6A00]/45"
+          />
           {showEventTitle && (
             <div className="min-w-0">
               <RetroWordmark
                 tone="light"
-                className="text-2xl sm:text-3xl tracking-[0.1em]"
+                className="text-2xl sm:text-3xl tracking-[0.1em] translate-y-[0.5px]"
                 alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
               />
               {showOfficialDescriptor && (
-                <div className="text-[11px] font-semibold text-[#FFF4E8]/75 uppercase tracking-wider mt-1">
+                <div className="text-[11px] font-semibold text-[#FFF4E8]/80 uppercase tracking-wider mt-1">
                   {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                 </div>
               )}
@@ -64,13 +72,17 @@ export default function BrandLogos({
 
   if (variant === 'pass') {
     return (
-      <div className="inline-flex items-center gap-2 min-w-0">
-        <RetroLogo size={28} decorative className="w-6 h-6 sm:w-7 sm:h-7 rounded-full shadow-sm" />
+      <div className="inline-flex items-center gap-2.5 min-w-0">
+        <RetroLogo
+          size={32}
+          decorative
+          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full ring-1 ring-[#FF6A00]/45"
+        />
         {showEventTitle ? (
           <div className="min-w-0">
             <RetroWordmark
               tone="light"
-              className="text-base sm:text-lg tracking-[0.1em]"
+              className="text-lg sm:text-xl tracking-[0.1em] translate-y-[0.5px]"
               alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
             />
             {showOfficialDescriptor && (
@@ -86,11 +98,15 @@ export default function BrandLogos({
 
   if (variant === 'compact') {
     return (
-      <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-shell border border-brand-light/40 shadow-theme-sm">
-        <RetroLogo size={32} decorative className="w-8 h-8 rounded-full" />
+      <div className="inline-flex items-center gap-2 min-w-0">
+        <RetroLogo
+          size={32}
+          decorative
+          className="w-8 h-8 rounded-full ring-1 ring-[#FF6A00]/30"
+        />
         <RetroWordmark
-          tone="light"
-          className="text-xl tracking-[0.1em]"
+          tone={wordmarkTone}
+          className="text-lg sm:text-xl tracking-[0.1em] translate-y-[0.5px]"
           alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
         />
       </div>
@@ -100,11 +116,15 @@ export default function BrandLogos({
   // Default: navbar
   return (
     <div className="flex items-center gap-2.5 min-w-0">
-      <RetroLogo size={40} decorative className="w-8 h-8 sm:w-9 sm:h-9 rounded-full shadow-theme-sm" />
+      <RetroLogo
+        size={40}
+        decorative
+        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full ring-1 ring-[#FF6A00]/30"
+      />
       <div className="min-w-0 leading-none">
         <RetroWordmark
           tone={wordmarkTone}
-          className="text-xl sm:text-2xl tracking-[0.1em]"
+          className="text-xl sm:text-2xl tracking-[0.1em] translate-y-[0.5px]"
           alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
         />
         {showOfficialDescriptor && (

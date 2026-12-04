@@ -101,9 +101,9 @@ export function AuthSplitLayout() {
                   to="/"
                   aria-label="Return to RETRO Landing Page"
                   title="Go to Home Page"
-                  className="inline-flex items-center justify-center p-2.5 mb-7 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  className="inline-flex items-center justify-center p-3 mb-6 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                 >
-                  <BrandLogos variant="navbar" showEventTitle={false} textTone="light" />
+                  <BrandLogos variant="footer" showEventTitle textTone="light" />
                 </Link>
 
                 {/* Centered showcase copy */}

@@ -8,7 +8,7 @@
   "theme_color": "#FF6A00",
   "icons": [
     {
-      "src": "/logos/retro-logo.png",
+      "src": "/logos/retro-logo-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"

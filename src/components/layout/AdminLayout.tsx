@@ -22,7 +22,6 @@ import { useAppStore } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
-import RetroLogo, { RetroWordmark } from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
 import ThemeToggle from '../ui/ThemeToggle';
 
@@ -239,12 +238,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               aria-label={`${eventTitle} Admin Dashboard Home`}
               className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
-              <RetroLogo
-                size={28}
-                decorative
-                className="w-7 h-7 rounded-full shadow-sm"
-              />
-              <RetroWordmark tone="auto" className="text-lg sm:text-xl tracking-[0.1em]" alt={eventTitle} />
+              <BrandLogos variant="compact" />
             </Link>
           </div>
 

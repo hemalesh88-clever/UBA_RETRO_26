@@ -319,11 +319,11 @@ export default function LandingPage() {
                       'radial-gradient(ellipse at 36% 52%, rgba(255,106,0,0.34), rgba(255,193,7,0.12) 48%, transparent 72%)',
                   }}
                 />
-                <div className="relative rounded-full border-2 border-[#FF6A00]/80 bg-[#151C26]/90 p-1 shadow-[0_12px_30px_rgba(0,0,0,0.55),0_0_24px_rgba(255,106,0,0.35)] flex-shrink-0">
+                <div className="relative rounded-full border-2 border-[#FF6A00]/90 overflow-hidden shadow-[0_12px_30px_rgba(0,0,0,0.5),0_0_24px_rgba(255,106,0,0.35)] flex-shrink-0">
                   <RetroLogo
-                    size={72}
+                    size={80}
                     alt={`${RETRO_OFFICIAL_IDENTITY.primaryBrand} official emblem`}
-                    className="w-14 h-14 sm:w-18 sm:h-18 md:w-20 md:h-20 rounded-full"
+                    className="w-16 h-16 sm:w-[72px] sm:h-[72px] md:w-20 md:h-20 rounded-full"
                   />
                 </div>
                 <h1 className="relative drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
@@ -1240,7 +1240,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <BrandLogos variant="sidebar" textTone="light" />
+              <BrandLogos variant="footer" />
               <span className="text-xs text-[#FFF4E8]/80">
                 {eventSettings?.clubInfo || RETRO_OFFICIAL_IDENTITY.officialEventTitle}
               </span>

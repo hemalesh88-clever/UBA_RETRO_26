@@ -17,8 +17,8 @@ export default function LoadingScreen({ message = 'Loading RETRO' }: LoadingScre
     >
       <div className="relative flex items-center justify-center mb-5">
         <div className="absolute -inset-3 rounded-full bg-[#FF6A00]/20 blur-xl pointer-events-none" />
-        <div className="relative rounded-full border-2 border-[#FF6A00] bg-[#151C26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
-          <RetroLogo size={120} decorative className="w-24 h-24 sm:w-28 sm:h-28 rounded-full" />
+        <div className="relative rounded-full border-2 border-[#FF6A00] overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45),0_0_20px_rgba(255,106,0,0.28)]">
+          <RetroLogo size={112} decorative className="w-24 h-24 sm:w-28 sm:h-28 rounded-full" />
         </div>
       </div>
       <RetroWordmark tone="light" className="text-3xl tracking-[0.14em] mb-2.5" alt="RETRO" />

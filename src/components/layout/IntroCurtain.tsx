@@ -107,8 +107,8 @@ export default function IntroCurtain() {
           {/* Luminous ambient Saravana Orange backlight behind the lifted seal */}
           <div className="absolute -inset-4 rounded-full bg-[#FF6A00]/25 blur-2xl" />
 
-          {/* Lifted circular seal medallion with Saravana Orange rim */}
-          <div className="relative flex items-center justify-center rounded-full border-2 sm:border-[3px] border-[#FF6A00] bg-[#151C26] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(255,106,0,0.45)]">
+          {/* Lifted circular seal medallion with flush Saravana Orange bezel */}
+          <div className="relative flex items-center justify-center rounded-full border-2 sm:border-[3px] border-[#FF6A00] overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.6),0_0_24px_rgba(255,106,0,0.45)]">
             <RetroLogo
               size={176}
               decorative

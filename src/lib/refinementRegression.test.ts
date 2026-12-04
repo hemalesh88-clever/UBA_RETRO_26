@@ -31,6 +31,8 @@ import adminProfileSettingsSrc from '../pages/admin/AdminProfileSettings.tsx?raw
 import studentLayoutSrcRaw from '../components/layout/StudentLayout.tsx?raw';
 import studentSettingsSrc from '../pages/student/StudentSettings.tsx?raw';
 import adminLayoutSrcRaw from '../components/layout/AdminLayout.tsx?raw';
+import errorBoundarySrc from '../components/ui/ErrorBoundary.tsx?raw';
+import manifestRaw from '../../public/manifest.webmanifest?raw';
 import helpersSrc from '../utils/helpers.ts?raw';
 import { buildStudentQrPayload } from '../utils/helpers';
 
@@ -56,6 +58,14 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
       expect(content).not.toContain('/logos/retro-wordmark.png');
     }
     expect(retroLogoSrc).toContain('/logos/retro-logo.png');
+    expect(brandLogosSrc).not.toContain('shadow-theme-sm');
+    expect(brandLogosSrc).not.toContain('shadow-sm');
+    expect(landingPageSrc).toContain('<BrandLogos variant="footer" />');
+    expect(studentLayoutSrcRaw).toContain('<BrandLogos variant="compact" />');
+    expect(adminLayoutSrcRaw).toContain('<BrandLogos variant="compact" />');
+    expect(errorBoundarySrc).toContain('RETRO_LOGO_PATH');
+    expect(manifestRaw).toContain('/logos/retro-logo-192.png');
+    expect(indexHtmlSrc).toContain('/logos/retro-logo-192.png');
   });
 
   it('classifies Athletics & Badminton as individual sports and avoids missing-team warnings or Consent Form UI', () => {
