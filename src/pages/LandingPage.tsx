@@ -372,18 +372,41 @@ export default function LandingPage() {
                 )}
               </motion.div>
 
-              {/* Status Strip / Optional Countdown */}
-              <div className="mt-7 pt-5 border-t border-white/15 max-w-xl">
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light mb-2">
+              {/* Glass Status Strip / Optional Countdown */}
+              <div className="mt-6 pt-5 border-t border-white/15 max-w-xl">
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light mb-2.5">
                   <Calendar className="w-3.5 h-3.5" />
                   {RETRO_OFFICIAL_IDENTITY.combinedDescriptor}
                 </div>
                 {countdownTarget ? (
                   <Countdown target={countdownTarget} />
                 ) : (
-                  <p className="text-xs text-[#FFF4E8]/80 leading-relaxed">
-                    Official programme runs 8:00 AM – 12:30 PM. Limited-stock goods apply — lock your one-time Consent Form &amp; Unique QR inside My Profile after picking your sport.
-                  </p>
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3 rounded-2xl bg-[#0B0F14]/55 backdrop-blur-md border border-brand-light/25 p-3">
+                    <div>
+                      <div className="font-display text-base sm:text-lg font-bold text-[#FFF4E8] tabular-nums leading-none">
+                        05 Sports
+                      </div>
+                      <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
+                        Team (11/12) &amp; Solo
+                      </div>
+                    </div>
+                    <div className="border-l border-white/15 pl-2.5 sm:pl-3">
+                      <div className="font-display text-base sm:text-lg font-bold text-brand-light tabular-nums leading-none">
+                        8:00–12:30
+                      </div>
+                      <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
+                        Official Programme
+                      </div>
+                    </div>
+                    <div className="border-l border-white/15 pl-2.5 sm:pl-3">
+                      <div className="font-display text-base sm:text-lg font-bold text-[#FFF4E8] leading-none">
+                        Unique QR
+                      </div>
+                      <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
+                        One-Time Consent Lock
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -471,13 +494,13 @@ export default function LandingPage() {
       {/* ─── BAND 2: INTERACTIVE SPORTS ARENA & DRAGGABLE SHOWCASE ─── */}
       <section
         id="sports"
-        className="relative py-14 sm:py-18 bg-cream-surface border-b border-stone overflow-hidden"
+        className="relative py-14 sm:py-18 bg-gradient-to-b from-[#FFFBF6] via-[#FFF4E8] to-[#FFFBF6] dark:from-[#111827] dark:via-[#0E141E] dark:to-[#111827] border-b border-stone overflow-hidden"
       >
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse at 82% 8%, rgba(255,164,71,0.08), transparent 48%)',
+              'radial-gradient(ellipse at 82% 8%, rgba(255,164,71,0.14), transparent 50%)',
           }}
         />
         <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
@@ -752,8 +775,13 @@ export default function LandingPage() {
               <div className="space-y-3">
                 {OFFICIAL_EVENT_PROGRAMME.map((slot, idx) => {
                   const selected = activeScheduleIdx === idx;
-                  const featured =
-                    slot.id === 'prog-photo-session' || slot.id === 'prog-welcome';
+                  const featured = new Set([
+                    'prog-welcome',
+                    'prog-cultural-opening',
+                    'prog-martial-arts',
+                    'prog-photo-session',
+                    'prog-lunch',
+                  ]).has(slot.id);
                   return (
                     <motion.div
                       key={slot.id}
@@ -782,7 +810,7 @@ export default function LandingPage() {
                           selected
                             ? 'bg-cream-elevated border-brand ring-2 ring-brand/25 shadow-theme-glow'
                             : featured
-                              ? 'bg-cream-surface border-brand/40 hover:border-brand hover:shadow-theme-glow hover:-translate-y-0.5'
+                              ? 'card-featured !rounded-2xl border-brand/45 hover:border-brand hover:shadow-theme-glow hover:-translate-y-0.5'
                               : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-md hover:-translate-y-0.5'
                         }`}
                       >
@@ -946,7 +974,7 @@ export default function LandingPage() {
                 })}
               </div>
 
-              <div className="mt-4 p-4 rounded-2xl bg-brand-highlight/60 border border-brand/30 flex items-start gap-3">
+              <div className="mt-4 card-featured !rounded-2xl p-4 flex items-start gap-3">
                 <AlertTriangle className="w-4 h-4 text-brand-ink flex-shrink-0 mt-0.5" />
                 <p className="text-xs text-charcoal leading-relaxed">
                   <strong className="text-brand-ink font-semibold">

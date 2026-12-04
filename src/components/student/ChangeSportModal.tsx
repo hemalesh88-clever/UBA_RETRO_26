@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Dumbbell, Loader2, Lock, UserCheck, X } from 'lucide-react';
+import { Check, Dumbbell, Loader2, Lock, UserCheck, Users, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { changeStudentSport } from '../../lib/firestore';
+import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import { useAppStore, type SportData, type StudentProfile } from '../../store/appStore';
 import SportIcon from '../ui/SportIcon';
 import {
@@ -220,8 +221,17 @@ function ChangeSportModalForm({
                                 <span className="truncate">{sport.name}</span>
                               </div>
                               <div className="text-brand-light text-[11px] font-medium flex items-center gap-1 mt-0.5">
-                                <UserCheck className="w-3 h-3" />
-                                Individual
+                                {sport.participationModel === 'team' ? (
+                                  <>
+                                    <Users className="w-3 h-3" />
+                                    Team · {sport.teamCapacity} Players
+                                  </>
+                                ) : (
+                                  <>
+                                    <UserCheck className="w-3 h-3" />
+                                    Individual Track
+                                  </>
+                                )}
                               </div>
                             </div>
                             {isActive && (
@@ -241,12 +251,16 @@ function ChangeSportModalForm({
               <div className="p-3 rounded-xl bg-cream border border-stone text-xs text-charcoal-muted space-y-1">
                 <div>
                   <span className="text-forest font-semibold">Participation Mode: </span>
-                  Individual Participation
+                  {selectedSport.participationModel === 'team'
+                    ? `Team Sport (${selectedSport.teamCapacity} Qualifying Players)`
+                    : 'Individual Track Participation'}
                 </div>
-                {selectedSport.equipmentRequirements && (
+                {(getOfficialSportAllocationSpec(selectedSport.id)?.summary ||
+                  selectedSport.equipmentRequirements) && (
                   <div>
-                    <span className="text-gold-ink font-semibold">Equipment Note: </span>
-                    {selectedSport.equipmentRequirements}
+                    <span className="text-gold-ink font-semibold">Equipment Allocation: </span>
+                    {getOfficialSportAllocationSpec(selectedSport.id)?.summary ||
+                      selectedSport.equipmentRequirements}
                   </div>
                 )}
               </div>
