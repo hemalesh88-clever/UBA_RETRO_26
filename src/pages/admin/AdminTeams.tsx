@@ -490,7 +490,7 @@ export default function AdminTeams() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4 safe-area-top safe-area-bottom"
           >
             <motion.div
               role="dialog"
@@ -499,7 +499,7 @@ export default function AdminTeams() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card max-w-2xl w-full border-stone shadow-2xl"
+              className="card max-w-2xl w-full border-stone shadow-2xl viewport-modal-panel"
             >
               <div className="flex items-start justify-between gap-4 mb-5">
                 <div>

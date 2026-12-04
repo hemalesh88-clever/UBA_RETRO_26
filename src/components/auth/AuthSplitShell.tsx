@@ -48,14 +48,14 @@ export function AuthSplitLayout() {
 
   return (
     <AuthShowcaseContext.Provider value={{ selectedSport, setSelectedSport }}>
-      <div className="min-h-screen w-full bg-cream relative overflow-x-clip">
+      <div className="viewport-dynamic w-full bg-cream relative overflow-x-clip">
         {/* Desktop floating top-right Theme Toggle */}
         <div className="hidden lg:block fixed top-5 right-5 z-40">
           <ThemeToggle />
         </div>
 
         {/* Mobile/Tablet compact top logo banner (clicks redirect to landing page) */}
-        <div className="lg:hidden sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md text-charcoal px-4 py-3 rounded-b-[28px] border-b border-stone shadow-theme-md flex items-center justify-between gap-3">
+        <div className="lg:hidden sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md text-charcoal px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 rounded-b-[28px] border-b border-stone shadow-theme-md flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Return to Landing Page"
@@ -74,7 +74,7 @@ export function AuthSplitLayout() {
           </div>
         </div>
 
-        <div className="relative z-10 w-full min-h-[calc(100vh-64px)] lg:min-h-screen flex flex-col lg:block">
+        <div className="relative z-10 w-full viewport-auth-main flex flex-col lg:block">
           {/* Desktop 50% Dark Obsidian Showcase Panel — glides x: 0% <-> 100% */}
           <motion.aside
             aria-label="Event showcase"
@@ -164,7 +164,7 @@ export function AuthSplitLayout() {
             initial={false}
             animate={{ x: isDesktop ? (isLogin ? '0%' : '-100%') : '0%' }}
             transition={panelTransition}
-            className="w-full lg:w-1/2 lg:min-h-screen lg:ml-auto z-10 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-5 bg-cream"
+            className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:pb-5 bg-cream"
           >
             <div className={`w-full my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
               <AnimatePresence mode="wait">

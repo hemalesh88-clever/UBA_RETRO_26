@@ -13,6 +13,12 @@ import squadHubSrc from '../pages/student/SquadHub.tsx?raw';
 import qrAndGoodsSrc from '../components/student/QrAndGoodsContent.tsx?raw';
 import dashboardSrc from '../pages/student/Dashboard.tsx?raw';
 import firestoreLibSrc from './firestore.ts?raw';
+import indexHtmlSrc from '../../index.html?raw';
+import authSplitSrc from '../components/auth/AuthSplitShell.tsx?raw';
+import navbarSrc from '../components/layout/Navbar.tsx?raw';
+import changeSportModalSrc from '../components/student/ChangeSportModal.tsx?raw';
+import adminStudentsSrc from '../pages/admin/AdminStudents.tsx?raw';
+import adminTeamsSrc from '../pages/admin/AdminTeams.tsx?raw';
 
 describe('RETRO Production Refinement & Consistency Guardrails', () => {
   it('enforces canonical APP_NAME & EVENT_NAME without unconfirmed dates in initial settings', () => {
@@ -58,5 +64,32 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(dashboardSrc).not.toContain('2026-12-06');
     expect(dashboardSrc).toContain('Event Date To Be Announced');
     expect(firestoreLibSrc).not.toContain('2026-12-06');
+  });
+
+  it('implements progressive svh/dvh viewport units and safe-area insets without bare min-h-screen', () => {
+    expect(indexHtmlSrc).toContain('viewport-fit=cover');
+
+    // Hero and stable utility views use svh via viewport-hero / viewport-stable
+    expect(landingPageSrc).toContain('viewport-hero');
+    expect(landingPageSrc).toContain('viewport-stable');
+    expect(landingPageSrc).not.toContain('min-h-screen');
+
+    // Interactive auth & authenticated shells use dvh via viewport-dynamic / viewport-auth-main
+    expect(authSplitSrc).toContain('viewport-dynamic');
+    expect(authSplitSrc).toContain('viewport-auth-main');
+    expect(authSplitSrc).not.toContain('min-h-screen');
+
+    expect(studentLayoutSrc).toContain('viewport-dynamic');
+    expect(studentLayoutSrc).not.toContain('min-h-screen');
+
+    expect(adminLayoutSrc).toContain('viewport-dynamic');
+    expect(adminLayoutSrc).not.toContain('min-h-screen');
+
+    expect(navbarSrc).toContain('safe-area-top');
+    expect(navbarSrc).toContain('safe-area-bottom');
+    expect(changeSportModalSrc).toContain('max-h-[90dvh]');
+    expect(adminStudentsSrc).toContain('viewport-modal-panel');
+    expect(adminTeamsSrc).toContain('viewport-modal-panel');
+    expect(myTeamSrc).toContain('viewport-modal-panel');
   });
 });

@@ -866,7 +866,7 @@ export default function MyTeamPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-center justify-center p-4 safe-area-top safe-area-bottom"
             role="dialog"
             aria-modal="true"
             aria-label="Request Leave Permission"
@@ -875,7 +875,7 @@ export default function MyTeamPage() {
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="card max-w-md w-full border-stone shadow-2xl"
+              className="card max-w-md w-full border-stone shadow-2xl viewport-modal-panel"
             >
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-display text-xl font-bold text-forest uppercase">

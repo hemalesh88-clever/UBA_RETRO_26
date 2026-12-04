@@ -167,7 +167,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="min-h-screen bg-cream text-charcoal flex relative overflow-x-clip">
+    <div className="viewport-dynamic bg-cream text-charcoal flex relative overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
@@ -198,7 +198,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0 }}
               exit={{ x: -280 }}
               transition={{ type: 'spring', damping: 26, stiffness: 260 }}
-              className="fixed inset-y-0 left-0 w-64 bg-cream-surface text-charcoal border-r border-stone z-50 md:hidden flex flex-col shadow-theme-lg"
+              className="fixed inset-y-0 left-0 w-64 viewport-dynamic max-h-[100dvh] overflow-y-auto overscroll-contain safe-area-top safe-area-bottom bg-cream-surface text-charcoal border-r border-stone z-50 md:hidden flex flex-col shadow-theme-lg"
             >
               <button
                 type="button"
@@ -219,8 +219,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </AnimatePresence>
 
       {/* Main Content */}
-      <div className="relative z-10 flex-1 md:ml-60 flex flex-col min-h-screen min-w-0">
-        <header className="sticky top-0 z-30 glass-surface border-x-0 border-t-0 px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-theme-sm">
+      <div className="relative z-10 flex-1 md:ml-60 flex flex-col viewport-dynamic min-w-0">
+        <header className="sticky top-0 z-30 glass-surface border-x-0 border-t-0 safe-area-top px-3 sm:px-5 md:px-6 min-h-14 py-1.5 flex items-center justify-between gap-2 shadow-theme-sm">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"
@@ -337,7 +337,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 md:p-6 pb-20 md:pb-8 w-full max-w-7xl mx-auto min-w-0 overflow-x-clip focus:outline-none">{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 md:p-6 safe-area-mobile-main w-full max-w-7xl mx-auto min-w-0 overflow-x-clip focus:outline-none">{children}</main>
       </div>
       <BackToTop />
     </div>

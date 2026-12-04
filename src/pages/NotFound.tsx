@@ -5,7 +5,7 @@ import Navbar from '../components/layout/Navbar';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-cream flex flex-col relative overflow-hidden">
+    <div className="viewport-stable bg-cream flex flex-col relative overflow-x-clip safe-area-bottom-flush">
       <Navbar />
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-24">
         <div className="max-w-md w-full rounded-2xl">

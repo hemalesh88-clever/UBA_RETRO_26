@@ -13,7 +13,7 @@ export default function LoadingScreen({ message = 'Loading RETRO' }: LoadingScre
       role="status"
       aria-live="polite"
       aria-label={message}
-      className="fixed inset-0 w-full min-h-[100dvh] bg-[#1F1F1F] dark:bg-[#0B0F14] flex flex-col items-center justify-center z-50 px-4 py-6"
+      className="fixed inset-0 w-full viewport-dynamic safe-area-top safe-area-bottom bg-[#1F1F1F] dark:bg-[#0B0F14] flex flex-col items-center justify-center z-50 px-4 py-6"
     >
       <div className="relative flex items-center justify-center mb-5">
         <div className="absolute -inset-3 rounded-full bg-[#FF6A00]/20 blur-xl pointer-events-none" />

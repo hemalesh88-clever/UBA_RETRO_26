@@ -121,7 +121,7 @@ function ChangeSportModalForm({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 pt-[env(safe-area-inset-top,0px)] sm:p-4 overflow-hidden"
     >
       <motion.div
         role="dialog"
@@ -132,7 +132,7 @@ function ChangeSportModalForm({
         exit={{ y: 24, scale: 0.98, opacity: 0 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-cream-surface border border-stone w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-theme-lg flex flex-col max-h-[90dvh] sm:max-h-[86vh] overflow-hidden"
+        className="bg-cream-surface border border-stone w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-theme-lg flex flex-col max-h-[90vh] max-h-[90dvh] sm:max-h-[86vh] sm:max-h-[86dvh] overflow-hidden"
       >
         {/* Pinned Header */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone flex items-center justify-between gap-3 flex-shrink-0 bg-cream-surface">

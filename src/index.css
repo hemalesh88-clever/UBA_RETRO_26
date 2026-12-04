@@ -31,6 +31,13 @@
     --duration-standard: 280ms;
     --duration-entrance: 460ms;
 
+    /* ── Responsive Mobile Viewport & Safe-Area Tokens ───────────────────────── */
+    --viewport-stable-height: 100svh;
+    --viewport-dynamic-height: 100dvh;
+    --viewport-hero-height: 88svh;
+    --viewport-auth-mobile-offset: 64px;
+    --mobile-bottom-nav-clearance: calc(5rem + env(safe-area-inset-bottom, 0px));
+
     /* ── Light Mode Surfaces & Ink ───────────────────────────────────────────── */
     --color-background: #FFF4E8;
     --rgb-bg-main: 255 244 232;
@@ -447,6 +454,63 @@
 .offscreen-section {
   content-visibility: auto;
   contain-intrinsic-size: auto 560px;
+}
+
+/* ── Modern Viewport Unit & Safe-Area Utilities (100vh progressive fallback) ── */
+.viewport-stable {
+  min-height: 100vh;
+  min-height: var(--viewport-stable-height, 100svh);
+}
+
+.viewport-dynamic {
+  min-height: 100vh;
+  min-height: var(--viewport-dynamic-height, 100dvh);
+}
+
+.viewport-hero {
+  min-height: 88vh;
+  min-height: var(--viewport-hero-height, 88svh);
+}
+
+.viewport-auth-main {
+  min-height: calc(100vh - var(--viewport-auth-mobile-offset, 64px));
+  min-height: calc(var(--viewport-dynamic-height, 100dvh) - var(--viewport-auth-mobile-offset, 64px));
+}
+
+@media (min-width: 1024px) {
+  .viewport-auth-main {
+    min-height: 100vh;
+    min-height: var(--viewport-dynamic-height, 100dvh);
+  }
+}
+
+.viewport-modal-panel {
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-bottom {
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-area-bottom-flush {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-area-mobile-main {
+  padding-bottom: var(--mobile-bottom-nav-clearance, 5rem);
+}
+
+@media (min-width: 768px) {
+  .safe-area-mobile-main {
+    padding-bottom: 2rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

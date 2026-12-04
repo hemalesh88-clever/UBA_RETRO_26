@@ -63,7 +63,7 @@ export default function IntroCurtain() {
       onClick={() => setPhase('done')}
       role="presentation"
       aria-hidden="true"
-      className="fixed inset-0 z-[100] cursor-pointer overflow-hidden select-none"
+      className="fixed inset-0 h-[100dvh] w-full z-[100] cursor-pointer overflow-hidden select-none safe-area-top safe-area-bottom-flush"
     >
       {/* Top Curtain Panel */}
       <motion.div

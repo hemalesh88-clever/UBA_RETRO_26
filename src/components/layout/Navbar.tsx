@@ -121,7 +121,7 @@ export default function Navbar() {
     <>
       <motion.nav
         aria-label="Primary navigation"
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 safe-area-top transition-all duration-300 ${
           solidBar
             ? 'glass-surface border-x-0 border-t-0 shadow-theme-md text-charcoal'
             : 'bg-gradient-to-b from-[#0B0F14]/90 via-[#0B0F14]/50 to-transparent text-[#FFF4E8]'
@@ -309,9 +309,9 @@ export default function Navbar() {
         <nav
           aria-label="Mobile section navigation"
           data-testid="landing-mobile-bottom-nav"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-surface border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] shadow-theme-lg"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-surface border-x-0 border-b-0 pt-1.5 safe-area-bottom shadow-theme-lg"
         >
-          <div className="grid grid-cols-4 h-16 max-w-md mx-auto">
+          <div className="grid grid-cols-4 min-h-[52px] max-w-md mx-auto">
             {MOBILE_SECTION_LINKS.map((item) => {
               const Icon = item.icon;
               const activeSection = activeSectionId === item.id;

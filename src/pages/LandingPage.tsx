@@ -244,7 +244,7 @@ export default function LandingPage() {
         };
 
   return (
-    <div className="min-h-screen bg-cream text-charcoal overflow-x-clip">
+    <div className="viewport-stable bg-cream text-charcoal overflow-x-clip">
       {/* Scroll progress bar */}
       <motion.div
         style={{ scaleX }}
@@ -254,7 +254,7 @@ export default function LandingPage() {
       <Navbar />
 
       {/* ─── BAND 0: SPLIT INTERACTIVE HERO & DRAG CAROUSEL ─── */}
-      <section className="relative min-h-[88vh] flex items-center overflow-hidden pt-20 pb-20 sm:py-24 bg-shell-deep text-[#FFF4E8]">
+      <section className="relative viewport-hero flex items-center overflow-hidden pt-[calc(5rem+env(safe-area-inset-top,0px))] pb-20 sm:py-24 bg-shell-deep text-[#FFF4E8]">
         <div className="absolute inset-0 z-0">
           <AnimatePresence mode="wait">
             <motion.img
@@ -1232,7 +1232,7 @@ export default function LandingPage() {
       </section>
 
       {/* ─── COMPACT FOOTER ─── */}
-      <footer className="relative overflow-hidden bg-shell-deep border-t border-brand-light/25 pt-6 pb-24 sm:pt-7 md:pb-7 text-[#FFF4E8]">
+      <footer className="relative overflow-hidden bg-shell-deep border-t border-brand-light/25 pt-6 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:pt-7 md:pb-7 text-[#FFF4E8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">

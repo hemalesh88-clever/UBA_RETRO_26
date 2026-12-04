@@ -58,7 +58,9 @@ export default function BackToTop({
           whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           className={`fixed right-4 md:right-6 z-20 w-12 h-12 rounded-full bg-brand text-white hover:bg-brand-deep dark:hover:bg-brand-light dark:hover:text-[#0B0F14] shadow-theme-accent flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
-            hasMobileBottomNav ? 'bottom-20 md:bottom-6' : 'bottom-5 md:bottom-6'
+            hasMobileBottomNav
+              ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6'
+              : 'bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6'
           }`}
         >
           {/* Circular scroll progress ring */}

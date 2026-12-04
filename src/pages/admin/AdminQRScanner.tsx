@@ -594,7 +594,7 @@ export default function AdminQRScanner() {
           {/* Left Column: Live Camera Scanner + Manual Input */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card p-4 sm:p-5">
-              <div className="relative bg-shell-deep rounded-2xl overflow-hidden border border-brand/35 aspect-square sm:aspect-[4/3] max-h-[420px] w-full shadow-theme-md">
+              <div className="relative bg-shell-deep rounded-2xl overflow-hidden border border-brand/35 aspect-square sm:aspect-[4/3] max-h-[62dvh] sm:max-h-[420px] w-full shadow-theme-md">
                 <video
                   ref={videoRef}
                   autoPlay
