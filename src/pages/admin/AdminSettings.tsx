@@ -12,8 +12,6 @@ import AdminLayout from '../../components/layout/AdminLayout';
 import {
   Save,
   Loader2,
-  Plus,
-  X,
   Globe,
   Sparkles,
   CheckCircle,
@@ -26,8 +24,6 @@ export default function AdminSettings() {
   const [form, setForm] = useState<EventSettings>(DEFAULT_EVENT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  const [newDomain, setNewDomain] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -49,40 +45,21 @@ export default function AdminSettings() {
 
   const handleSave = async () => {
     if (!form.tempEventName.trim()) {
-      toast.error('Temporary Event Name cannot be empty');
+      toast.error('Event Title cannot be empty');
       return;
     }
     setSaving(true);
     try {
-      await updateEventSettings(form, user?.uid);
-      setEventSettings(form);
+      const normalizedForm: EventSettings = { ...form, authorizedDomains: [] };
+      await updateEventSettings(normalizedForm, user?.uid);
+      setForm(normalizedForm);
+      setEventSettings(normalizedForm);
       toast.success('Event settings saved and published!');
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save settings');
     } finally {
       setSaving(false);
     }
-  };
-
-  const addDomain = () => {
-    const clean = newDomain.trim().toLowerCase().replace(/^@/, '');
-    if (!clean || !clean.includes('.')) {
-      toast.error('Enter a valid domain like ritchennai.edu.in');
-      return;
-    }
-    if (form.authorizedDomains.includes(clean)) {
-      toast.error('Domain already added');
-      return;
-    }
-    setForm((f) => ({ ...f, authorizedDomains: [...f.authorizedDomains, clean] }));
-    setNewDomain('');
-  };
-
-  const removeDomain = (domain: string) => {
-    setForm((f) => ({
-      ...f,
-      authorizedDomains: f.authorizedDomains.filter((d) => d !== domain),
-    }));
   };
 
   const { title: previewTitle, isOfficial } = getDisplayEventTitle(form);
@@ -106,7 +83,7 @@ export default function AdminSettings() {
               Event Settings
             </h1>
             <p className="text-charcoal-muted text-sm">
-              Configure public event title, kickoff countdown, contact links, allowed domains, and registration switches
+              Configure event title, kickoff countdown, contact links, open registration access, and control switches
             </p>
           </div>
           <button type="button" onClick={handleSave} disabled={saving} className="btn-primary text-sm px-6 py-3">
@@ -139,7 +116,7 @@ export default function AdminSettings() {
                 value={form.tempEventName}
                 onChange={(e) => setForm((f) => ({ ...f, tempEventName: e.target.value }))}
                 className="input-field"
-                placeholder="RETRO 26"
+                placeholder="RETRO"
               />
               <p className="text-xs text-charcoal-muted mt-1">
                 Displayed across the site until an official title is published.
@@ -199,26 +176,28 @@ export default function AdminSettings() {
           </div>
         </div>
 
-        {/* Club, College, Contact & WhatsApp */}
+        {/* Event Contact & Official WhatsApp */}
         <div className="card">
           <h2 className="text-forest font-display text-xl uppercase mb-4">
-            UBA Club, Contact & Official WhatsApp
+            Event Contact &amp; Official WhatsApp
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="label">College Name</label>
-              <input
-                value={form.collegeName}
-                onChange={(e) => setForm((f) => ({ ...f, collegeName: e.target.value }))}
-                className="input-field"
-              />
-            </div>
-            <div>
-              <label className="label">UBA Club Information</label>
+              <label className="label">Organizer Tagline</label>
               <input
                 value={form.clubInfo}
                 onChange={(e) => setForm((f) => ({ ...f, clubInfo: e.target.value }))}
                 className="input-field"
+                placeholder="RETRO Event Operations"
+              />
+            </div>
+            <div>
+              <label className="label">Sub-label (Optional)</label>
+              <input
+                value={form.collegeName}
+                onChange={(e) => setForm((f) => ({ ...f, collegeName: e.target.value }))}
+                className="input-field"
+                placeholder="Optional venue or city label"
               />
             </div>
             <div>
@@ -251,43 +230,18 @@ export default function AdminSettings() {
           </div>
         </div>
 
-        {/* Registration Availability & Domains */}
+        {/* Registration Availability & Access */}
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="card">
-            <h2 className="text-forest font-display text-xl uppercase mb-4 flex items-center gap-2">
-              <Globe className="w-5 h-5 text-forest" /> Authorized Email Domains
+          <div className="card space-y-3">
+            <h2 className="text-forest font-display text-xl uppercase flex items-center gap-2">
+              <Globe className="w-5 h-5 text-forest" /> Open Email Registration Access
             </h2>
-            <p className="text-charcoal-muted text-xs mb-4">
-              Only student emails matching these domains (and their department subdomains, e.g. @cse.ritchennai.edu.in, @ece.ritchennai.edu.in under ritchennai.edu.in) are accepted for Google Sign-In and registration.
+            <p className="text-charcoal-muted text-xs leading-relaxed">
+              RETRO accepts any valid email address across Gmail, Outlook, Yahoo, iCloud, Proton, personal domains, or institutional domains for registration and Google Sign-In.
             </p>
-            <div className="flex flex-wrap gap-2 mb-4">
-              {form.authorizedDomains.map((d) => (
-                <span
-                  key={d}
-                  className="inline-flex items-center gap-1.5 bg-forest/10 border border-forest/25 text-forest px-3 py-1 rounded-full text-xs font-medium"
-                >
-                  @{d}
-                  <button
-                    type="button"
-                    onClick={() => removeDomain(d)}
-                    aria-label={`Remove domain ${d}`}
-                    className="hover:text-terracotta transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </span>
-              ))}
-            </div>
-            <div className="flex gap-2">
-              <input
-                value={newDomain}
-                onChange={(e) => setNewDomain(e.target.value)}
-                className="input-field py-2 text-sm flex-1"
-                placeholder="e.g. ritchennai.edu.in"
-              />
-              <button type="button" onClick={addDomain} className="btn-secondary py-2 px-4 text-xs">
-                <Plus className="w-4 h-4" /> Add
-              </button>
+            <div className="p-3 rounded-xl bg-success/10 border border-success/25 text-xs text-forest font-medium flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-success flex-shrink-0" />
+              Domain restriction disabled — open to all valid email domains.
             </div>
           </div>
 

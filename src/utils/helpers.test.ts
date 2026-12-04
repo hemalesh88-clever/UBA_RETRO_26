@@ -30,14 +30,17 @@ describe('validation & normalization helpers', () => {
     expect(validateIndianMobile('12345')).toBe(false);
   });
 
-  it('normalizes emails and enforces authorized college domains & subdomains', () => {
-    expect(normalizeEmail('  Student.One@CSE.RitChennai.edu.in  ')).toBe(
-      'student.one@cse.ritchennai.edu.in'
-    );
-    expect(validateAuthorizedEmail('alex@ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(true);
-    expect(validateAuthorizedEmail('alex@cse.ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(true);
-    expect(validateAuthorizedEmail('alex@gmail.com', ['ritchennai.edu.in'])).toBe(false);
-    expect(validateAuthorizedEmail('alex@fake-ritchennai.edu.in', ['ritchennai.edu.in'])).toBe(false);
+  it('normalizes emails and accepts any valid email domain while rejecting malformed addresses', () => {
+    expect(normalizeEmail('  Alex.Morgan@GMAIL.com  ')).toBe('alex.morgan@gmail.com');
+    expect(validateAuthorizedEmail('alex@gmail.com')).toBe(true);
+    expect(validateAuthorizedEmail('alex@outlook.com')).toBe(true);
+    expect(validateAuthorizedEmail('alex@yahoo.com')).toBe(true);
+    expect(validateAuthorizedEmail('alex@icloud.com')).toBe(true);
+    expect(validateAuthorizedEmail('alex@proton.me')).toBe(true);
+    expect(validateAuthorizedEmail('alex@company.io')).toBe(true);
+    expect(validateAuthorizedEmail('alex@university.edu')).toBe(true);
+    expect(validateAuthorizedEmail('not-an-email')).toBe(false);
+    expect(validateAuthorizedEmail('alex@localhost')).toBe(false);
   });
 
   it('normalizes and validates exact 13-digit numeric roll numbers', () => {
@@ -47,31 +50,37 @@ describe('validation & normalization helpers', () => {
     expect(validateRollNumber('211724001234A')).toBe(false);
   });
 
-  it('formats academic strings and authorized domain labels', () => {
+  it('formats academic strings and open email access label', () => {
     expect(formatStudentAcademic({ className: 'III Year', department: 'CSE', section: 'A' })).toBe(
       'III Year · CSE - A'
     );
     expect(formatStudentAcademic(null)).toBe('—');
-    expect(formatAuthorizedDomainsLabel(['ritchennai.edu.in'])).toContain('@ritchennai.edu.in');
+    expect(formatAuthorizedDomainsLabel([])).toContain('any valid email address');
   });
 });
 
 describe('event title, countdown, status badges & image helpers', () => {
-  it('resolves temporary vs published official event titles', () => {
+  it('resolves temporary vs published official event titles as RETRO', () => {
     const base = {
-      tempEventName: 'RETRO 26',
-      officialEventTitle: 'RETRO 26 OFFICIAL',
+      tempEventName: 'RETRO',
+      officialEventTitle: 'RETRO OFFICIAL',
       officialTitlePublished: false,
     } as EventSettings;
-    expect(getDisplayEventTitle(base)).toEqual({ title: 'RETRO 26', isOfficial: false });
+    expect(getDisplayEventTitle(base)).toEqual({ title: 'RETRO', isOfficial: false });
     expect(getDisplayEventTitle({ ...base, officialTitlePublished: true })).toEqual({
-      title: 'RETRO 26 OFFICIAL',
+      title: 'RETRO OFFICIAL',
       isOfficial: true,
     });
-    expect(splitEventTitle('RETRO 26')).toEqual(['RETRO', '26']);
-    expect(splitEventTitle("RETRO'26")).toEqual(['RETRO', '26']);
-    expect(splitEventTitle('RETRO-26')).toEqual(['RETRO', '26']);
-    expect(splitEventTitle('RETRO26')).toEqual(['RETRO', '26']);
+    expect(
+      getDisplayEventTitle({
+        tempEventName: 'RETRO 26',
+        officialEventTitle: 'RETRO 26',
+        officialTitlePublished: false,
+      } as EventSettings)
+    ).toEqual({ title: 'RETRO', isOfficial: false });
+    expect(splitEventTitle('RETRO')).toEqual(['RETRO', '']);
+    expect(splitEventTitle('RETRO 26')).toEqual(['RETRO', '']);
+    expect(splitEventTitle("RETRO'26")).toEqual(['RETRO', '']);
     expect(splitEventTitle('CHAMPIONSHIP')).toEqual(['CHAMPIONSHIP', '']);
   });
 

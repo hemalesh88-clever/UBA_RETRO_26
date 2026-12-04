@@ -111,7 +111,7 @@ export default function LandingPage() {
   const [arenaFilter, setArenaFilter] = useState<ArenaFilter>('all');
   const [arenaSearch, setArenaSearch] = useState('');
   const [activePillarIndex, setActivePillarIndex] = useState(0);
-  const [activeGuideTab, setActiveGuideTab] = useState<'workflow' | 'rules' | 'qr' | 'uba'>('workflow');
+  const [activeGuideTab, setActiveGuideTab] = useState<'workflow' | 'rules' | 'qr' | 'about'>('workflow');
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [activeJourneyStep, setActiveJourneyStep] = useState(0);
   const [activeScheduleIdx, setActiveScheduleIdx] = useState(0);
@@ -182,7 +182,7 @@ export default function LandingPage() {
     {
       icon: Users,
       title: 'Individual Sign-In',
-      desc: 'Each student registers individually with verified @ritchennai.edu.in login.',
+      desc: 'Each participant registers individually with any valid email address.',
       detail:
         'Choose your priority sport inside your dashboard before completing your one-time Consent Form in My Profile.',
       ctaLabel: 'Register Now',
@@ -220,8 +220,8 @@ export default function LandingPage() {
   const journeySteps = [
     {
       step: '01',
-      title: 'Register & Enter Student Portal',
-      desc: 'Sign up individually with your @ritchennai.edu.in account and choose one priority sport inside your dashboard.',
+      title: 'Register & Enter Participant Portal',
+      desc: 'Sign up individually with any valid email address and choose one priority sport inside your dashboard.',
     },
     {
       step: '02',
@@ -300,7 +300,7 @@ export default function LandingPage() {
                 transition={{ duration: 0.38, ease: EASE_CURVE }}
                 className="text-xs font-bold uppercase tracking-[0.22em] text-gold mb-2.5"
               >
-                Unnat Bharat Abhiyan · {eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}
+                {eventSettings?.collegeName || 'Official Championship Platform'}
               </motion.p>
 
               <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(14,40,31,0.7)]">
@@ -347,7 +347,7 @@ export default function LandingPage() {
                 className="text-cream/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
               >
                 {eventSettings?.eventDescription ||
-                  `Inter-department sports championship by the UBA Club with a ₹25L equipment pool, complimentary meals, and QR entry across ${activeSports.length} sports.`}
+                  `Flagship sporting event featuring a ₹25L equipment pool, complimentary meals, and Virtual QR entry across ${activeSports.length} official sports.`}
               </motion.p>
 
               <motion.div
@@ -485,7 +485,7 @@ export default function LandingPage() {
         <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="text-center mb-10">
             <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-2">
-              {eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}
+              {eventSettings?.collegeName || 'Official Event Overview'}
             </div>
             <h2 className="section-title">About {eventTitle}</h2>
             <p className="section-subtitle mx-auto">
@@ -584,7 +584,7 @@ export default function LandingPage() {
                     { id: 'workflow', label: 'How It Works' },
                     { id: 'rules', label: 'Event Rules' },
                     { id: 'qr', label: 'QR E-Pass' },
-                    { id: 'uba', label: 'About UBA' },
+                    { id: 'about', label: `About ${eventTitle}` },
                   ] as const
                 ).map((t) => {
                   const selected = activeGuideTab === t.id;
@@ -618,12 +618,12 @@ export default function LandingPage() {
                   {
                     workflow: [
                       {
-                        step: '01 · Verify College Email',
-                        body: 'Register with your @ritchennai.edu.in account and 13-digit roll number.',
+                        step: '01 · Verify Email',
+                        body: 'Register with any valid email address and your 13-digit roll number.',
                       },
                       {
                         step: '02 · Choose One Sport',
-                        body: `Pick one priority sport from ${activeSports.length} events directly inside your student dashboard.`,
+                        body: `Pick one priority sport from ${activeSports.length} events directly inside your dashboard.`,
                       },
                       {
                         step: '03 · Meal & Virtual E-Pass',
@@ -632,16 +632,16 @@ export default function LandingPage() {
                     ],
                     rules: [
                       {
-                        step: 'One Sport Per Student',
-                        body: 'Each student registers in one priority discipline for streamlined scheduling and kit support.',
+                        step: 'One Sport Per Participant',
+                        body: 'Each participant registers in one priority discipline for streamlined scheduling and kit support.',
                       },
                       {
                         step: 'Individual Participation',
-                        body: 'Every student creates an individual account and pass — no group forms or invites needed.',
+                        body: 'Every participant creates an individual account and pass — no group forms or invites needed.',
                       },
                       {
-                        step: 'Unique Student Records',
-                        body: 'Each college email, mobile number, and 13-digit roll number can register only once.',
+                        step: 'Unique Participant Records',
+                        body: 'Each email address, mobile number, and 13-digit roll number can register only once.',
                       },
                     ],
                     qr: [
@@ -658,10 +658,10 @@ export default function LandingPage() {
                         body: 'Admins scan your Virtual QR E-Pass at the venue counter to verify identity and handover meals.',
                       },
                     ],
-                    uba: [
+                    about: [
                       {
-                        step: 'Unnat Bharat Abhiyan · RIT',
-                        body: 'Hosted by the UBA Club at Rajalakshmi Institute of Technology, Chennai.',
+                        step: 'Independent RETRO Event',
+                        body: 'Dedicated championship and hospitality platform supporting seamless athlete check-in and pass management.',
                       },
                       {
                         step: '₹25L Equipment Pool',
@@ -669,7 +669,7 @@ export default function LandingPage() {
                       },
                       {
                         step: 'Complimentary Meals',
-                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered students.',
+                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered participants.',
                       },
                     ],
                   }[activeGuideTab]
@@ -938,7 +938,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Interactive 3D Floating Official RETRO 26 Gate Pass */}
+            {/* Interactive 3D Floating Official RETRO Gate Pass */}
             <div style={{ perspective: 1400 }}>
               <div className="rounded-3xl">
                 <motion.div
@@ -1180,9 +1180,9 @@ export default function LandingPage() {
                   },
                   {
                     time: '08:30 AM',
-                    title: 'UBA Opening Assembly',
+                    title: 'RETRO Opening Assembly',
                     detail:
-                      'Welcome note by Unnat Bharat Abhiyan mentors, sports captains oath, and court allocation briefing.',
+                      'Welcome note by event coordinators, team captains oath, and court allocation briefing.',
                   },
                   {
                     time: '09:15 AM',
@@ -1248,8 +1248,8 @@ export default function LandingPage() {
                 </h3>
                 <ul className="space-y-3 text-xs sm:text-sm text-cream/90">
                   {[
-                    'Valid @ritchennai.edu.in college email and physical Student ID card mandatory at gate check-in.',
-                    'Each student may register in one priority discipline for balanced fixtures.',
+                    'Registered email and valid photo ID card required at venue check-in.',
+                    'Each participant may register in one priority discipline for balanced fixtures.',
                     'Every registration is strictly individual with instant Virtual QR E-Pass & Meal verification.',
                     'Non-marking indoor court shoes and required discipline kit must be worn on venue surfaces.',
                     `Referees’ decisions on tie-breakers and timeouts are final across all ${activeSports.length} categories.`,
@@ -1291,7 +1291,7 @@ export default function LandingPage() {
             <div className="flex flex-wrap items-center gap-3">
               <BrandLogos variant="sidebar" />
               <span className="text-xs text-cream/80">
-                {eventSettings?.clubInfo || 'UBA Club — Rajalakshmi Institute of Technology, Chennai'}
+                {eventSettings?.clubInfo || 'RETRO Event Operations'}
               </span>
             </div>
 
@@ -1324,8 +1324,8 @@ export default function LandingPage() {
           </div>
 
           <div className="border-t border-white/15 mt-4 pt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-cream/75">
-            <div>© 2026 UBA Club · {eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}</div>
-            <div>Unnat Bharat Abhiyan Club</div>
+            <div>© 2026 {eventTitle} · All Rights Reserved</div>
+            <div>Official Event Platform</div>
           </div>
         </motion.div>
       </footer>

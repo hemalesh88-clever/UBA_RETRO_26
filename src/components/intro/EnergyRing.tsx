@@ -14,8 +14,8 @@ interface EnergyRingProps {
  */
 export default function EnergyRing({ prefersReducedMotion }: EnergyRingProps) {
   const uid = useId().replace(/:/g, '');
-  const filterId = `uba-energy-turb-${uid}`;
-  const glowGradId = `uba-energy-grad-${uid}`;
+  const filterId = `retro-energy-turb-${uid}`;
+  const glowGradId = `retro-energy-grad-${uid}`;
 
   if (prefersReducedMotion) return null;
 

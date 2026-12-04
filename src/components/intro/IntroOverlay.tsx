@@ -3,19 +3,19 @@ import { useIntroLifecycle } from '../../hooks/useIntroLifecycle';
 import GoldenRays from './GoldenRays';
 import EnergyRing from './EnergyRing';
 import ParticleField from './ParticleField';
-import UbaEmblemReveal from './UbaEmblemReveal';
+import RetroEmblemReveal from './RetroEmblemReveal';
 import IntroAudio from './IntroAudio';
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Full-viewport cinematic golden UBA emblem intro overlay across all display sizes (320px–3440px+):
+ * Full-viewport cinematic golden RETRO emblem intro overlay across all display sizes (320px–3440px+):
  * 1. Deep textured charcoal canvas (#11120F / #1B1A16) with warm golden atmospheric falloff
- * 2. Official circular UBA emblem fade-in & golden halo (0–350ms)
+ * 2. Official circular RETRO emblem fade-in & warm halo (0–350ms)
  * 3. Golden radial sunburst light burst (350–850ms)
  * 4. Irregular, organic expanding golden energy shockwave ring (850–1450ms)
  * 5. Flowing web-like golden particle strands & ember dust (1200–1800ms)
- * 6. Clean final emblem reveal & smooth dissolve into the Earth & Heritage app (1800–2500ms)
+ * 6. Clean final emblem reveal & smooth dissolve into the RETRO app (1800–2500ms)
  */
 export default function IntroOverlay() {
   const { visible, phase, prefersReducedMotion, startTimeRef } = useIntroLifecycle();
@@ -27,7 +27,7 @@ export default function IntroOverlay() {
           <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label="Unnat Bharat Abhiyan Intro"
+          aria-label="RETRO Intro"
           data-testid="intro-overlay"
           data-phase={phase}
           initial={{ opacity: 1 }}
@@ -77,7 +77,7 @@ export default function IntroOverlay() {
               <GoldenRays prefersReducedMotion={prefersReducedMotion} />
               <EnergyRing prefersReducedMotion={prefersReducedMotion} />
               <ParticleField prefersReducedMotion={prefersReducedMotion} active={visible} />
-              <UbaEmblemReveal prefersReducedMotion={prefersReducedMotion} />
+              <RetroEmblemReveal prefersReducedMotion={prefersReducedMotion} />
             </div>
 
             {/* Clean readable title settle */}
@@ -96,13 +96,13 @@ export default function IntroOverlay() {
                 className="font-display font-bold uppercase tracking-[0.26em] text-[#FFF9E9] leading-tight"
                 style={{ fontSize: 'clamp(1.15rem, 3.1vmin, 2.25rem)' }}
               >
-                RETRO <span className="text-[#F5C66A]">26</span>
+                RETRO
               </div>
               <div
                 className="text-[#FFE5A0]/80 font-medium tracking-[0.18em] uppercase mt-0.5"
                 style={{ fontSize: 'clamp(0.6rem, 1.2vmin, 0.88rem)' }}
               >
-                Unnat Bharat Abhiyan · RIT Chennai
+                Sports · Meal &amp; Goods Pass · Virtual QR
               </div>
             </motion.div>
           </div>

@@ -235,7 +235,7 @@ export default function AdminQRScanner() {
       setInlineNotice(null);
 
       if (typeof window !== 'undefined' && !window.isSecureContext) {
-        setCameraError('Live camera scanning requires HTTPS. Use https://uba-event.web.app or upload a QR image below.');
+        setCameraError('Live camera scanning requires HTTPS or localhost. Open via HTTPS or upload a QR image below.');
         setStatus('error');
         return;
       }

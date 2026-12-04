@@ -155,19 +155,19 @@ export interface AuditLogRecord {
   timestamp: Date;
 }
 
-export const DEFAULT_AUTHORIZED_DOMAINS: string[] = ['ritchennai.edu.in'];
+export const DEFAULT_AUTHORIZED_DOMAINS: string[] = [];
 
 export const INITIAL_EVENT_SETTINGS: EventSettings = {
-  tempEventName: 'RETRO 26',
-  officialEventTitle: 'RETRO 26',
+  tempEventName: 'RETRO',
+  officialEventTitle: 'RETRO',
   officialTitlePublished: true,
   eventDescription:
-    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs individual sports kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official sporting disciplines.`,
+    `An independent flagship sporting championship featuring a curated athlete kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official disciplines.`,
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
-  clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',
-  collegeName: 'Rajalakshmi Institute of Technology',
-  contactEmail: 'uba@ritchennai.edu.in',
+  clubInfo: 'RETRO Event Operations',
+  collegeName: '',
+  contactEmail: '',
   contactPhone: '',
   whatsappLink: '',
   authorizedDomains: [...DEFAULT_AUTHORIZED_DOMAINS],
@@ -215,8 +215,8 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   user: null,
   studentProfile: null,
-  eventSettings: loadCached<EventSettings>('uba_settings_cache_v5', INITIAL_EVENT_SETTINGS),
-  sports: loadCached<SportData[]>('uba_sports_cache_v5', INITIAL_SPORTS),
+  eventSettings: loadCached<EventSettings>('retro_settings_cache_v1', INITIAL_EVENT_SETTINGS),
+  sports: loadCached<SportData[]>('retro_sports_cache_v1', INITIAL_SPORTS),
   isAdmin: false,
   isLoading: true,
   profileFetchError: false,
@@ -224,7 +224,7 @@ export const useAppStore = create<AppState>((set) => ({
   setStudentProfile: (profile) => set({ studentProfile: profile }),
   setEventSettings: (settings) => {
     try {
-      localStorage.setItem('uba_settings_cache_v5', JSON.stringify(settings));
+      localStorage.setItem('retro_settings_cache_v1', JSON.stringify(settings));
     } catch {
       // Ignore storage quota errors
     }
@@ -232,7 +232,7 @@ export const useAppStore = create<AppState>((set) => ({
   },
   setSports: (sports) => {
     try {
-      localStorage.setItem('uba_sports_cache_v5', JSON.stringify(sports));
+      localStorage.setItem('retro_sports_cache_v1', JSON.stringify(sports));
     } catch {
       // Ignore storage quota errors
     }

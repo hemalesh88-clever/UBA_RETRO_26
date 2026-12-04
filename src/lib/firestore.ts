@@ -112,9 +112,9 @@ async function runTxWithRetry<T>(
 const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
 const ADMIN_CACHE_TTL_MS = 60_000;
-const PUBLIC_CACHE_TS_KEY = 'uba_public_cache_ts_v5';
-const SETTINGS_STORAGE_KEY = 'uba_settings_cache_v7';
-const SPORTS_STORAGE_KEY = 'uba_sports_cache_v5';
+const PUBLIC_CACHE_TS_KEY = 'retro_public_cache_ts_v1';
+const SETTINGS_STORAGE_KEY = 'retro_settings_cache_v1';
+const SPORTS_STORAGE_KEY = 'retro_sports_cache_v1';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -202,7 +202,7 @@ function invalidateTeamReadCaches() {
 
 // ─── Single-Session Enforcement (Spark-Compatible Multi-Login Guard) ─────────
 
-const LOCAL_SESSION_PREFIX = 'uba_active_session_v1_';
+const LOCAL_SESSION_PREFIX = 'retro_active_session_v1_';
 
 export function getLocalSessionId(uid: string): string | null {
   try {
@@ -1673,7 +1673,7 @@ export async function requestToJoinTeamByCode(
 ): Promise<{ success: boolean; message: string }> {
   const cleanCode = code.trim().toUpperCase();
   if (!/^[A-Z0-9-]{4,20}$/.test(cleanCode)) {
-    return { success: false, message: 'Invalid team code format. Codes look like UBA-XXXXXX.' };
+    return { success: false, message: 'Invalid team code format.' };
   }
 
   try {
@@ -3064,16 +3064,16 @@ export async function verifyQRToken(
 const SETTINGS_DOC = 'main';
 
 export const DEFAULT_EVENT_SETTINGS: EventSettings = {
-  tempEventName: 'RETRO 26',
-  officialEventTitle: 'RETRO 26',
+  tempEventName: 'RETRO',
+  officialEventTitle: 'RETRO',
   officialTitlePublished: true,
   eventDescription:
-    `A college-wide championship organized by the UBA Club featuring a ₹25 Lakhs team-wise sports equipment pool, complimentary meals, and verified QR entry across ${OFFICIAL_SPORTS.length} official outdoor and indoor sporting disciplines.`,
+    `An independent flagship sporting championship featuring a curated athlete kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official outdoor and indoor sporting disciplines.`,
   eventDate: '2026-12-06',
   countdownTarget: '2026-12-06T08:00:00+05:30',
-  clubInfo: 'UBA Club — Rajalakshmi Institute of Technology, Chennai',
-  collegeName: 'Rajalakshmi Institute of Technology',
-  contactEmail: 'uba@ritchennai.edu.in',
+  clubInfo: 'RETRO Event Operations',
+  collegeName: '',
+  contactEmail: '',
   contactPhone: '',
   whatsappLink: '',
   authorizedDomains: [...DEFAULT_AUTHORIZED_DOMAINS],

@@ -107,7 +107,7 @@ function computeColumnWidths(
   return rawWidths.map((w) => (w / rawSum) * totalWidthMm);
 }
 
-async function loadRitLogoDataUrl(): Promise<{ dataUrl: string; ratio: number } | null> {
+async function loadRetroLogoDataUrl(): Promise<{ dataUrl: string; ratio: number } | null> {
   if (typeof window === 'undefined' || typeof Image === 'undefined') return null;
   try {
     const img = new Image();
@@ -115,10 +115,10 @@ async function loadRitLogoDataUrl(): Promise<{ dataUrl: string; ratio: number } 
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
       img.onerror = () => reject(new Error('logo load failed'));
-      img.src = '/logos/rit-logo.png';
+      img.src = '/logos/retro-logo.png';
     });
-    const w = img.naturalWidth || 240;
-    const h = img.naturalHeight || 80;
+    const w = img.naturalWidth || 256;
+    const h = img.naturalHeight || 256;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -132,7 +132,7 @@ async function loadRitLogoDataUrl(): Promise<{ dataUrl: string; ratio: number } 
 }
 
 /**
- * Generates a vector A4 PDF report with institutional RIT top-left branding,
+ * Generates a vector A4 PDF report with authoritative RETRO top-left branding,
  * summary strip, automatic portrait/landscape orientation, multi-page repeated
  * table headers, wrapped cell text (no clipping/overlap), and Page X of Y footers.
  */
@@ -145,7 +145,7 @@ export async function exportReportPDF(
 ) {
   if (!rows.length) return null;
 
-  const [{ jsPDF }, ritLogo] = await Promise.all([import('jspdf'), loadRitLogoDataUrl()]);
+  const [{ jsPDF }, retroLogo] = await Promise.all([import('jspdf'), loadRetroLogoDataUrl()]);
   const headers = Object.keys(rows[0]);
   const orientation = headers.length > 6 ? 'landscape' : 'portrait';
   const doc = new jsPDF({
@@ -178,7 +178,7 @@ export async function exportReportPDF(
   const cellPadY = 1.9;
 
   const drawFirstPageHeader = (): number => {
-    // Printable Earth & Heritage institutional header (light cream surface, Forest Green RIT logo badge, Antique Gold rule)
+    // Printable Earth & Heritage RETRO header (light cream surface, circular RETRO emblem, Antique Gold rule)
     doc.setFillColor(250, 244, 230); // #FAF4E6 Heritage Cream surface
     doc.rect(marginX, topMargin, printableWidth, 24, 'F');
     doc.setDrawColor(216, 208, 188); // #D8D0BC Stone Beige border
@@ -189,21 +189,18 @@ export async function exportReportPDF(
     doc.rect(marginX, topMargin + 24, printableWidth, 1.0, 'F');
 
     let textLeftX = marginX + 5.5;
-    if (ritLogo) {
-      const logoH = 12;
-      const logoW = Math.min(36, Math.max(18, logoH * ritLogo.ratio));
-      const badgeW = logoW + 5;
-      doc.setFillColor(23, 63, 50); // #173F32 crisp dark container behind white RIT logo
-      doc.roundedRect(marginX + 4.5, topMargin + 3.5, badgeW, 17, 2, 2, 'F');
-      doc.addImage(ritLogo.dataUrl, 'PNG', marginX + 7, topMargin + 6, logoW, logoH);
-      textLeftX = marginX + badgeW + 9;
+    if (retroLogo) {
+      const logoH = 16;
+      const logoW = Math.min(20, Math.max(14, logoH * retroLogo.ratio));
+      doc.addImage(retroLogo.dataUrl, 'PNG', marginX + 5.5, topMargin + 4, logoW, logoH);
+      textLeftX = marginX + 5.5 + logoW + 4.5;
     }
 
     doc.setTextColor(133, 97, 27); // #85611B Accessible Antique Bronze
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(
-      (meta.institution || 'RETRO 26 · Rajalakshmi Institute of Technology').toUpperCase(),
+      (meta.institution || 'RETRO · Official Event Report').toUpperCase(),
       textLeftX,
       topMargin + 7.2
     );
@@ -250,7 +247,7 @@ export async function exportReportPDF(
     doc.setTextColor(23, 63, 50);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
-    doc.text(`RETRO 26 — ${meta.title}`, marginX, topMargin + 3.5);
+    doc.text(`RETRO — ${meta.title}`, marginX, topMargin + 3.5);
     doc.setTextColor(74, 93, 82);
     doc.setFont('helvetica', 'normal');
     doc.text(generatedLabel, pageWidth - marginX, topMargin + 3.5, { align: 'right' });
@@ -364,7 +361,7 @@ export async function exportReportPDF(
     doc.setFontSize(7.5);
     doc.setTextColor(74, 93, 82);
     doc.text(
-      'RETRO 26 Individual Event Report · Unnat Bharat Abhiyan, RIT Chennai',
+      'RETRO Official Event Report',
       marginX,
       pageHeight - 6.5
     );

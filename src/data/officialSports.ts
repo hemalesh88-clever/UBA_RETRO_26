@@ -37,7 +37,7 @@ export interface SportData {
 }
 
 /**
- * Authoritative UBA RETRO'26 sports catalogue (15 active sports: 8 Outdoor Sports + 7 Indoor Sports).
+ * Authoritative RETRO sports catalogue (15 active sports: 8 Outdoor Sports + 7 Indoor Sports).
  * Preserves existing document IDs ('hockey', 'table-tennis', etc.) and official category order.
  */
 export const OFFICIAL_SPORTS: SportData[] = [

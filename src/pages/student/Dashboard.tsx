@@ -607,7 +607,7 @@ export default function StudentDashboard() {
                       <span className="badge badge-green">Individual</span>
                     </div>
                     <p className="text-xs text-charcoal-muted leading-relaxed">
-                      {sportData.description || 'Official RETRO 26 individual participant entry.'}
+                      {sportData.description || 'Official RETRO individual participant entry.'}
                     </p>
                     {sportData.equipmentRequirements && (
                       <div className="text-xs bg-cream-surface border border-stone rounded-lg px-3 py-2 text-forest">
@@ -675,7 +675,7 @@ export default function StudentDashboard() {
                     JOIN OFFICIAL WHATSAPP GROUP
                   </div>
                   <div className="text-cream/80 text-sm">
-                    Receive official schedules, reporting times, and match announcements directly from the UBA Club.
+                    Receive official schedules, reporting times, and event announcements directly from RETRO coordinators.
                   </div>
                 </div>
               </div>

@@ -140,7 +140,7 @@ export default function Navbar() {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              aria-label="RETRO 26 Home"
+              aria-label="RETRO Home"
               className="flex items-center min-w-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <BrandLogos variant="navbar" showEventTitle={false} />
@@ -248,8 +248,8 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  aria-label="Student Login"
-                  title="Student Login"
+                  aria-label="Participant Login"
+                  title="Participant Login"
                   className="w-10 h-10 inline-flex items-center justify-center rounded-full border-2 border-cream/75 bg-forest-deep/55 hover:bg-white/15 active:scale-[0.97] text-cream transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <LogIn className="w-[18px] h-[18px]" />

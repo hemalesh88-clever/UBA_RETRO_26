@@ -5,7 +5,7 @@ rules_version = '2';
 // ===============================================================
 //
 // This security rules file assumes the following Cloud Firestore
-// collections and document schemas for the UBA Event platform:
+// collections and document schemas for the RETRO platform:
 //
 // 1. Collection: adminUsers
 //    Document ID: {uid} (Firebase Auth UID)
@@ -162,13 +162,13 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
-    // Require verified email, authorized college email token, or active admin status.
+    // Require verified email, valid authenticated email token, or active admin status.
     function isVerifiedCaller() {
       return request.auth != null &&
              (request.auth.token.email_verified == true ||
               ('email' in request.auth.token &&
                request.auth.token.email is string &&
-               isAuthorizedEmailDomain(request.auth.token.email)) ||
+               isValidEmail(request.auth.token.email)) ||
               isActiveAdmin());
     }
 
@@ -561,39 +561,6 @@ service cloud.firestore {
              (!('consentForm' in data) || data.consentForm == null || isValidConsentForm(data.consentForm));
     }
 
-    function matchesCleanDomain(emailDomain, clean) {
-      return clean.size() >= 3 &&
-             clean.matches("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$") &&
-             (emailDomain == clean ||
-              (emailDomain.size() > clean.size() + 1 &&
-               emailDomain[emailDomain.size() - clean.size() - 1 : emailDomain.size()] == ('.' + clean)));
-    }
-
-    function matchesDomainEntry(emailDomain, entry) {
-      return entry is string &&
-             entry.size() <= 100 &&
-             matchesCleanDomain(emailDomain, entry.trim().lower().replace("^@", ""));
-    }
-
-    function isDomainAllowedInList(emailDomain, domains) {
-      return emailDomain in domains ||
-             (domains.size() > 0 && matchesDomainEntry(emailDomain, domains[0])) ||
-             (domains.size() > 1 && matchesDomainEntry(emailDomain, domains[1])) ||
-             (domains.size() > 2 && matchesDomainEntry(emailDomain, domains[2]));
-    }
-
-    function isAuthorizedEmailDomain(email) {
-      let settingsPath = /databases/$(database)/documents/eventSettings/main;
-      let parts = email.lower().trim().split("@");
-      return parts.size() == 2 &&
-             ((exists(settingsPath) &&
-               'authorizedDomains' in get(settingsPath).data &&
-               get(settingsPath).data.authorizedDomains is list &&
-               get(settingsPath).data.authorizedDomains.size() > 0)
-               ? isDomainAllowedInList(parts[1], get(settingsPath).data.authorizedDomains)
-               : matchesCleanDomain(parts[1], 'ritchennai.edu.in'));
-    }
-
     function hasValidUniqueLocksAfter(data, uid) {
       let mobileLock = /databases/$(database)/documents/studentUniqueLocks/$('mobile_' + data.mobile.trim());
       let rollLock = /databases/$(database)/documents/studentUniqueLocks/$('roll_' + data.rollNumber);
@@ -651,7 +618,6 @@ service cloud.firestore {
              'email' in request.auth.token &&
              request.auth.token.email is string &&
              data.email.lower() == request.auth.token.email.lower() &&
-             isAuthorizedEmailDomain(data.email) &&
              (data.selectedSport == '' || isSportActiveIfSeeded(data.selectedSport)) &&
              hasValidUniqueLocksAfter(data, uid);
     }

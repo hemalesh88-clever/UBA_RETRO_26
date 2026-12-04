@@ -446,7 +446,7 @@ export default function QrAndGoodsContent() {
             onClick={() =>
               exportElementPng(
                 personalPassRef.current,
-                `${studentProfile.rollNumber}-RETRO26-QR-Pass.png`,
+                `${studentProfile.rollNumber}-RETRO-QR-Pass.png`,
                 setDownloadingPersonal
               )
             }

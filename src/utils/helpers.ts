@@ -93,28 +93,15 @@ export function validateIndianMobile(mobile: string): boolean {
   return /^[6-9]\d{9}$/.test(normalizeMobile(mobile));
 }
 
-export function validateAuthorizedEmail(email: string, allowedDomains: string[]): boolean {
+export function validateAuthorizedEmail(email: string, _allowedDomains?: string[]): boolean {
   const normalized = normalizeEmail(email);
-  const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
-  if (!emailRegex.test(normalized)) return false;
-  const domain = normalized.split('@')[1];
-  return allowedDomains.some((d) => {
-    const clean = d.trim().toLowerCase().replace(/^@/, '');
-    if (!clean) return false;
-    // Allow exact domain (e.g. ritchennai.edu.in) and valid subdomains (e.g. cse.ritchennai.edu.in, ece.ritchennai.edu.in).
-    return domain === clean || domain.endsWith(`.${clean}`);
-  });
+  // Accept any valid email address regardless of domain (Gmail, Outlook, Proton, personal, organizational, etc.).
+  const emailRegex = /^[a-z0-9._%+-]+@([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/;
+  return normalized.length <= 254 && emailRegex.test(normalized);
 }
 
-export function formatAuthorizedDomainsLabel(allowedDomains: string[]): string {
-  const cleaned = allowedDomains
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ''))
-    .filter(Boolean);
-  if (!cleaned.length) return '@ritchennai.edu.in';
-  if (cleaned.length === 1 && cleaned[0] === 'ritchennai.edu.in') {
-    return '@ritchennai.edu.in & department subdomains (e.g. @cse.ritchennai.edu.in, @ece.ritchennai.edu.in)';
-  }
-  return cleaned.map((d) => `@${d}`).join(', ');
+export function formatAuthorizedDomainsLabel(_allowedDomains?: string[]): string {
+  return 'any valid email address (Gmail, Outlook, organizational, or personal)';
 }
 
 export function getSportById(sportId: string | undefined | null, sports: SportData[]): SportData | undefined {
@@ -236,26 +223,33 @@ export function getPublicActiveSports(sports: SportData[]): SportData[] {
   return result;
 }
 
+const LEGACY_TITLE_PATTERN = /^(?:uba\s+)?retro(?:[\s'’-]*(?:26|2026))?$/i;
+
+function normalizeEventTitle(raw?: string | null): string {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || LEGACY_TITLE_PATTERN.test(trimmed)) return 'RETRO';
+  return trimmed;
+}
+
 export function getDisplayEventTitle(settings: EventSettings | null): {
   title: string;
   isOfficial: boolean;
 } {
   if (settings?.officialTitlePublished && settings.officialEventTitle?.trim()) {
-    return { title: settings.officialEventTitle.trim(), isOfficial: true };
+    return { title: normalizeEventTitle(settings.officialEventTitle), isOfficial: true };
   }
   return {
-    title: settings?.tempEventName?.trim() || 'RETRO 26',
+    title: normalizeEventTitle(settings?.tempEventName),
     isOfficial: false,
   };
 }
 
 /**
- * Splits an event title cleanly into a primary line and accent suffix
- * (e.g. "RETRO 26" or "RETRO'26" -> ["RETRO", "26"]) without duplicating "'26".
+ * Splits an event title cleanly into a primary line and accent suffix.
  */
 export function splitEventTitle(rawTitle: string): [string, string] {
-  const clean = rawTitle.trim();
-  if (!clean) return ['RETRO', '26'];
+  const clean = normalizeEventTitle(rawTitle);
+  if (!clean) return ['RETRO', ''];
 
   const spaceParts = clean.split(/\s+/).filter(Boolean);
   if (spaceParts.length > 1) {

@@ -30,7 +30,7 @@ import {
   INITIAL_SPORTS,
   type StudentProfile,
 } from './store/appStore';
-import { scrollPortalToTop, validateAuthorizedEmail } from './utils/helpers';
+import { scrollPortalToTop } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroOverlay from './components/ui/IntroOverlay';
 import LandingPage from './pages/LandingPage';
@@ -238,25 +238,6 @@ export default function App() {
           const adminStatus = await isAdminUser(currentUser.uid, false, currentUser.email).catch(() => false);
           if (!active) return;
 
-          const settings = useAppStore.getState().eventSettings;
-          const liveDomains = settings?.authorizedDomains?.length
-            ? settings.authorizedDomains
-            : ['ritchennai.edu.in'];
-
-          if (!adminStatus && !validateAuthorizedEmail(currentUser.email || '', liveDomains)) {
-            clearLocalSessionId(currentUser.uid);
-            await signOut(auth).catch(() => {});
-            if (!active) return;
-            setAuthSession({
-              user: null,
-              isAdmin: false,
-              studentProfile: null,
-              profileFetchError: false,
-              isLoading: false,
-            });
-            return;
-          }
-
           if (!getLocalSessionId(currentUser.uid)) {
             await claimSingleSession(currentUser.uid).catch(() => {});
             if (!active) return;
@@ -359,7 +340,7 @@ export default function App() {
           className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-terracotta text-white text-xs font-semibold shadow-lg inline-flex items-center gap-2 border border-white/25"
         >
           <WifiOff className="w-3.5 h-3.5" />
-          Offline — reconnecting to live UBA portal...
+          Offline — reconnecting to live RETRO portal...
         </div>
       )}
       <IntroOverlay />

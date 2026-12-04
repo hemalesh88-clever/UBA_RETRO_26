@@ -1,5 +1,5 @@
 /**
- * Lightweight Web Audio tactile sound synthesizer & buffer player for UBA RETRO'26.
+ * Lightweight Web Audio tactile sound synthesizer & buffer player for RETRO.
  * Schedules oscillator nodes synchronously inside user-gesture handlers (without
  * blocking on Promise callbacks or dropping clicks while AudioContext resumes)
  * so every button, link, tab, card, and carousel swipe produces a clear, warm acoustic click.

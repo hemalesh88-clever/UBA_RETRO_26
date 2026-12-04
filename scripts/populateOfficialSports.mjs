@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Idempotent UBA RETRO'26 Official Sports Migration & Validation Script
+ * Idempotent RETRO Official Sports Migration & Validation Script
  *
  * Usage:
  *   # Preview changes against Firestore Emulator (default safe mode):
@@ -249,7 +249,7 @@ async function main() {
   }
   const db = admin.firestore();
 
-  console.log(`\nUBA RETRO'26 Sports Population (${useEmulator ? `EMULATOR ${process.env.FIRESTORE_EMULATOR_HOST}` : `PRODUCTION ${PROJECT_ID}`})`);
+  console.log(`\nRETRO Sports Population (${useEmulator ? `EMULATOR ${process.env.FIRESTORE_EMULATOR_HOST}` : `PRODUCTION ${PROJECT_ID}`})`);
   console.log(`Mode: ${dryRun ? 'DRY RUN (no database writes)' : 'APPLY (writing changes)'}\n`);
 
   const existingSnap = await db.collection('sports').get();

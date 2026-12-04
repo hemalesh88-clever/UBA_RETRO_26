@@ -6,7 +6,7 @@ const SAMPLE_STUDENT: StudentProfile = {
   uid: 'student-123',
   name: 'Kavya Nair',
   mobile: '9876543210',
-  email: 'kavya@cse.ritchennai.edu.in',
+  email: 'kavya@gmail.com',
   className: 'II Year',
   department: 'CSE',
   section: 'A',

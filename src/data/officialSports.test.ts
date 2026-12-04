@@ -15,7 +15,7 @@ import {
   groupSportsByCategory,
 } from '../utils/helpers';
 
-describe('Official UBA RETRO 26 Sports Catalogue', () => {
+describe('Official RETRO Sports Catalogue', () => {
   it('contains 15 active official sports with 8 Outdoor and 7 Indoor entries including Athletics', () => {
     expect(OFFICIAL_SPORTS).toHaveLength(15);
     expect(OFFICIAL_TOTAL_SPORTS_COUNT).toBe(15);

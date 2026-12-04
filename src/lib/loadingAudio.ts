@@ -1,4 +1,4 @@
-import introSoundUrl from '../assets/audio/uba-intro-sound.wav';
+import introSoundUrl from '../assets/audio/retro-intro-sound.wav';
 import { resumeAudioSync } from './soundEffects';
 
 let sharedLoaderAudio: HTMLAudioElement | null = null;
@@ -65,7 +65,7 @@ const handleGestureUnlock = () => {
 };
 
 /**
- * Plays the official UBA RETRO 26 loading chime every time a loading screen or intro renders.
+ * Plays the official RETRO loading chime every time a loading screen or intro renders.
  * Deduplicates simultaneous mounts (e.g. IntroOverlay + Suspense LoadingScreen) within 1.4s.
  * If the browser blocks cold-tab unmuted autoplay before any user gesture, arms one-shot
  * gesture unlock listeners so the immediate interaction starts playback seamlessly.

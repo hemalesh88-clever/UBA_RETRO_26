@@ -48,7 +48,7 @@ export function discoverNameFromGoogleUser(
     .map((part) => part.trim())
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1));
-  return cleanedTokens.join(' ') || 'RIT Student';
+  return cleanedTokens.join(' ') || 'Participant';
 }
 
 export function clearSavedAccounts(): void {

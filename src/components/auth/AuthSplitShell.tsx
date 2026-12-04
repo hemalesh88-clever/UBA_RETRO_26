@@ -15,8 +15,8 @@ import { AuthShowcaseContext } from './authShowcaseContext';
 const EASE_TWIN = [0.4, 0, 0.2, 1] as const;
 
 /**
- * Persistent full-screen 50/50 Auth Layout modeled after RIT Digital Twin's sliding split:
- * - Zero top header navbar; clickable RIT + UBA logo in the showcase & mobile bar redirects to `/`.
+ * Persistent full-screen 50/50 Auth Layout:
+ * - Zero top header navbar; clickable RETRO logo in the showcase & mobile bar redirects to `/`.
  * - Switching between `/login` and `/register` glides the 50% showcase and 50% form panels smoothly.
  */
 export function AuthSplitLayout() {
@@ -93,17 +93,17 @@ export function AuthSplitLayout() {
               <div className="absolute inset-0 bg-gradient-to-br from-forest/70 via-forest/48 to-forest/75" />
 
               <div className="relative z-10 flex flex-col items-center justify-center text-center p-10 xl:p-12 w-full">
-                {/* Clickable institutional logo -> Landing Page */}
+                {/* Clickable brand logo -> Landing Page */}
                 <Link
                   to="/"
-                  aria-label="Return to RETRO 26 Landing Page"
+                  aria-label="Return to RETRO Landing Page"
                   title="Go to Home Page"
                   className="inline-flex items-center justify-center p-2.5 mb-7 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <BrandLogos variant="navbar" showEventTitle={false} />
                 </Link>
 
-                {/* Centered showcase copy aligned with RIT Digital Twin */}
+                {/* Centered showcase copy */}
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={isLogin ? 'login-copy' : `register-copy-${activeShowcaseSport?.id || 'default'}`}
@@ -115,7 +115,7 @@ export function AuthSplitLayout() {
                   >
                     <div className="text-gold text-xs font-bold uppercase tracking-[0.22em] mb-2">
                       {isLogin
-                        ? `${eventTitle} · Student Portal`
+                        ? `${eventTitle} · Participant Portal`
                         : activeShowcaseSport
                         ? `${activeShowcaseSport.name} · ${activeShowcaseSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}`
                         : `${eventTitle} · Registration`}
@@ -163,7 +163,7 @@ export function AuthSplitLayout() {
                           <QrCode className="w-3.5 h-3.5 text-gold" /> Virtual E-Pass
                         </span>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
-                          <ShieldCheck className="w-3.5 h-3.5 text-gold" /> Verified RIT Login
+                          <ShieldCheck className="w-3.5 h-3.5 text-gold" /> Any Email Domain
                         </span>
                       </div>
                     )}
@@ -171,7 +171,7 @@ export function AuthSplitLayout() {
                 </AnimatePresence>
 
                 <div className="mt-8 pt-4 border-t border-white/15 text-xs text-cream/70">
-                  {eventSettings?.clubInfo || 'UBA Club · Rajalakshmi Institute of Technology'}
+                  {eventSettings?.clubInfo || 'RETRO Event Operations'}
                 </div>
               </div>
             </div>

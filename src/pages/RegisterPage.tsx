@@ -29,13 +29,11 @@ import {
   discoverNameFromGoogleUser,
 } from '../lib/savedAccounts';
 import {
-  DEFAULT_AUTHORIZED_DOMAINS,
   DEPARTMENT_OPTIONS,
   type StudentProfile,
   useAppStore,
 } from '../store/appStore';
 import {
-  formatAuthorizedDomainsLabel,
   getDisplayEventTitle,
   normalizeEmail,
   normalizeMobile,
@@ -65,7 +63,7 @@ const baseSchema = z.object({
   mobile: z
     .string()
     .refine((v) => validateIndianMobile(v), 'Enter a valid 10-digit Indian mobile number (starts with 6-9)'),
-  email: z.string().trim().email('Enter a valid official college email address'),
+  email: z.string().trim().email('Enter a valid email address'),
   className: z.string().min(1, 'Please select your class / year'),
   department: z.string().trim().min(1, 'Please select your department').max(60),
   section: z.string().min(1, 'Please select your section'),
@@ -151,10 +149,6 @@ export default function RegisterPage() {
     }
   }, [loading, isLoading, user, isAdmin, studentProfile, profileFetchError, navigate]);
 
-  const allowedDomains = eventSettings?.authorizedDomains?.length
-    ? eventSettings.authorizedDomains
-    : DEFAULT_AUTHORIZED_DOMAINS;
-  const domainLabel = formatAuthorizedDomainsLabel(allowedDomains);
   const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
   const registrationOpen = eventSettings?.registrationOpen ?? true;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
@@ -200,9 +194,9 @@ export default function RegisterPage() {
   const watchedRollNumber = useWatch({ control, name: 'rollNumber' });
   const watchedEmail = useWatch({ control, name: 'email' });
   const liveRoll = watchedRollNumber?.trim();
-  const emailMatchesDomain =
+  const emailIsValid =
     watchedEmail && watchedEmail.includes('@')
-      ? validateAuthorizedEmail(watchedEmail.trim(), allowedDomains)
+      ? validateAuthorizedEmail(watchedEmail.trim())
       : null;
 
   const { setSelectedSport } = useAuthShowcase();
@@ -249,10 +243,10 @@ export default function RegisterPage() {
     try {
       const emailVal = getValues('email');
 
-      if (!validateAuthorizedEmail(emailVal, allowedDomains)) {
+      if (!validateAuthorizedEmail(emailVal)) {
         setError('email', {
           type: 'manual',
-          message: `Only official RIT college email domains (${domainLabel}) are permitted.`,
+          message: 'Please enter a valid email address.',
         });
         return;
       }
@@ -313,7 +307,7 @@ export default function RegisterPage() {
 
     if (!isFirstTimeGoogleSetup) {
       if (!emailPasswordEnabled) {
-        setFormError('Email/password registration is disabled. Please use College Google Sign-In.');
+        setFormError('Email/password registration is disabled. Please use Google Sign-In.');
         return;
       }
       if (!data.password || data.password.length < 6) {
@@ -329,14 +323,11 @@ export default function RegisterPage() {
     submittingRef.current = true;
     setLoading(true);
     try {
-      const settings = await getEventSettings();
-      const liveDomains = settings.authorizedDomains?.length
-        ? settings.authorizedDomains
-        : DEFAULT_AUTHORIZED_DOMAINS;
+      await getEventSettings().catch(() => null);
 
       const targetEmail = isFirstTimeGoogleSetup && user?.email ? user.email : data.email;
-      if (!validateAuthorizedEmail(targetEmail, liveDomains)) {
-        setFormError(`Only ${formatAuthorizedDomainsLabel(liveDomains)} accounts are allowed.`);
+      if (!validateAuthorizedEmail(targetEmail)) {
+        setFormError('Please enter a valid email address.');
         return;
       }
 
@@ -451,7 +442,7 @@ export default function RegisterPage() {
         setError('mobile', { type: 'manual', message: 'This mobile number is already registered.' });
         if (!isFirstTimeGoogleSetup) setStep(0);
       } else if (msg.includes('auth/email-already-in-use') || msg.toLowerCase().includes('email address is already registered')) {
-        setFormError('This college email already has an account. Sign in to go straight to your Dashboard.');
+        setFormError('This email already has an account. Sign in to go straight to your Dashboard.');
         setSuggestSignIn(true);
       } else if (msg.includes('Student profile already exists')) {
         const current = auth.currentUser || user;
@@ -469,7 +460,7 @@ export default function RegisterPage() {
             return;
           }
         }
-        setFormError('Your student profile already exists. Sign in to access your Dashboard.');
+        setFormError('Your participant profile already exists. Sign in to access your Dashboard.');
         setSuggestSignIn(true);
       } else if (msg.includes('auth/too-many-requests') || msg.includes('auth/network-request-failed')) {
         setFormError('High traffic or unstable network detected. Please wait a few seconds and retry.');
@@ -478,7 +469,7 @@ export default function RegisterPage() {
         msg.toLowerCase().includes('insufficient permissions')
       ) {
         setFormError(
-          'Unable to complete registration right now. Verify your official RIT email and academic details are valid.'
+          'Unable to complete registration right now. Please check your email and registration details and try again.'
         );
       } else {
         setFormError(msg);
@@ -513,10 +504,7 @@ export default function RegisterPage() {
     setSuggestSignIn(false);
     setAuthConfigError(null);
     try {
-      const outcome = await signInWithGoogle('student_register', {
-        authorizedDomains: allowedDomains,
-        restrictToCollegeDomain: true,
-      });
+      const outcome = await signInWithGoogle('student_register');
       if (outcome.status !== 'success') {
         return;
       }
@@ -647,7 +635,7 @@ export default function RegisterPage() {
         <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
           {isFirstTimeGoogleSetup
             ? 'Add your contact & academic details once — future logins go straight to Dashboard.'
-            : `Create your student pass once using your @${allowedDomains[0]} account`}
+            : 'Create your participant pass once using any valid email address'}
         </p>
       </div>
 
@@ -659,7 +647,7 @@ export default function RegisterPage() {
             Registrations are closed right now. Sign in if you already have an account.
           </p>
           <Link to="/login" className="btn-secondary rounded-2xl">
-            Student Login
+            Participant Login
           </Link>
         </div>
       ) : (
@@ -691,7 +679,7 @@ export default function RegisterPage() {
                 className="w-full bg-cream-surface hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
               >
                 <GoogleIcon className="w-5 h-5" />
-                Continue with College Google
+                Continue with Google
               </button>
               <AuthConfigAlert message={authConfigError} />
               {emailPasswordEnabled && (
@@ -770,14 +758,14 @@ export default function RegisterPage() {
                         </div>
                         <div>
                           <div className="h-5 flex items-center justify-between gap-2 mb-1.5">
-                            <label className="label mb-0 whitespace-nowrap">College Email *</label>
-                            {!isFirstTimeGoogleSetup && emailMatchesDomain !== null && (
+                            <label className="label mb-0 whitespace-nowrap">Email Address *</label>
+                            {!isFirstTimeGoogleSetup && emailIsValid !== null && (
                               <span
                                 className={`text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap ${
-                                  emailMatchesDomain ? 'text-success' : 'text-gold-ink'
+                                  emailIsValid ? 'text-success' : 'text-gold-ink'
                                 }`}
                               >
-                                {emailMatchesDomain ? '✓ Verified Domain' : `Use @${allowedDomains[0]}`}
+                                {emailIsValid ? '✓ Valid Email' : 'Check Email Format'}
                               </span>
                             )}
                           </div>
@@ -786,7 +774,7 @@ export default function RegisterPage() {
                               {...register('email')}
                               readOnly={isFirstTimeGoogleSetup}
                               className={`input-field ${isFirstTimeGoogleSetup ? 'opacity-75 pr-10 cursor-not-allowed' : ''}`}
-                              placeholder={`name@${allowedDomains[0]}`}
+                              placeholder="you@example.com"
                               type="email"
                             />
                             {isFirstTimeGoogleSetup && (
@@ -948,7 +936,7 @@ export default function RegisterPage() {
                             to="/login"
                             className="inline-flex items-center gap-1 font-bold text-forest hover:text-gold-ink underline underline-offset-4 pl-6"
                           >
-                            Go to Student Login <ChevronRight className="w-3.5 h-3.5" />
+                            Go to Login <ChevronRight className="w-3.5 h-3.5" />
                           </Link>
                         )}
                       </div>

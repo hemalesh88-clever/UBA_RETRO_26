@@ -40,7 +40,7 @@ export function formatFirestoreActionError(err: unknown, fallback: string): stri
     return 'Service temporarily rate-limited due to heavy event load. Wait a few seconds and retry.';
   }
   if (code === 'permission-denied' || code.endsWith('/permission-denied')) {
-    return 'Permission denied. Ensure your verified @ritchennai.edu.in account is signed in and allowed for this action.';
+    return 'Permission denied. Ensure your signed-in account is authorized for this action.';
   }
   if (code === 'failed-precondition' || code.endsWith('/failed-precondition')) {
     return 'Precondition failed — state changed concurrently. Refresh and try again.';
@@ -63,7 +63,7 @@ export function logRuntimeArchitectureMode(
 ): void {
   if (modeLogged) return;
   modeLogged = true;
-  console.info('[UBA-Runtime]', {
+  console.info('[RETRO-Runtime]', {
     mode: useCloudFunctions ? 'cloud-functions' : 'spark-client-transactions',
     emulator: useEmulators,
     ts: new Date().toISOString(),
@@ -74,7 +74,7 @@ export function reportClientError(context: string, err: unknown): void {
   const route = typeof window !== 'undefined' ? window.location.pathname : 'server';
   const code = extractFirebaseErrorCode(err) || 'unknown';
   const message = sanitizeTelemetryMessage(err);
-  console.error('[UBA-Telemetry]', {
+  console.error('[RETRO-Telemetry]', {
     context,
     code,
     message,

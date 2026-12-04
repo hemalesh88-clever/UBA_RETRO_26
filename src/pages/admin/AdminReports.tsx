@@ -498,7 +498,7 @@ export default function AdminReports() {
     if (format === 'pdf') setPdfProgress(5);
 
     try {
-      const fileStem = `uba-retro26-${reportKey}`;
+      const fileStem = `retro-${reportKey}`;
       if (format === 'csv') {
         exportReportCSV(rowsForKey, fileStem);
         toast.success(`${def.label} CSV downloaded`);
@@ -522,7 +522,9 @@ export default function AdminReports() {
           {
             title: scopeLabel || def.label,
             subtitle: def.desc,
-            institution: `RETRO 26 · ${eventSettings?.collegeName || 'Rajalakshmi Institute of Technology'}`,
+            institution: eventSettings?.collegeName
+              ? `RETRO · ${eventSettings.collegeName}`
+              : 'RETRO · Official Event Report',
             generatedAt,
             filterSummary: filterParts.join('  |  '),
           },

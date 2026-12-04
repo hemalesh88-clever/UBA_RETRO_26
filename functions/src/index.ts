@@ -277,8 +277,8 @@ export const registerStudent = onCall(async (request) => {
   if (!/^[6-9]\d{9}$/.test(cleanMobile)) {
     throw new HttpsError('invalid-argument', 'Valid 10-digit Indian mobile number is required.');
   }
-  if (!cleanEmail || !cleanEmail.includes('@')) {
-    throw new HttpsError('invalid-argument', 'Valid email is required.');
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new HttpsError('invalid-argument', 'Valid email address is required.');
   }
   if (!cleanDept) throw new HttpsError('invalid-argument', 'Department is required.');
   if (!/^\d{13}$/.test(cleanRoll)) {
@@ -289,18 +289,6 @@ export const registerStudent = onCall(async (request) => {
   const settings = settingsSnap.data() || {};
   if (settings.registrationOpen === false) {
     throw new HttpsError('failed-precondition', 'Registrations are currently closed.');
-  }
-
-  const allowedDomains: string[] = Array.isArray(settings.authorizedDomains) && settings.authorizedDomains.length
-    ? settings.authorizedDomains
-    : ['ritchennai.edu.in'];
-  const domain = cleanEmail.split('@')[1] || '';
-  const isDomainAuthorized = allowedDomains.some((d) => {
-    const clean = String(d || '').trim().toLowerCase().replace(/^@/, '');
-    return Boolean(clean) && (domain === clean || domain.endsWith(`.${clean}`));
-  });
-  if (!isDomainAuthorized) {
-    throw new HttpsError('permission-denied', `Email domain @${domain} is not authorized.`);
   }
 
   const mobileLockRef = db.collection('studentUniqueLocks').doc(`mobile_${cleanMobile}`);

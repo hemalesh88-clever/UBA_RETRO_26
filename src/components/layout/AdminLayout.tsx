@@ -21,7 +21,7 @@ import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import { getDisplayEventTitle, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
-import UbaLogoEmblem from '../ui/UbaLogoEmblem';
+import RetroLogo from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
 import PortalStage3D from '../three/PortalStage3D';
 
@@ -238,9 +238,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               aria-label={`${eventTitle} Admin Dashboard Home`}
               className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-forest/5 active:bg-forest/10 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
             >
-              <UbaLogoEmblem
-                size={28}
-                className="w-7 h-7 rounded-full border border-gold/65 flex-shrink-0 shadow-sm"
+              <RetroLogo
+                size={30}
+                className="w-7 h-7 rounded-full shadow-sm"
               />
               <span className="font-display font-bold text-sm sm:text-base tracking-wide text-forest uppercase truncate">
                 {eventTitle} · Admin

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Offline UBA RETRO'26 Admin Allowlist Provisioning CLI (Spark-Safe)
+ * Offline RETRO Admin Allowlist Provisioning CLI (Spark-Safe)
  *
  * Uses local Firebase Admin SDK credentials (`./serviceAccountKey.json` or
  * `GOOGLE_APPLICATION_CREDENTIALS`) to list, grant, or revoke administrator access

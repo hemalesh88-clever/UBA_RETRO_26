@@ -20,19 +20,19 @@ describe('Account Auto-Discovery & Saved Login Cleanup', () => {
     });
   });
 
-  it('discovers department from RIT subdomain emails and formats fallback display names', () => {
-    expect(discoverDepartmentFromEmail('hemalesh.250141@cse.ritchennai.edu.in')).toBe('CSE');
-    expect(discoverDepartmentFromEmail('student.250200@aids.ritchennai.edu.in')).toBe('AI & DS');
-    expect(discoverDepartmentFromEmail('student@ritchennai.edu.in')).toBeNull();
+  it('discovers department from institutional subdomain emails and formats fallback display names', () => {
+    expect(discoverDepartmentFromEmail('hemalesh.250141@cse.university.edu.in')).toBe('CSE');
+    expect(discoverDepartmentFromEmail('student.250200@aids.university.edu.in')).toBe('AI & DS');
+    expect(discoverDepartmentFromEmail('student@gmail.com')).toBeNull();
 
     expect(discoverNameFromGoogleUser('Austin Joshua', 'austin@gmail.com')).toBe('Austin Joshua');
-    expect(discoverNameFromGoogleUser('', 'riya.sharma.250141@cse.ritchennai.edu.in')).toBe(
+    expect(discoverNameFromGoogleUser('', 'riya.sharma.250141@outlook.com')).toBe(
       'Riya Sharma'
     );
   });
 
   it('clears legacy saved login entries from browser storage', () => {
-    store.set('uba_saved_accounts_v1', '[{"email":"old@cse.ritchennai.edu.in"}]');
+    store.set('uba_saved_accounts_v1', '[{"email":"old@example.com"}]');
     clearSavedAccounts();
     expect(store.has('uba_saved_accounts_v1')).toBe(false);
   });

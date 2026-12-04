@@ -18,17 +18,13 @@ import {
   discoverDepartmentFromEmail,
   discoverNameFromGoogleUser,
 } from '../lib/savedAccounts';
+import { useAppStore } from '../store/appStore';
 import {
-  DEFAULT_AUTHORIZED_DOMAINS,
-  useAppStore,
-} from '../store/appStore';
-import {
-  formatAuthorizedDomainsLabel,
   getDisplayEventTitle,
   normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
-import { LogIn, Eye, EyeOff, Loader2, RefreshCw, GraduationCap } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 
@@ -94,9 +90,6 @@ export default function LoginPage() {
     }
   };
 
-  const allowedDomains = eventSettings?.authorizedDomains?.length
-    ? eventSettings.authorizedDomains
-    : DEFAULT_AUTHORIZED_DOMAINS;
   const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
@@ -104,7 +97,7 @@ export default function LoginPage() {
     e.preventDefault();
     setAuthConfigError(null);
     if (!emailPasswordEnabled) {
-      setAuthConfigError('Email/password login is currently disabled. Please use College Google Sign-In.');
+      setAuthConfigError('Email/password login is currently disabled. Please use Google Sign-In.');
       return;
     }
     if (!email.trim() || !password) {
@@ -115,12 +108,6 @@ export default function LoginPage() {
     try {
       const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
       const adminStatus = await isAdminUser(cred.user.uid, false, cred.user.email || email.trim()).catch(() => false);
-      if (!adminStatus && !validateAuthorizedEmail(cred.user.email || email.trim(), allowedDomains)) {
-        await signOut(auth).catch(() => {});
-        const domainMsg = `Only official RIT college emails (${formatAuthorizedDomainsLabel(allowedDomains)}) are permitted.`;
-        setAuthConfigError(domainMsg);
-        return;
-      }
 
       if (!adminStatus && !cred.user.emailVerified) {
         void sendEmailVerification(cred.user).catch(() => {});
@@ -188,8 +175,6 @@ export default function LoginPage() {
     setAuthConfigError(null);
     try {
       const outcome = await signInWithGoogle('student_login', {
-        authorizedDomains: allowedDomains,
-        restrictToCollegeDomain: false,
         loginHint,
       });
       if (outcome.status !== 'success') {
@@ -269,8 +254,8 @@ export default function LoginPage() {
     }
   };
 
-  const emailMatchesDomain = email.trim().includes('@')
-    ? validateAuthorizedEmail(email.trim(), allowedDomains)
+  const emailIsValid = email.trim().includes('@')
+    ? validateAuthorizedEmail(email.trim())
     : null;
 
   return (
@@ -278,13 +263,13 @@ export default function LoginPage() {
       <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-xl shadow-charcoal/10">
         <div className="mb-4 text-center">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest/10 border border-forest/20 text-[10px] font-bold uppercase tracking-widest text-forest mb-2">
-            <GraduationCap className="w-3.5 h-3.5 text-gold-ink" /> Official Portal Sign-In
+            <ShieldCheck className="w-3.5 h-3.5 text-gold-ink" /> {eventTitle} Portal Sign-In
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-tight">
             Sign In
           </h1>
           <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
-            Use your <span className="text-forest font-semibold">@{allowedDomains[0]}</span> or authorized admin account
+            Sign in with any registered email address or authorized admin account
           </p>
         </div>
 
@@ -316,14 +301,14 @@ export default function LoginPage() {
           <form onSubmit={handleLogin} className="space-y-3.5">
             <div>
               <div className="flex items-center justify-between gap-2 mb-1">
-                <label className="label mb-0">Account Email</label>
-                {emailMatchesDomain !== null && (
+                <label className="label mb-0">Email Address</label>
+                {emailIsValid !== null && (
                   <span
                     className={`text-[10px] font-semibold uppercase tracking-wider ${
-                      emailMatchesDomain ? 'text-success' : 'text-gold-ink'
+                      emailIsValid ? 'text-success' : 'text-gold-ink'
                     }`}
                   >
-                    {emailMatchesDomain ? '✓ Verified Domain' : `Use @${allowedDomains[0]}`}
+                    {emailIsValid ? '✓ Valid Email' : 'Check Email Format'}
                   </span>
                 )}
               </div>
@@ -332,7 +317,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="input-field rounded-2xl py-2.5"
-                placeholder={`name@${allowedDomains[0]}`}
+                placeholder="you@example.com"
               />
             </div>
             <div>
@@ -402,7 +387,7 @@ export default function LoginPage() {
 
         <div className="mt-4 pt-3.5 text-center border-t border-stone">
           <div className="text-charcoal-muted text-xs sm:text-sm">
-            New student to {eventTitle}?{' '}
+            New to {eventTitle}?{' '}
             <Link to="/register" className="text-forest hover:text-gold-ink underline underline-offset-4 transition-colors font-semibold">
               Register here
             </Link>

@@ -57,7 +57,7 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
     const hashA = await computeStudentGoodsHash({
       uid: 'u1',
       rollNumber: '2117240000123',
-      email: 'Student@ritchennai.edu.in',
+      email: 'Participant@Example.com',
       selectedSport: 'cricket',
       goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       token: 'tok_1234567890abcdef1234567890abcdef',
@@ -65,7 +65,7 @@ describe('Official Goods Catalogue & SHA-256 Integrity', () => {
     const hashB = await computeStudentGoodsHash({
       uid: 'u1',
       rollNumber: '2117240000123',
-      email: 'student@ritchennai.edu.in',
+      email: 'participant@example.com',
       selectedSport: 'cricket',
       goods: [{ id: 'athlete-meal-pass', name: 'Meal', quantity: 1, variant: 'Veg' }],
       token: 'tok_1234567890abcdef1234567890abcdef',

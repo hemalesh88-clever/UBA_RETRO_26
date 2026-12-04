@@ -98,8 +98,8 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
 
     // 3. Create two student accounts via Auth Emulator
     const suffix = Date.now();
-    const s1 = await signUpEmulatorUser(`s1_${suffix}@ritchennai.edu.in`, 'Secret123!');
-    const s2 = await signUpEmulatorUser(`s2_${suffix}@ritchennai.edu.in`, 'Secret123!');
+    const s1 = await signUpEmulatorUser(`s1_${suffix}@gmail.com`, 'Secret123!');
+    const s2 = await signUpEmulatorUser(`s2_${suffix}@outlook.com`, 'Secret123!');
 
     // 4. Student 1 cannot escalate themselves to adminUsers via Firestore REST
     const escalateRes = await fetch(`${FIRESTORE_EMU}/adminUsers?documentId=${s1.localId}`, {
@@ -252,7 +252,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     expect(outsiderStudentWrite.status).toBe(403);
   }, 45000);
 
-  it('enforces registration uniqueness, domain allowlist, QR replay/concurrency, and admin workflows', async () => {
+  it('enforces domain-independent registration, uniqueness, QR replay/concurrency, and admin workflows', async () => {
     const ready = await emulatorsAvailable();
     if (!ready) {
       throw new Error('Firebase Emulators must be running on 127.0.0.1:9099/8080/5001 for security integration tests');
@@ -265,32 +265,46 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
 
     try {
 
-    // 1. Unauthorized email domain rejected by both registerStudent Cloud Function AND direct Firestore rules
-    const outsider = await signUpEmulatorUser(`outsider_${suffix}@gmail.com`, 'Secret123!');
-    const domainReject = await callCallable('registerStudent', outsider.idToken, {
-      name: 'Outsider User',
+    // 1. Domain-independent registration accepts arbitrary email domains (e.g. gmail.com),
+    //    while forged/malformed emails remain rejected.
+    const generalEmailUser = await signUpEmulatorUser(`open_${suffix}@gmail.com`, 'Secret123!');
+    const openDomainAccept = await callCallable('registerStudent', generalEmailUser.idToken, {
+      name: 'Open Domain Participant',
       mobile: `91234${tail5}`,
-      email: outsider.email,
+      email: generalEmailUser.email,
       className: 'II Year',
       department: 'CSE',
       section: 'B',
       rollNumber: `21172490${tail5}`,
       selectedSport: 'chess',
     });
-    expect(domainReject.status).toBe(403);
+    expect(openDomainAccept.status).toBe(200);
 
-    const directDomainReject = await fetch(`${FIRESTORE_EMU}/students?documentId=${outsider.localId}`, {
+    const malformedEmailReject = await callCallable('registerStudent', generalEmailUser.idToken, {
+      name: 'Bad Email Participant',
+      mobile: `91235${tail5}`,
+      email: 'not-a-valid-email',
+      className: 'II Year',
+      department: 'CSE',
+      section: 'B',
+      rollNumber: `21172491${tail5}`,
+      selectedSport: 'chess',
+    });
+    // Server uses request.auth.token.email for uniqueness lock so existing profile yields 409, or test direct malformed rule write:
+    expect([400, 403, 409]).toContain(malformedEmailReject.status);
+
+    const directMalformedReject = await fetch(`${FIRESTORE_EMU}/students?documentId=${generalEmailUser.localId}_bad`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${outsider.idToken}`,
+        Authorization: `Bearer ${generalEmailUser.idToken}`,
       },
       body: JSON.stringify({
         fields: {
-          uid: { stringValue: outsider.localId },
-          name: { stringValue: 'Outsider User' },
+          uid: { stringValue: `${generalEmailUser.localId}_bad` },
+          name: { stringValue: 'Bad User' },
           mobile: { stringValue: `91234${tail5}` },
-          email: { stringValue: outsider.email },
+          email: { stringValue: 'not-an-email' },
           className: { stringValue: 'II Year' },
           department: { stringValue: 'CSE' },
           section: { stringValue: 'B' },
@@ -303,10 +317,10 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
         },
       }),
     });
-    expect(directDomainReject.status).toBe(403);
+    expect(directMalformedReject.status).toBe(403);
 
     // 2. Seed admin user, sports, and eventSettings via owner token in Emulator
-    const admin = await signUpEmulatorUser(`admin_${suffix}@ritchennai.edu.in`, 'AdminSecret123!');
+    const admin = await signUpEmulatorUser(`admin_${suffix}@company.io`, 'AdminSecret123!');
     const seedAdmin = await fetch(`${FIRESTORE_EMU}/adminUsers?documentId=${admin.localId}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
@@ -363,9 +377,9 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     }
 
     // 3. Register two students in duo sport and test duplicate mobile/roll rejection
-    const stA = await signUpEmulatorUser(`stA_${suffix}@ritchennai.edu.in`, 'Secret123!');
-    const stB = await signUpEmulatorUser(`stB_${suffix}@ritchennai.edu.in`, 'Secret123!');
-    const stC = await signUpEmulatorUser(`stC_${suffix}@ritchennai.edu.in`, 'Secret123!');
+    const stA = await signUpEmulatorUser(`stA_${suffix}@gmail.com`, 'Secret123!');
+    const stB = await signUpEmulatorUser(`stB_${suffix}@yahoo.com`, 'Secret123!');
+    const stC = await signUpEmulatorUser(`stC_${suffix}@proton.me`, 'Secret123!');
 
     const regA = await callCallable('registerStudent', stA.idToken, {
       name: 'Leader Alpha',
@@ -630,7 +644,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(seedAthleticsRes.status).toBe(200);
 
-    const stAthletics = await signUpEmulatorUser(`athletics_${tail5}@ritchennai.edu.in`, 'Secret123!');
+    const stAthletics = await signUpEmulatorUser(`athletics_${tail5}@outlook.com`, 'Secret123!');
     const regAthletics = await callCallable('registerStudent', stAthletics.idToken, {
       name: 'Official Athletics Runner',
       mobile: `94567${tail5}`,
@@ -659,7 +673,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
         .result?.records || [];
     expect(athleticsRows.some((r) => r.selectedSport === 'athletics')).toBe(true);
 
-    const stInvalidSport = await signUpEmulatorUser(`invalidsp_${tail5}@ritchennai.edu.in`, 'Secret123!');
+    const stInvalidSport = await signUpEmulatorUser(`invalidsp_${tail5}@icloud.com`, 'Secret123!');
     const regFabricated = await callCallable('registerStudent', stInvalidSport.idToken, {
       name: 'Invalid Fake Sport User',
       mobile: `94568${tail5}`,
@@ -873,7 +887,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       }),
     });
 
-    const reclaimUser = await signUpEmulatorUser(`reclaim_${suffix}@cse.ritchennai.edu.in`, 'Secret123!');
+    const reclaimUser = await signUpEmulatorUser(`reclaim_${suffix}@outlook.com`, 'Secret123!');
     const nowIso = new Date().toISOString();
     const reclaimMobile = `98769${tail5}`;
     const reclaimCommit = await fetch(

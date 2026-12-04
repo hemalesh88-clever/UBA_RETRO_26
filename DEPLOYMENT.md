@@ -1,4 +1,4 @@
-# UBA RETRO'26 Deployment & Rollback Runbook
+# RETRO Deployment & Rollback Runbook
 
 Production Project: `uba-event`  
 Live URL: `https://uba-event.web.app`

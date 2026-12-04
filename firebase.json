@@ -3,7 +3,7 @@
     "providers": {
       "emailPassword": true,
       "googleSignIn": {
-        "oAuthBrandDisplayName": "UBA Event",
+        "oAuthBrandDisplayName": "RETRO",
         "supportEmail": "austinjoshuamj@gmail.com",
         "authorizedRedirectUris": [
           "https://uba-event.firebaseapp.com/__/auth/handler",
@@ -91,11 +91,11 @@
         ]
       },
       {
-        "source": "/intro.mp4",
+        "source": "/manifest.webmanifest",
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "public, max-age=86400"
+            "value": "public, max-age=3600"
           }
         ]
       },

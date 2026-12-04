@@ -10,21 +10,19 @@ import {
 import { auth } from './firebase';
 import {
   claimSingleSession,
-  getEventSettings,
   getStudentEmailLockUid,
   getStudentProfile,
   isAdminUser,
 } from './firestore';
 import {
-  DEFAULT_AUTHORIZED_DOMAINS,
   type EventSettings,
   type StudentProfile,
 } from '../store/appStore';
-import { formatAuthorizedDomainsLabel, validateAuthorizedEmail } from '../utils/helpers';
+import { validateAuthorizedEmail } from '../utils/helpers';
 
 export type GoogleAuthIntent = 'student_login' | 'student_register';
 
-const REDIRECT_INTENT_KEY = 'uba_google_auth_intent';
+const REDIRECT_INTENT_KEY = 'retro_google_auth_intent';
 
 export interface MappedGoogleAuthError {
   code: string;
@@ -168,9 +166,8 @@ export function createGoogleProvider(options?: {
   provider.addScope('email');
   provider.addScope('profile');
 
-  // Always show account chooser without locking `hd` to a single literal host so both
-  // @ritchennai.edu.in and department subdomains (e.g. @cse.ritchennai.edu.in, @ece.ritchennai.edu.in)
-  // appear and remain selectable; strict domain validation runs immediately after auth & in Firestore rules.
+  // Show account chooser with `select_account` so participants can sign in with any Google account
+  // (Gmail, Outlook, custom organizational, or university domain) without `hd` restriction.
   const params: Record<string, string> = { prompt: 'select_account' };
   if (options?.loginHint) {
     params.login_hint = options.loginHint;
@@ -286,34 +283,22 @@ export function consumeGoogleRedirectResult() {
 }
 
 /**
- * Validates the authenticated Google user's college domain and fetches live profile/admin state.
+ * Validates that the authenticated Google user has a valid email and fetches live profile/admin state.
  */
 export async function completeStudentGoogleAuth(
   user: User,
-  options: {
+  _options: {
     mode: 'login' | 'register';
     fallbackSettings?: EventSettings | null;
   }
 ): Promise<StudentGoogleAuthResult> {
-  const settings = await getEventSettings().catch(() => options.fallbackSettings ?? null);
-  const liveDomains = settings?.authorizedDomains?.length
-    ? settings.authorizedDomains
-    : DEFAULT_AUTHORIZED_DOMAINS;
-
   const email = user.email || '';
   const adminStatus = await isAdminUser(user.uid, false, email).catch(() => false);
-  if (!adminStatus && !validateAuthorizedEmail(email, liveDomains)) {
-    try {
-      await user.delete();
-    } catch {
-      await signOut(auth);
-    }
-    const domainLabel = formatAuthorizedDomainsLabel(liveDomains);
+  if (!adminStatus && !validateAuthorizedEmail(email)) {
+    await signOut(auth).catch(() => {});
     throw new GoogleAuthError(
-      options.mode === 'login'
-        ? `Only official RIT college accounts (${domainLabel}) are permitted.`
-        : `Access rejected: Only official RIT college Google accounts (${domainLabel}) are permitted.`,
-      'auth/unauthorized-college-domain',
+      'Please sign in with a valid email address.',
+      'auth/invalid-email',
       false
     );
   }

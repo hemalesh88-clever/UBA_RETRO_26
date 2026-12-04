@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import UbaLogoEmblem from './UbaLogoEmblem';
+import RetroLogo from './RetroLogo';
 import { playLoadingScreenSound } from '../../lib/loadingAudio';
 
 interface LoadingScreenProps {
@@ -8,10 +8,10 @@ interface LoadingScreenProps {
 }
 
 /**
- * Full-viewport golden sunburst loading screen replicating the UBA seal entrance
+ * Full-viewport golden sunburst loading screen presenting the authoritative RETRO emblem
  * natively in GPU-composited SVG/CSS so it fills any screen (320px–1920px+) cleanly.
  */
-export default function LoadingScreen({ message = 'Loading Retro 26 Portal' }: LoadingScreenProps) {
+export default function LoadingScreen({ message = 'Loading RETRO Portal' }: LoadingScreenProps) {
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function LoadingScreen({ message = 'Loading Retro 26 Portal' }: L
         }}
       />
 
-      {/* Responsive Golden Sunburst Rays + UBA Seal */}
+      {/* Responsive Golden Sunburst Rays + RETRO Emblem */}
       <div className="relative z-10 flex flex-col items-center text-center max-w-xs sm:max-w-sm w-full">
         <div className="relative flex items-center justify-center w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 mb-5">
           {/* Rotating soft conic sunburst aura */}
@@ -103,25 +103,25 @@ export default function LoadingScreen({ message = 'Loading Retro 26 Portal' }: L
               )}
           </svg>
 
-          {/* Official Unnat Bharat Abhiyan Vector Seal */}
+          {/* Authoritative RETRO Emblem */}
           <motion.div
             initial={prefersReducedMotion ? false : { scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
             className="relative rounded-full p-1 bg-forest-deep/80 ring-2 ring-gold/60 shadow-[0_0_48px_rgba(198,154,69,0.38)]"
           >
-            <UbaLogoEmblem
-              size={120}
+            <RetroLogo
+              size={128}
               className="w-28 h-28 sm:w-32 sm:h-32 rounded-full"
             />
           </motion.div>
         </div>
 
-        <div className="font-display text-xl sm:text-2xl font-bold tracking-[0.22em] text-cream uppercase mb-1">
-          RETRO <span className="text-gold">26</span>
+        <div className="font-display text-2xl sm:text-3xl font-bold tracking-[0.22em] text-cream uppercase mb-1">
+          RETRO
         </div>
         <div className="text-[11px] text-cream/75 tracking-[0.16em] uppercase mb-3">
-          Unnat Bharat Abhiyan · RIT Chennai
+          Official Event Platform
         </div>
 
         <p className="text-xs text-cream/85 font-medium tracking-wide">{message}</p>

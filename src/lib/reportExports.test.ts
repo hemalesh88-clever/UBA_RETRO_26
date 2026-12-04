@@ -69,7 +69,7 @@ describe('Report Exports (PDF, XLSX, CSV)', () => {
           data: [],
         },
       ],
-      'uba-test-workbook',
+      'retro-test-workbook',
       false
     );
 

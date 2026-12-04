@@ -1,22 +1,22 @@
 import { motion } from 'framer-motion';
-import UbaLogoEmblem from '../ui/UbaLogoEmblem';
+import RetroLogo from '../ui/RetroLogo';
 
 const EASE_CINEMA = [0.22, 1, 0.36, 1] as const;
 
-interface UbaEmblemRevealProps {
+interface RetroEmblemRevealProps {
   prefersReducedMotion: boolean;
 }
 
 /**
- * Official UBA emblem reveal with soft golden atmospheric halo and crisp edge illumination.
- * Preserves the circular seal proportions, lettering, and linework at every display size.
+ * Authoritative RETRO emblem reveal with warm radial glow and crisp edge illumination.
+ * Preserves the exact circular proportions and detailing of the RETRO crest at every display size.
  */
-export default function UbaEmblemReveal({
+export default function RetroEmblemReveal({
   prefersReducedMotion,
-}: UbaEmblemRevealProps) {
+}: RetroEmblemRevealProps) {
   return (
     <>
-      {/* Central golden halo behind emblem (peaks during burst, settles calmly for reveal) */}
+      {/* Central atmospheric glow behind emblem (peaks during entrance, settles calmly for reveal) */}
       <motion.div
         aria-hidden="true"
         initial={prefersReducedMotion ? { opacity: 0.65 } : { scale: 0.55, opacity: 0 }}
@@ -42,7 +42,7 @@ export default function UbaEmblemReveal({
         }}
       />
 
-      {/* Crisp, official Unnat Bharat Abhiyan circular vector emblem */}
+      {/* Crisp authoritative RETRO circular crest emblem */}
       <motion.div
         data-testid="intro-emblem"
         initial={prefersReducedMotion ? { opacity: 1 } : { scale: 0.74, opacity: 0 }}
@@ -54,7 +54,7 @@ export default function UbaEmblemReveal({
           height: 'clamp(132px, 26vmin, 296px)',
         }}
       >
-        <UbaLogoEmblem
+        <RetroLogo
           size={300}
           className="w-full h-full rounded-full block"
         />
