@@ -50,17 +50,17 @@ function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?:
   if (!target.trim()) return null;
 
   return (
-    <div className="bg-forest-deep/75 backdrop-blur-md border border-gold/45 rounded-2xl p-3 sm:p-4 shadow-inner shadow-black/25 flex flex-col gap-2.5">
+    <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/40 rounded-2xl p-2.5 sm:p-3 shadow-inner shadow-black/25 flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-gold">
-          <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-          Kickoff Countdown
+        <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
+          <span className="w-1.5 h-1.5 rounded-full bg-success" />
+          Countdown
         </span>
-        <span className="text-[10px] font-semibold text-cream/70 uppercase tracking-wider">
+        <span className="text-[10px] font-semibold text-[#FFF4E8]/75 uppercase tracking-wider">
           {dateLabel || '2026'}
         </span>
       </div>
-      <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-4 gap-1.5">
         {[
           { val: countdown.days, lbl: 'DAYS' },
           { val: countdown.hours, lbl: 'HRS' },
@@ -69,12 +69,12 @@ function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?:
         ].map((u) => (
           <div
             key={u.lbl}
-            className="text-center min-w-0 bg-shell-surface/90 rounded-xl px-1.5 sm:px-2 py-2 border border-brand-light/40 shadow-theme-sm"
+            className="text-center min-w-0 bg-shell-surface/90 rounded-xl px-1.5 py-1.5 border border-brand-light/35"
           >
-            <div className="font-display text-lg sm:text-2xl font-bold text-[#FFF4E8] tabular-nums leading-none">
+            <div className="font-display text-base sm:text-xl font-bold text-[#FFF4E8] tabular-nums leading-none">
               {String(u.val).padStart(2, '0')}
             </div>
-            <div className="text-[9px] text-brand-light font-bold tracking-widest mt-1">{u.lbl}</div>
+            <div className="text-[9px] text-brand-light font-bold tracking-widest mt-0.5">{u.lbl}</div>
           </div>
         ))}
       </div>
@@ -168,34 +168,38 @@ export default function StudentDashboard() {
     {
       icon: UserCheck,
       label: 'Participation',
-      value: sportData ? 'INDIVIDUAL' : 'PICK SPORT',
+      value: !sportData
+        ? 'PICK SPORT'
+        : sportData.participationModel === 'team'
+          ? `TEAM · ${sportData.teamCapacity}`
+          : 'INDIVIDUAL',
       color: sportData ? 'text-success' : 'text-gold-ink',
       bg: sportData ? 'bg-success/10 border-success/30' : 'bg-gold/18 border-gold/45',
-      to: '/sports',
+      to: sportData?.participationModel === 'team' ? '/squads' : '/sports',
     },
     {
       icon: Utensils,
-      label: 'Meal Option',
-      value: selectedMeal ? `${selectedMeal.toUpperCase()} MEAL` : 'SELECT MEAL',
+      label: 'Consent & Selection',
+      value: selectedMeal ? `${selectedMeal.toUpperCase()} LOCKED` : 'ACTION NEEDED',
       color: selectedMeal ? 'text-forest' : 'text-gold-ink',
       bg: selectedMeal ? 'bg-forest/10 border-forest/25' : 'bg-gold/18 border-gold/45',
       to: '/profile',
     },
     {
       icon: QrCode,
-      label: 'Virtual E-Pass',
-      value: hasEPass ? 'QR ACTIVE ✓' : 'GENERATE QR',
+      label: 'Unique QR Pass',
+      value: hasEPass ? 'QR ACTIVE ✓' : 'LOCK IN PROFILE',
       color: hasEPass ? 'text-success' : 'text-forest',
       bg: hasEPass ? 'bg-success/10 border-success/30' : 'bg-forest/10 border-forest/25',
       to: '/profile',
     },
   ];
 
-  // Individual registration journey milestones
+  // Registration readiness milestones
   const journeySteps = [
     { label: 'Profile Created', done: true },
     { label: 'Sport Selected', done: Boolean(studentProfile?.selectedSport) },
-    { label: 'Meal & QR Pass Ready', done: hasEPass },
+    { label: 'Consent & QR Pass', done: hasEPass },
   ];
   const completedCount = journeySteps.filter((s) => s.done).length;
   const journeyPct = Math.round((completedCount / journeySteps.length) * 100);
@@ -259,11 +263,11 @@ export default function StudentDashboard() {
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/85 via-[#151C26]/65 to-[#25160B]/75" />
 
-          <div className="relative z-10 p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-                <span className="text-brand-light font-bold uppercase tracking-[0.18em]">
-                  {eventTitle} · Participant Portal
+          <div className="relative z-10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-5">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                <span className="text-brand-light font-bold uppercase tracking-[0.16em]">
+                  {eventTitle} Portal
                 </span>
                 <span className="text-[#FFF4E8]/40">·</span>
                 <span className="text-[#FFF4E8]/85 font-medium">
@@ -272,27 +276,27 @@ export default function StudentDashboard() {
               </div>
 
               <div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FFF4E8] uppercase tracking-tight leading-none">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase tracking-tight leading-tight">
                   Welcome, <span className="text-brand-light">{studentProfile?.name}</span>
                 </h1>
-                <p className="text-[#FFF4E8]/85 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
+                <p className="text-[#FFF4E8]/85 text-xs sm:text-sm mt-1 max-w-xl leading-snug">
                   {sportData
                     ? `Active Sport: ${sportData.name} (${
                         sportData.participationModel === 'team'
-                          ? `Team · ${sportData.teamCapacity} Players`
+                          ? `Team · ${sportData.teamCapacity}`
                           : 'Individual Track'
-                      }). Complete your one-time Consent Form & pass setup in My Profile.`
-                    : 'Choose your official sport below, complete your track & Consent Form, and unlock your Unique QR Pass.'}
+                      }). ${hasEPass ? 'Your non-shareable QR Pass is locked and ready.' : 'Complete your one-time Consent Form in My Profile.'}`
+                    : 'Choose one sport below, then lock your one-time Consent Form & Unique QR.'}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 {renderHeroPrimaryAction()}
                 <Link
                   to="/sports"
-                  className="inline-flex items-center gap-2 border border-brand-light/55 bg-white/10 hover:bg-white/18 text-[#FFF4E8] font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-1.5 border border-brand-light/50 bg-white/10 hover:bg-white/18 text-[#FFF4E8] font-semibold text-xs py-2 px-3.5 rounded-xl transition-colors"
                 >
-                  Explore Sports <ArrowRight className="w-4 h-4 text-brand-light" />
+                  Explore Sports <ArrowRight className="w-3.5 h-3.5 text-brand-light" />
                 </Link>
               </div>
             </div>
@@ -330,97 +334,110 @@ export default function StudentDashboard() {
           ))}
         </div>
 
-        {/* Individual Readiness Progress Strip */}
+        {/* Unified Registration Readiness & Active Sport Track Panel */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.12 }}
-          className="card border-stone p-4 sm:p-5 shadow-sm"
+          className="card border-stone p-4 sm:p-5 shadow-theme-sm"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-gold-ink" />
-              <h2 className="font-display text-base sm:text-lg font-bold text-forest uppercase">
-                Registration Readiness
-              </h2>
-            </div>
-            <span className="text-xs font-bold text-forest bg-forest/10 border border-forest/20 px-2.5 py-0.5 rounded-full">
-              {completedCount} / {journeySteps.length} Complete ({journeyPct}%)
-            </span>
-          </div>
-          <div className="h-2 bg-stone/60 rounded-full overflow-hidden mb-3.5">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-forest via-success to-gold"
-              initial={{ width: 0 }}
-              animate={{ width: `${journeyPct}%` }}
-              transition={{ duration: 0.7 }}
-            />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {journeySteps.map((stepItem, idx) => (
-              <div
-                key={stepItem.label}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold ${
-                  stepItem.done
-                    ? 'bg-success/10 border-success/30 text-success'
-                    : 'bg-cream border-stone text-charcoal-muted'
-                }`}
-              >
-                {stepItem.done ? (
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                ) : (
-                  <span className="w-4 h-4 rounded-full border border-stone-dark flex items-center justify-center text-[10px] flex-shrink-0">
-                    {idx + 1}
-                  </span>
-                )}
-                <span className="truncate">{stepItem.label}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            {/* Left: Concise Milestones */}
+            <div className={`${sportData ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-brand" />
+                  <h2 className="font-display text-base sm:text-lg font-bold text-charcoal uppercase tracking-wide">
+                    Registration Readiness
+                  </h2>
+                </div>
+                <span className="text-xs font-mono font-bold text-brand-ink tabular-nums">
+                  {completedCount}/{journeySteps.length} · {journeyPct}%
+                </span>
               </div>
-            ))}
-          </div>
-        </motion.div>
 
-        {/* Sport Track Card: Team Squad Action OR Individual Equipment Allocation */}
-        {sportData && (
-          <div className="card border-brand/35 bg-cream-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
-            <div className="space-y-1 min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-ink">
-                {sportData.participationModel === 'team' ? 'Team Squad Track' : 'Individual Event Track'}
+              <div className="h-1.5 bg-stone/60 rounded-full overflow-hidden">
+                <motion.div
+                  className="h-full rounded-full bg-gradient-to-r from-brand via-brand-light to-success"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${journeyPct}%` }}
+                  transition={{ duration: 0.6 }}
+                />
               </div>
-              <div className="font-display text-lg sm:text-xl font-bold text-forest uppercase truncate">
-                {sportData.name} —{' '}
-                {sportData.participationModel === 'team'
-                  ? studentProfile?.teamId
-                    ? 'Squad Assigned'
-                    : `${sportData.teamCapacity} Players Per Qualifying Team`
-                  : 'Direct Individual Entry'}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {journeySteps.map((stepItem, idx) => (
+                  <div
+                    key={stepItem.label}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold ${
+                      stepItem.done
+                        ? 'bg-success/10 border-success/30 text-success'
+                        : 'bg-cream border-stone text-charcoal-muted'
+                    }`}
+                  >
+                    {stepItem.done ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+                    ) : (
+                      <span className="w-4 h-4 rounded-full border border-stone-dark flex items-center justify-center text-[10px] flex-shrink-0 tabular-nums">
+                        {idx + 1}
+                      </span>
+                    )}
+                    <span className="truncate">{stepItem.label}</span>
+                  </div>
+                ))}
               </div>
-              <p className="text-xs text-charcoal-muted">
-                Equipment Rule:{' '}
-                <strong className="text-charcoal">
-                  {getOfficialSportAllocationSpec(sportData.id)?.summary || sportData.equipmentRequirements || 'Standard official gear'}
-                </strong>
-              </p>
             </div>
 
-            {sportData.participationModel === 'team' ? (
-              <div className="flex flex-wrap gap-2 flex-shrink-0">
-                {studentProfile?.teamId ? (
-                  <Link to="/my-team" className="btn-primary text-xs sm:text-sm py-2.5 px-4">
-                    Open My Team &amp; Pass
-                  </Link>
-                ) : (
-                  <Link to="/squads" className="btn-primary text-xs sm:text-sm py-2.5 px-4">
-                    Create or Join Team
-                  </Link>
-                )}
+            {/* Right: Active Sport Track & Equipment Rule */}
+            {sportData && (
+              <div className="lg:col-span-5 lg:border-l lg:border-stone lg:pl-5 pt-4 lg:pt-0 border-t lg:border-t-0 border-stone flex flex-col justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-brand-ink">
+                    {sportData.participationModel === 'team' ? 'Team Squad Track' : 'Individual Event Track'}
+                  </div>
+                  <div className="font-display text-lg sm:text-xl font-bold text-charcoal uppercase leading-snug">
+                    {sportData.name} —{' '}
+                    {sportData.participationModel === 'team'
+                      ? studentProfile?.teamId
+                        ? 'Squad Assigned'
+                        : `${sportData.teamCapacity} Players / Team`
+                      : 'Direct Entry'}
+                  </div>
+                  <p className="text-xs text-charcoal-muted leading-snug">
+                    Equipment:{' '}
+                    <strong className="text-charcoal font-medium">
+                      {getOfficialSportAllocationSpec(sportData.id)?.summary ||
+                        sportData.equipmentRequirements ||
+                        'Standard official gear'}
+                    </strong>
+                  </p>
+                </div>
+
+                <div>
+                  {sportData.participationModel === 'team' ? (
+                    studentProfile?.teamId ? (
+                      <Link to="/my-team" className="btn-primary text-xs py-2 px-4 w-full sm:w-auto">
+                        Open My Team &amp; Pass
+                      </Link>
+                    ) : (
+                      <Link to="/squads" className="btn-primary text-xs py-2 px-4 w-full sm:w-auto">
+                        Create or Join Team
+                      </Link>
+                    )
+                  ) : hasEPass ? (
+                    <Link to="/profile" className="btn-secondary text-xs py-2 px-4 w-full sm:w-auto">
+                      View Locked QR Pass
+                    </Link>
+                  ) : (
+                    <Link to="/profile" className="btn-primary text-xs py-2 px-4 w-full sm:w-auto">
+                      Complete Consent &amp; Pass
+                    </Link>
+                  )}
+                </div>
               </div>
-            ) : (
-              <Link to="/profile" className="btn-secondary text-xs sm:text-sm py-2.5 px-4 flex-shrink-0">
-                Complete Consent &amp; Pass
-              </Link>
             )}
           </div>
-        )}
+        </motion.div>
 
         {/* Virtual E-Pass Card (Beige Card with Embedded QR) */}
         <StudentEPassCard

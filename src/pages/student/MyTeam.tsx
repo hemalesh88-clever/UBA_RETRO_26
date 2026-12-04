@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import QRCode from 'react-qr-code';
@@ -41,10 +41,12 @@ import {
   UserPlus,
   Bell,
   Clock,
+  Download,
   X,
   ShieldCheck,
   MessageCircle,
 } from 'lucide-react';
+import BrandLogos from '../../components/ui/BrandLogos';
 import StudentLayout from '../../components/layout/StudentLayout';
 
 export default function MyTeamPage() {
@@ -59,6 +61,32 @@ export default function MyTeamPage() {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [resolvingReqId, setResolvingReqId] = useState<string | null>(null);
   const [disbanding, setDisbanding] = useState(false);
+  const [downloadingTeamQr, setDownloadingTeamQr] = useState(false);
+  const teamPassRef = useRef<HTMLDivElement>(null);
+
+  const handleDownloadTeamPass = async () => {
+    if (!teamPassRef.current || !team) return;
+    setDownloadingTeamQr(true);
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const isDark = document.documentElement.classList.contains('dark');
+      const canvas = await html2canvas(teamPassRef.current, {
+        backgroundColor: isDark ? '#0B0F14' : '#FFF4E8',
+        scale: 2,
+        scrollX: 0,
+        scrollY: 0,
+        useCORS: true,
+      });
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${team.code}-RETRO-Team-Pass.png`;
+      a.click();
+    } catch {
+      toast.error('Unable to export Team QR Pass image');
+    } finally {
+      setDownloadingTeamQr(false);
+    }
+  };
 
   // Member leave permission request modal
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
@@ -394,44 +422,121 @@ export default function MyTeamPage() {
 
               {/* Team Entry Pass & Kit Handover QR Code (Unlocked when qualifying roster reaches 100%) */}
               {team.status === 'full' && team.qrCredentialId && (
-                <div className="card border-2 border-success/45 bg-cream-surface p-5 sm:p-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                    <div className="space-y-2 min-w-0">
-                      <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success">
-                        <ShieldCheck className="w-4 h-4" /> Qualifying Squad Entry &amp; Kit QR Pass
-                      </div>
-                      <h2 className="font-display text-2xl font-bold text-forest uppercase">
-                        Team Pass · {team.code}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-charcoal-muted max-w-md">
-                        Present this QR code (or team code <span className="font-mono font-semibold text-forest">{team.code}</span>) at the event desk for full-team gate check-in and 1 team kit handover verification.
-                      </p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <span className="badge badge-green text-[11px]">
-                          {team.memberCount}/{team.capacity} Members Verified
-                        </span>
-                        <span className="badge badge-gold text-[11px]">
-                          {team.checkedIn ? 'Checked In at Gate' : 'Pending Gate Scan'}
-                        </span>
+                <div className="space-y-3">
+                  <div
+                    ref={teamPassRef}
+                    className="relative rounded-2xl overflow-hidden bg-cream-surface border-2 border-brand/50 shadow-theme-lg text-charcoal"
+                  >
+                    <div className="relative bg-shell text-[#FFF4E8] px-4 sm:px-5 py-3.5 border-b-2 border-brand">
+                      <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
+                      <div className="flex flex-wrap items-center justify-between gap-2.5">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <BrandLogos variant="pass" />
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light leading-normal">
+                              Qualifying Team Credential
+                            </div>
+                            <div className="font-display text-base sm:text-lg font-bold uppercase tracking-wide text-[#FFF4E8] leading-snug pb-0.5">
+                              Team Entry &amp; Kit Pass
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-bold text-brand-light bg-black/35 px-2.5 py-1 rounded-lg border border-brand-light/35">
+                            {team.code}
+                          </span>
+                          <span
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${
+                              team.checkedIn
+                                ? 'bg-[#22C55E] text-white'
+                                : 'bg-[#FFF4E8] text-[#1F1F1F]'
+                            }`}
+                          >
+                            <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                            {team.checkedIn ? 'Checked In' : 'Pending Gate Scan'}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="bg-white p-3.5 rounded-2xl border border-stone-dark shadow-sm self-start sm:self-center flex-shrink-0">
-                      <QRCode
-                        value={JSON.stringify({
-                          ver: 1,
-                          kind: 'team',
-                          credId: team.qrCredentialId,
-                          teamId: team.id,
-                          code: team.code,
-                        })}
-                        size={148}
-                        level="M"
-                        bgColor="#FFFFFF"
-                        fgColor="#111827"
-                      />
+                    <div className="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-5 items-center">
+                      <div className="sm:col-span-5 flex flex-col items-center justify-center">
+                        <div className="p-3 bg-white rounded-2xl border border-stone shadow-theme-sm">
+                          <QRCode
+                            value={JSON.stringify({
+                              ver: 1,
+                              kind: 'team',
+                              credId: team.qrCredentialId,
+                              teamId: team.id,
+                              code: team.code,
+                            })}
+                            size={152}
+                            level="M"
+                            bgColor="#FFFFFF"
+                            fgColor="#1F1F1F"
+                          />
+                        </div>
+                        <span className="mt-2 text-[11px] font-semibold text-charcoal-muted">
+                          Present at Gate &amp; Kit Desk
+                        </span>
+                      </div>
+
+                      <div className="sm:col-span-7 space-y-3 min-w-0">
+                        <div>
+                          <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-ink leading-normal">
+                            Registered Squad
+                          </div>
+                          <h2 className="font-display text-2xl font-bold text-charcoal uppercase leading-snug pb-0.5 break-words">
+                            {team.name}
+                          </h2>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5 text-xs">
+                          <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                            <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                              Sport
+                            </div>
+                            <div className="font-semibold text-brand-ink mt-0.5">
+                              {sport?.name || team.sportId}
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                            <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                              Squad Size
+                            </div>
+                            <div className="font-mono font-bold text-success mt-0.5">
+                              {team.memberCount}/{team.capacity} Verified
+                            </div>
+                          </div>
+                          <div className="col-span-2 rounded-xl bg-cream border border-stone px-3 py-2">
+                            <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                              Equipment Allocation Rule
+                            </div>
+                            <div className="font-semibold text-charcoal mt-0.5 leading-snug">
+                              {getOfficialSportAllocationSpec(team.sportId)?.summary ||
+                                sport?.equipmentRequirements ||
+                                '1 team kit per qualifying full squad'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadTeamPass()}
+                    disabled={downloadingTeamQr}
+                    className="btn-primary w-full py-3 text-sm"
+                  >
+                    {downloadingTeamQr ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Download className="w-4 h-4" />
+                    )}
+                    Download Team Entry &amp; Kit QR Pass
+                  </button>
                 </div>
               )}
 

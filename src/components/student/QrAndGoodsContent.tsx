@@ -6,6 +6,7 @@ import {
   OFFICIAL_GOODS_CATALOG,
   type PurchasedGoodItem,
 } from '../../data/officialGoods';
+import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import { useAppStore } from '../../store/appStore';
 import {
   buildStudentQrPayload,
@@ -164,9 +165,12 @@ export default function QrAndGoodsContent() {
     setActionError(null);
     try {
       const { default: html2canvas } = await import('html2canvas');
+      const isDark = document.documentElement.classList.contains('dark');
       const canvas = await html2canvas(node, {
-        backgroundColor: '#FFFFFF',
+        backgroundColor: isDark ? '#0B0F14' : '#FFF4E8',
         scale: 2,
+        scrollX: 0,
+        scrollY: 0,
         useCORS: true,
       });
       const a = document.createElement('a');
@@ -209,7 +213,7 @@ export default function QrAndGoodsContent() {
       return;
     }
     if (!eventDateOptIn) {
-      setActionError('Tick the 6th December Consent confirmation checkbox before locking your pass.');
+      setActionError('Tick the Consent confirmation checkbox before locking your pass.');
       return;
     }
 
@@ -308,135 +312,207 @@ export default function QrAndGoodsContent() {
         <div className="space-y-3">
           <div
             ref={personalPassRef}
-            className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-brand/45 shadow-theme-lg"
+            className="relative rounded-2xl overflow-hidden bg-cream-surface border-2 border-brand/50 shadow-theme-lg text-charcoal"
           >
-            <div className="bg-shell border-b border-brand-light/35 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-              <BrandLogos variant="pass" />
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="bg-brand text-white px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1">
-                  <Lock className="w-3 h-3" /> Non-Shareable
-                </span>
-                <div className="bg-[#FFF4E8] text-[#1F1F1F] border border-brand-light px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" />
-                  {studentProfile.goodsDelivered ? 'MEAL DELIVERED' : 'READY FOR PICKUP'}
+            {/* Unified Single Official Header */}
+            <div className="relative bg-shell text-[#FFF4E8] px-4 sm:px-5 py-3.5 border-b-2 border-brand">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <BrandLogos variant="pass" />
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light leading-normal">
+                      {eventTitle} · Non-Shareable Pass
+                    </div>
+                    <div className="font-display text-base sm:text-lg font-bold uppercase tracking-wide text-[#FFF4E8] leading-snug pb-0.5">
+                      Official Entry &amp; Consent Pass
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
 
-            <div className="bg-gradient-to-r from-[#111827] to-[#25160B] px-4 sm:px-5 py-2.5 text-[#FFF4E8] border-b-2 border-brand flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-light">
-                  {eventTitle} · Strictly Personal Use Only
-                </div>
-                <div className="font-display text-lg font-bold uppercase tracking-wide leading-tight">
-                  Participant &amp; Meal Pass
-                </div>
-              </div>
-              <span className="font-mono text-xs font-bold text-brand-light bg-black/30 px-2.5 py-1 rounded-lg border border-brand-light/35">
-                {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
-              </span>
-            </div>
-
-            <div className="p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row items-center gap-5">
-                <div className="p-3.5 bg-white rounded-2xl border border-stone shadow-theme-sm flex-shrink-0">
-                  <QRCode
-                    value={personalQrPayload}
-                    size={160}
-                    level="H"
-                    bgColor="#FFFFFF"
-                    fgColor="#1F1F1F"
-                  />
-                </div>
-                <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-widest text-gold-ink">
-                    {personalSport?.name || studentProfile.selectedSport || 'Participant'} · Individual
-                  </div>
-                  <h3 className="font-display text-2xl font-bold text-forest uppercase truncate">
-                    {studentProfile.name}
-                  </h3>
-                  <div className="text-xs font-mono text-charcoal font-semibold">
-                    Register No: {studentProfile.rollNumber}
-                  </div>
-                  <div className="text-xs text-charcoal-muted truncate">
-                    {formatStudentAcademic(studentProfile)}
-                  </div>
-                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-terracotta-dark pt-0.5">
-                    <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" /> Unique Personal QR — Do Not Share
-                  </div>
-                </div>
-              </div>
-
-              {/* Chosen Sport & Meal Order */}
-              <div className="mt-5 pt-4 border-t border-stone">
-                <div className="flex items-center justify-between text-xs mb-2.5">
-                  <span className="font-bold uppercase tracking-wider text-forest flex items-center gap-1.5">
-                    <Utensils className="w-3.5 h-3.5 text-gold-ink" /> Locked Order (One-Time)
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-bold text-brand-light bg-black/35 px-2.5 py-1 rounded-lg border border-brand-light/35">
+                    {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
                   </span>
-                  <span className="text-[11px] text-charcoal-muted">
+                  <span
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 ${
+                      studentProfile.goodsDelivered
+                        ? 'bg-[#22C55E] text-white'
+                        : 'bg-[#FFF4E8] text-[#1F1F1F]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                    {studentProfile.goodsDelivered ? 'Delivered' : 'Verified Ready'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Structured Card Body: QR Frame + 2x2 Identity Grid */}
+            <div className="p-4 sm:p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 sm:gap-5 items-center">
+                {/* Crisp High-Contrast QR Frame */}
+                <div className="sm:col-span-5 flex flex-col items-center justify-center">
+                  <div className="p-3 bg-white rounded-2xl border border-stone shadow-theme-sm">
+                    <QRCode
+                      value={personalQrPayload}
+                      size={156}
+                      level="H"
+                      bgColor="#FFFFFF"
+                      fgColor="#1F1F1F"
+                    />
+                  </div>
+                  <div className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-terracotta-dark">
+                    <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" />
+                    Non-Shareable Personal QR
+                  </div>
+                </div>
+
+                {/* Participant & Sport Details Grid */}
+                <div className="sm:col-span-7 space-y-3 min-w-0">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-ink leading-normal">
+                      Participant Identity
+                    </div>
+                    <h3 className="font-display text-2xl font-bold text-charcoal uppercase leading-snug pb-0.5 break-words">
+                      {studentProfile.name}
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 text-xs">
+                    <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                        Register No
+                      </div>
+                      <div className="font-mono font-bold text-charcoal mt-0.5 break-all">
+                        {studentProfile.rollNumber}
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                        Academic
+                      </div>
+                      <div className="font-semibold text-charcoal mt-0.5 leading-snug">
+                        {formatStudentAcademic(studentProfile)}
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                        Chosen Sport
+                      </div>
+                      <div className="font-semibold text-brand-ink mt-0.5 leading-snug">
+                        {personalSport?.name || studentProfile.selectedSport || 'Unselected'}
+                      </div>
+                    </div>
+                    <div className="rounded-xl bg-cream border border-stone px-3 py-2">
+                      <div className="text-[10px] uppercase tracking-wider text-charcoal-muted">
+                        Track Type
+                      </div>
+                      <div className="font-semibold text-charcoal mt-0.5 leading-snug">
+                        {personalSport?.participationModel === 'team'
+                          ? `Team · ${personalSport.teamCapacity} Players`
+                          : 'Individual Track'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Equipment Rule & Locked Order Summary */}
+              <div className="pt-4 border-t border-stone space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold uppercase tracking-wider text-charcoal flex items-center gap-1.5">
+                    <Utensils className="w-3.5 h-3.5 text-brand" /> Locked Allocation &amp; Selections
+                  </span>
+                  <span className="text-[11px] font-mono text-charcoal-muted">
                     {studentProfile.goodsLockedAt
                       ? formatDateTime(studentProfile.goodsLockedAt)
-                      : 'Confirmed'}
+                      : 'Confirmed One-Time'}
                   </span>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream border border-stone text-xs">
+
+                {personalSport && (
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-3 px-3.5 py-2.5 rounded-xl bg-cream border border-stone text-xs">
                     <span className="font-semibold text-charcoal">
-                      Sport: {personalSport?.name || studentProfile.selectedSport || 'Unselected'}
+                      Equipment Allocation ({personalSport.name})
                     </span>
-                    <span className="font-semibold text-forest">Individual</span>
+                    <span className="text-brand-ink font-semibold leading-snug">
+                      {getOfficialSportAllocationSpec(personalSport.id)?.summary ||
+                        personalSport.equipmentRequirements ||
+                        'Official event equipment'}
+                    </span>
                   </div>
+                )}
+
+                <div className="grid sm:grid-cols-2 gap-2">
                   {(studentProfile.purchasedGoods || []).map((g) => (
                     <div
                       key={`${g.id}-${g.variant}`}
-                      className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-cream border border-stone text-xs"
+                      className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-cream border border-stone text-xs"
                     >
                       <span className="font-semibold text-charcoal">
                         {g.name}
                         {g.variant && g.variant !== 'Standard' ? (
-                          <span className="ml-1.5 text-[11px] font-bold text-gold-ink">
+                          <span className="ml-1.5 text-[11px] font-bold text-brand-ink">
                             ({g.variant})
                           </span>
                         ) : null}
                       </span>
-                      <span className="font-mono font-bold text-forest">×{g.quantity}</span>
+                      <span className="font-mono font-bold text-charcoal">×{g.quantity}</span>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Consent Form Summary if saved */}
+              {/* Structured Consent Verification & Parent Contact Row */}
               {studentProfile.consentForm && (
-                <div className="mt-4 pt-3.5 border-t border-stone flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-cream/70 rounded-xl p-3 border">
-                  <div className="space-y-1 min-w-0 text-xs">
-                    <div className="font-bold uppercase tracking-wider text-success flex items-center gap-1.5">
-                      <FileSignature className="w-3.5 h-3.5" /> Consent Form Verified
+                <div className="pt-3.5 border-t border-stone">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center rounded-xl bg-cream border border-stone p-3.5">
+                    <div className="sm:col-span-4 space-y-0.5">
+                      <div className="font-bold uppercase tracking-wider text-success text-xs flex items-center gap-1.5">
+                        <FileSignature className="w-3.5 h-3.5 flex-shrink-0" /> Consent Verified
+                      </div>
+                      <div className="text-[11px] text-charcoal-muted">
+                        Signed one-time submission
+                      </div>
                     </div>
-                    <div className="text-charcoal-muted text-[11px] flex flex-wrap gap-x-3 gap-y-0.5">
-                      <span>Father: {studentProfile.consentForm.fatherMobile}</span>
-                      <span>Mother: {studentProfile.consentForm.motherMobile}</span>
+
+                    <div className="sm:col-span-5 grid grid-cols-2 gap-2 text-[11px]">
+                      <div>
+                        <div className="text-charcoal-muted uppercase text-[10px]">Father Mobile</div>
+                        <div className="font-mono font-semibold text-charcoal">
+                          {studentProfile.consentForm.fatherMobile}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-charcoal-muted uppercase text-[10px]">Mother Mobile</div>
+                        <div className="font-mono font-semibold text-charcoal">
+                          {studentProfile.consentForm.motherMobile}
+                        </div>
+                      </div>
                     </div>
+
+                    {studentProfile.consentForm.signatureDataUrl && (
+                      <div className="sm:col-span-3 flex items-center sm:justify-end gap-2">
+                        <span className="text-[10px] uppercase tracking-wider text-charcoal-muted font-semibold sm:hidden">
+                          Signature:
+                        </span>
+                        <img
+                          src={studentProfile.consentForm.signatureDataUrl}
+                          alt="Student signature"
+                          className="h-10 max-w-[130px] object-contain rounded-lg border border-stone bg-white px-2 py-1"
+                        />
+                      </div>
+                    )}
                   </div>
-                  {studentProfile.consentForm.signatureDataUrl && (
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-[10px] uppercase tracking-wider text-charcoal-muted font-semibold">
-                        Signature:
-                      </span>
-                      <img
-                        src={studentProfile.consentForm.signatureDataUrl}
-                        alt="Student signature"
-                        className="h-9 max-w-[120px] object-contain rounded-lg border border-stone bg-white px-1.5 py-0.5"
-                      />
-                    </div>
-                  )}
                 </div>
               )}
 
-              <div className="mt-4 pt-3 border-t border-stone/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted">
-                <span className="font-mono font-semibold text-forest">
-                  Pass ID: {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
+              <div className="pt-2 border-t border-stone/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-charcoal-muted">
+                <span>Strictly Non-Shareable · Present at Entry &amp; Allocation Desk</span>
+                <span className="font-mono font-semibold text-brand-ink">
+                  {eventTitle} Official Credential
                 </span>
-                <span>Non-Shareable · Present at Entry &amp; Meal Desk</span>
               </div>
             </div>
           </div>
@@ -484,14 +560,20 @@ export default function QrAndGoodsContent() {
               </div>
               <div className="min-w-0">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
-                  Step 1 · Chosen Sport (Individual Entry)
+                  Step 1 · Chosen Sport (
+                  {personalSport?.participationModel === 'team'
+                    ? `Team · ${personalSport.teamCapacity}`
+                    : 'Individual'}
+                  )
                 </div>
                 <div className="text-sm font-bold text-forest truncate">
                   {personalSport?.name || studentProfile?.selectedSport || 'Not Selected Yet'}
                 </div>
-                {personalSport?.equipmentRequirements && (
-                  <div className="text-[11px] text-charcoal-muted truncate">
-                    Kit: {personalSport.equipmentRequirements}
+                {personalSport && (
+                  <div className="text-[11px] text-charcoal-muted">
+                    Kit:{' '}
+                    {getOfficialSportAllocationSpec(personalSport.id)?.summary ||
+                      personalSport.equipmentRequirements}
                   </div>
                 )}
               </div>
