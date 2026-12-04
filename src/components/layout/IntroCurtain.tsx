@@ -1,52 +1,57 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import RetroLogo from '../ui/RetroLogo';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+function prefersReducedMotionSetting(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
- * First-visit / landing-page reload split curtain loader adapted from the Infinitus Club
+ * Page-load / hard-reload split curtain loader adapted from the Infinitus Club
  * unseal animation using RETRO's Saravana Orange Heritage palette and circular crest emblem.
+ *
+ * Plays once on every full document load or browser refresh (unless reduced motion is enabled)
+ * without re-triggering on client-side SPA route transitions.
  *
  * Sequence:
  * - 0ms - 800ms: Charcoal/Obsidian curtains hold closed at center while the circular emblem spins 360deg clockwise.
- * - 800ms - 1400ms: Top and bottom curtains slide apart (-100% / +100%), center seal dives cleanly.
+ * - 800ms - 1400ms: Top and bottom curtains slide apart (-100% / +100%), center seal scales & fades out.
  * - 1400ms: Curtain unmounts completely.
  * - Click/Tap: Skips immediately.
  */
 export default function IntroCurtain() {
-  const [phase, setPhase] = useState<'idle' | 'holding' | 'opening' | 'done'>('idle');
-  const isPendingRef = useRef(false);
+  const [phase, setPhase] = useState<'holding' | 'opening' | 'done'>(() =>
+    prefersReducedMotionSetting() ? 'done' : 'holding'
+  );
 
+  // Hand off cleanly from index.html pre-hydration cover as soon as IntroCurtain paints.
   useIsomorphicLayoutEffect(() => {
     const root = document.documentElement;
-    const hasPending = root.classList.contains('intro-pending');
+    root.classList.remove('intro-pending');
+    root.classList.add('intro-seen');
+  }, []);
 
-    if (hasPending) {
-      isPendingRef.current = true;
-      root.classList.remove('intro-pending');
-      root.classList.add('intro-seen');
-      setPhase('holding');
-    } else if (!isPendingRef.current) {
-      setPhase('done');
-      return undefined;
-    }
+  useEffect(() => {
+    if (prefersReducedMotionSetting()) return undefined;
 
-    const openTimer = setTimeout(() => {
-      setPhase('opening');
+    const openTimer = window.setTimeout(() => {
+      setPhase((curr) => (curr === 'holding' ? 'opening' : curr));
     }, 800);
 
-    const doneTimer = setTimeout(() => {
+    const doneTimer = window.setTimeout(() => {
       setPhase('done');
     }, 1400);
 
     return () => {
-      clearTimeout(openTimer);
-      clearTimeout(doneTimer);
+      window.clearTimeout(openTimer);
+      window.clearTimeout(doneTimer);
     };
   }, []);
 
-  if (phase === 'idle' || phase === 'done') {
+  if (phase === 'done') {
     return null;
   }
 
@@ -54,6 +59,7 @@ export default function IntroCurtain() {
 
   return (
     <div
+      data-testid="intro-curtain"
       onClick={() => setPhase('done')}
       role="presentation"
       aria-hidden="true"

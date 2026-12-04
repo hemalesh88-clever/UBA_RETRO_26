@@ -4,63 +4,33 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logos/retro-logo.png" />
     <link rel="apple-touch-icon" href="/logos/retro-logo.png" />
+    <link rel="preload" as="image" href="/logos/retro-logo.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FF6A00" />
-    <meta name="description" content="RETRO — Independent event registration, sports discovery, meal & goods pass, and Virtual QR verification platform." />
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('retro_theme');
-          var theme =
-            stored === 'light' || stored === 'dark'
-              ? stored
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light';
-          var root = document.documentElement;
-          root.setAttribute('data-theme', theme);
-          root.style.colorScheme = theme;
-          if (theme === 'dark') root.classList.add('dark');
-          else root.classList.remove('dark');
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0F14' : '#FFF4E8');
-        } catch (e) {}
-
-        try {
-          var reduced = false;
-          try {
-            reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          } catch (e) {}
-
-          var reloaded = false;
-          try {
-            var navEntry = performance.getEntriesByType('navigation')[0];
-            reloaded = navEntry && navEntry.type === 'reload';
-          } catch (e) {}
-
-          var seen = false;
-          try {
-            seen = sessionStorage.getItem('retro-intro') === '1';
-          } catch (e) {}
-
-          var play = !reduced && (!seen || reloaded);
-          try {
-            sessionStorage.setItem('retro-intro', '1');
-          } catch (e) {
-            play = false;
-          }
-
-          if (play) {
-            document.documentElement.classList.add('intro-pending');
-          } else {
-            document.documentElement.classList.add('intro-seen');
-          }
-        } catch (e) {
-          document.documentElement.classList.add('intro-seen');
-        }
-      })();
-    </script>
+    <meta
+      name="description"
+      content="RETRO — Independent event registration, sports discovery, equipment & goods pass, and Virtual QR verification platform."
+    />
+    <script src="/boot.js"></script>
+    <style>
+      #intro-preload-cover {
+        display: none;
+      }
+      html.intro-pending #intro-preload-cover {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        background-color: #1F1F1F;
+        align-items: center;
+        justify-content: center;
+        pointer-events: auto;
+      }
+      html.dark.intro-pending #intro-preload-cover {
+        background-color: #0B0F14;
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -70,6 +40,7 @@
     <title>RETRO</title>
   </head>
   <body>
+    <div id="intro-preload-cover" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
