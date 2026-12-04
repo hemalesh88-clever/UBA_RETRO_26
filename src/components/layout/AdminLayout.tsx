@@ -238,7 +238,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 setSidebarOpen(false);
               }}
               aria-label={`${eventTitle} Admin Dashboard Home`}
-              className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="md:hidden inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <RetroLogo
                 size={28}
@@ -246,9 +246,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 className="w-7 h-7 rounded-full shadow-sm"
               />
               <RetroWordmark className="h-5 sm:h-6 w-auto" alt={eventTitle} />
-              <span className="hidden min-[380px]:inline font-display font-bold text-xs sm:text-sm tracking-wide text-brand-ink uppercase whitespace-nowrap">
-                · Admin
-              </span>
             </Link>
           </div>
 

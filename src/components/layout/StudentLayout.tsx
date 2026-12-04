@@ -253,9 +253,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                 className="w-7 h-7 rounded-full shadow-sm"
               />
               <RetroWordmark className="h-5 sm:h-6 w-auto" alt={eventTitle} />
-              <span className="hidden min-[380px]:inline font-display font-bold text-xs sm:text-sm tracking-wide text-brand-ink uppercase whitespace-nowrap">
-                · Participant
-              </span>
             </Link>
           </div>
 
