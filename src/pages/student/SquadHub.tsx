@@ -13,7 +13,6 @@ import {
 } from '../../lib/firestore';
 import { useAppStore, type PublicTeamData, type TeamRequestData } from '../../store/appStore';
 import {
-  buildWhatsAppInviteUrl,
   getPublicActiveSports,
   getSportById,
   getSportFallbackImage,
@@ -42,7 +41,6 @@ import {
   QrCode,
   RefreshCw,
   Sparkles,
-  MessageCircle,
   Plus,
 } from 'lucide-react';
 import StudentLayout from '../../components/layout/StudentLayout';
@@ -473,16 +471,7 @@ export default function SquadHub() {
                   <Link to="/my-team" className="btn-primary text-xs sm:text-sm px-4 py-2.5">
                     <Users className="w-4 h-4" /> My Team
                   </Link>
-                  {created.status !== 'full' ? (
-                    <a
-                      href={buildWhatsAppInviteUrl(created.name, created.code, mySport?.name)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-secondary text-xs sm:text-sm px-4 py-2.5 border-success/45 text-success hover:bg-success/10"
-                    >
-                      <MessageCircle className="w-4 h-4" /> WhatsApp Invite
-                    </a>
-                  ) : (
+                  {created.status === 'full' && (
                     <Link to="/profile" className="btn-secondary text-xs sm:text-sm px-4 py-2.5 border-success/60 text-success hover:bg-success/10">
                       <QrCode className="w-4 h-4" /> Open Profile &amp; E-Pass
                     </Link>

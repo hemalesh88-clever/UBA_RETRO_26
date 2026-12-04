@@ -9,19 +9,25 @@ export interface OfficialProgrammeItem {
 export const APP_NAME = 'RETRO' as const;
 export const EVENT_NAME = 'LEGEND STUDENT FESTIVAL – 2026' as const;
 export const EVENT_TIMEZONE = 'Asia/Kolkata' as const;
+export const EVENT_DATE_ISO = '2026-12-06' as const;
+export const EVENT_COUNTDOWN_TARGET_IST = '2026-12-06T08:00:00+05:30' as const;
+export const EVENT_DATE_DISPLAY = '6 December 2026' as const;
+export const EVENT_DATE_FULL_DISPLAY = 'Sunday, 6 December 2026' as const;
 
 export const RETRO_OFFICIAL_IDENTITY = {
   primaryBrand: APP_NAME,
   officialEventTitle: EVENT_NAME,
+  officialEventDate: EVENT_DATE_FULL_DISPLAY,
+  officialEventDateShort: EVENT_DATE_DISPLAY,
+  officialEventDateIso: EVENT_DATE_ISO,
   specialGuest: 'Legend Saravanan',
   organisingAssociation: 'All India Legend Saravanan Thalaimai Rasigar Narpani Mandram',
 } as const;
 
 /**
  * Authoritative eight-item Official Event Programme derived from the supplied schedule brief.
- * Note: This covers the cultural, hospitality, and guest festival programme rather than
- * individual sport match brackets or round timings. Specific date/venue address details beyond
- * 2026 are omitted where unverified from the poster.
+ * Confirmed event date is Sunday, 6 December 2026 (Asia/Kolkata). Street venue details and
+ * match-by-match brackets remain omitted where announced separately.
  */
 export const OFFICIAL_EVENT_PROGRAMME: OfficialProgrammeItem[] = [
   {

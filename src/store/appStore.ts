@@ -8,7 +8,11 @@ import {
   type SportDiscipline,
 } from '../data/officialSports';
 import type { PurchasedGoodItem } from '../data/officialGoods';
-import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
+import {
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_ISO,
+  RETRO_OFFICIAL_IDENTITY,
+} from '../data/officialProgramme';
 
 export type { CustomSportField, PurchasedGoodItem, SportCategory, SportData, SportDiscipline };
 
@@ -146,8 +150,8 @@ export const INITIAL_EVENT_SETTINGS: EventSettings = {
   officialTitlePublished: true,
   eventDescription:
     `${RETRO_OFFICIAL_IDENTITY.primaryBrand} — ${RETRO_OFFICIAL_IDENTITY.officialEventTitle} featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside the official festival programme and Virtual QR Pass verification.`,
-  eventDate: '',
-  countdownTarget: '',
+  eventDate: EVENT_DATE_ISO,
+  countdownTarget: EVENT_COUNTDOWN_TARGET_IST,
   clubInfo: RETRO_OFFICIAL_IDENTITY.organisingAssociation,
   collegeName: '',
   contactEmail: '',

@@ -7,12 +7,10 @@ import { useAppStore } from '../../store/appStore';
 import { getSportName } from '../../utils/helpers';
 import StudentLayout from '../../components/layout/StudentLayout';
 import {
-  Bell,
   KeyRound,
   LogOut,
   MailCheck,
   Loader2,
-  CheckCircle,
   ArrowRight,
   Dumbbell,
 } from 'lucide-react';
@@ -24,30 +22,12 @@ export default function StudentSettings() {
 
   const [sendingReset, setSendingReset] = useState(false);
   const [sendingVerify, setSendingVerify] = useState(false);
-  const [browserAlertPerm, setBrowserAlertPerm] = useState<NotificationPermission | 'unsupported'>(() =>
-    typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
-  );
 
   const providers = user?.providerData?.map((p) => p.providerId) || [];
   const usesPassword = providers.includes('password');
   const displayName = studentProfile?.name || user?.displayName || 'Participant';
   const emailAddress = studentProfile?.email || user?.email || '—';
   const sportLabel = getSportName(studentProfile?.selectedSport, sports);
-
-  const handleEnableNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) return;
-    try {
-      const res = await Notification.requestPermission();
-      setBrowserAlertPerm(res);
-      if (res === 'granted') {
-        toast.success('Instant browser notifications enabled!');
-      } else {
-        toast('Notification permission not granted.');
-      }
-    } catch {
-      toast.error('Browser blocked notification prompt.');
-    }
-  };
 
   const handleSendVerifyEmail = async () => {
     if (!auth.currentUser) return;
@@ -90,7 +70,7 @@ export default function StudentSettings() {
             Settings
           </h1>
           <p className="text-charcoal-muted text-sm mt-0.5">
-            Manage your security options, alerts, and account session.
+            Manage your sport preference, account security, and active session.
           </p>
         </div>
 
@@ -174,35 +154,6 @@ export default function StudentSettings() {
               >
                 {sendingReset ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reset Password'}
               </button>
-            </div>
-          )}
-
-          {browserAlertPerm !== 'unsupported' && (
-            <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <Bell className="w-4 h-4 text-gold-ink mt-0.5 flex-shrink-0" />
-                <div>
-                  <div className="text-sm font-semibold text-charcoal">Browser Notifications</div>
-                  <div className="text-xs text-charcoal-muted">
-                    Receive updates when your E-Pass or squad status changes.
-                  </div>
-                </div>
-              </div>
-              {browserAlertPerm === 'granted' ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
-                  <CheckCircle className="w-4 h-4" /> Enabled
-                </span>
-              ) : browserAlertPerm === 'default' ? (
-                <button
-                  type="button"
-                  onClick={handleEnableNotifications}
-                  className="btn-secondary text-xs py-2 px-3.5 min-h-[36px]"
-                >
-                  Enable Alerts
-                </button>
-              ) : (
-                <span className="text-xs text-charcoal-muted">Blocked in browser</span>
-              )}
             </div>
           )}
 

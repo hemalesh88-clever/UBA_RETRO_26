@@ -174,7 +174,7 @@ export default function AdminDashboard() {
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
+              {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventDate}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
               Admin Overview

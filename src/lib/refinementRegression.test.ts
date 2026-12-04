@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_EVENT_SETTINGS } from '../store/appStore';
-import { EVENT_NAME, APP_NAME } from '../data/officialProgramme';
+import {
+  APP_NAME,
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_ISO,
+  EVENT_NAME,
+} from '../data/officialProgramme';
 import { OFFICIAL_SPORTS } from '../data/officialSports';
 import retroLogoSrc from '../components/ui/RetroLogo.tsx?raw';
 import brandLogosSrc from '../components/ui/BrandLogos.tsx?raw';
@@ -26,16 +31,17 @@ import adminProfileSettingsSrc from '../pages/admin/AdminProfileSettings.tsx?raw
 import studentLayoutSrcRaw from '../components/layout/StudentLayout.tsx?raw';
 import studentSettingsSrc from '../pages/student/StudentSettings.tsx?raw';
 import adminLayoutSrcRaw from '../components/layout/AdminLayout.tsx?raw';
+import helpersSrc from '../utils/helpers.ts?raw';
 import { buildStudentQrPayload } from '../utils/helpers';
 
 describe('RETRO Production Refinement & Consistency Guardrails', () => {
-  it('enforces canonical APP_NAME & EVENT_NAME without unconfirmed dates in initial settings', () => {
+  it('enforces canonical APP_NAME, EVENT_NAME & confirmed Sunday, 6 December 2026 event date in defaults', () => {
     expect(APP_NAME).toBe('RETRO');
     expect(EVENT_NAME).toBe('LEGEND STUDENT FESTIVAL – 2026');
     expect(INITIAL_EVENT_SETTINGS.tempEventName).toBe('RETRO');
     expect(INITIAL_EVENT_SETTINGS.officialEventTitle).toBe('LEGEND STUDENT FESTIVAL – 2026');
-    expect(INITIAL_EVENT_SETTINGS.eventDate).toBe('');
-    expect(INITIAL_EVENT_SETTINGS.countdownTarget).toBe('');
+    expect(INITIAL_EVENT_SETTINGS.eventDate).toBe(EVENT_DATE_ISO);
+    expect(INITIAL_EVENT_SETTINGS.countdownTarget).toBe(EVENT_COUNTDOWN_TARGET_IST);
   });
 
   it('removes obsolete RETRO\'26 graphic wordmark asset from active components and layouts', () => {
@@ -68,10 +74,28 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(qrAndGoodsSrc).toContain('Lock Meal & Generate Unique QR E-Pass');
   });
 
-  it('does not fall back to unconfirmed 2026-12-06 date on Dashboard or Firestore defaults', () => {
-    expect(dashboardSrc).not.toContain('2026-12-06');
-    expect(dashboardSrc).toContain('Event Date To Be Announced');
-    expect(firestoreLibSrc).not.toContain('2026-12-06');
+  it('uses authoritative event date 6 December 2026, 1 pair of shoes for Athletics, and removes WhatsApp group and browser notifications', () => {
+    expect(dashboardSrc).not.toContain('Event Date To Be Announced');
+    expect(landingPageSrc).not.toContain('Date To Be Announced');
+    expect(landingPageSrc).toContain('EVENT_DATE_FULL_DISPLAY');
+    expect(dashboardSrc).toContain('EVENT_DATE_FULL_DISPLAY');
+    expect(firestoreLibSrc).toContain('EVENT_DATE_ISO');
+
+    // Athletics displays finalized pair allocation without ambiguity notes
+    const athletics = OFFICIAL_SPORTS.find((s) => s.id === 'athletics');
+    expect(athletics?.equipmentRequirements).toBe('1 pair of shoes per participant');
+    expect(athletics?.allocation?.summary).toBe('1 pair of shoes per participant');
+    expect(athletics?.allocation?.confirmationRequired).toBeFalsy();
+
+    // WhatsApp group / invite UI and links completely removed across public, student & admin settings
+    for (const content of [landingPageSrc, dashboardSrc, squadHubSrc, myTeamSrc, helpersSrc]) {
+      expect(content.toLowerCase()).not.toContain('whatsapp');
+    }
+    expect(adminSettingsSrc).not.toContain('Official WhatsApp Group Invitation Link');
+
+    // Browser Notification UI & permission prompts completely removed
+    expect(studentSettingsSrc).not.toContain('Browser Notifications');
+    expect(studentSettingsSrc).not.toContain('requestPermission');
   });
 
   it('implements progressive svh/dvh viewport units and safe-area insets without bare min-h-screen', () => {

@@ -1,5 +1,11 @@
 import type { EventSettings, SportData } from '../store/appStore';
-import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
+import {
+  EVENT_DATE_DISPLAY,
+  EVENT_DATE_FULL_DISPLAY,
+  EVENT_DATE_ISO,
+  RETRO_OFFICIAL_IDENTITY,
+} from '../data/officialProgramme';
+import { OFFICIAL_SPORTS } from '../data/officialSports';
 
 export function nanoid(length = 21): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -52,9 +58,41 @@ export function formatStudentAcademic(student?: {
 
 export function formatDate(date: Date | string | null | undefined): string {
   if (!date) return '—';
-  const d = typeof date === 'string' ? new Date(date) : date;
+  const d =
+    typeof date === 'string'
+      ? parseEventDateTargetIST(date) || new Date(date)
+      : date;
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
+  return d.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatEventDate(
+  rawDate?: Date | string | null,
+  options: { includeWeekday?: boolean } = {}
+): string {
+  const source =
+    typeof rawDate === 'string'
+      ? rawDate.trim() || EVENT_DATE_ISO
+      : rawDate || EVENT_DATE_ISO;
+  const d =
+    typeof source === 'string'
+      ? parseEventDateTargetIST(source) || new Date(source)
+      : source;
+  if (Number.isNaN(d.getTime())) {
+    return options.includeWeekday ? EVENT_DATE_FULL_DISPLAY : EVENT_DATE_DISPLAY;
+  }
+  return d.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    ...(options.includeWeekday ? { weekday: 'long' } : {}),
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 export function formatDateTime(date: Date | string | null | undefined): string {
@@ -239,6 +277,21 @@ export function getPublicActiveSports(sports: SportData[]): SportData[] {
     if (seenNames.has(nameLower)) continue;
 
     seenNames.add(nameLower);
+    if (idLower === 'athletics') {
+      const canonicalAthletics = OFFICIAL_SPORTS.find((s) => s.id === 'athletics');
+      if (canonicalAthletics) {
+        result.push({
+          ...sport,
+          allocation: canonicalAthletics.allocation,
+          equipmentRequirements: canonicalAthletics.equipmentRequirements,
+          description:
+            !sport.description || /await organiser confirmation|1 shoe/i.test(sport.description)
+              ? canonicalAthletics.description
+              : sport.description,
+        });
+        continue;
+      }
+    }
     result.push(sport);
   }
   return result;
@@ -394,10 +447,4 @@ export function buildStudentQrPayload(
     uid: student.uid,
     hash: student.studentQrHash,
   });
-}
-
-export function buildWhatsAppInviteUrl(teamName: string, code: string, sportName?: string): string {
-  const sportLabel = sportName ? `${sportName} ` : '';
-  const text = `Join my ${sportLabel}team "${teamName}" on RETRO! Use team code ${code} inside Squads to request a spot.`;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

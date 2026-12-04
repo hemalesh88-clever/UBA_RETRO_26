@@ -16,7 +16,6 @@ import {
   Clock,
   HelpCircle,
   Lock,
-  MessageCircle,
   QrCode,
   Rotate3d,
   ShieldCheck,
@@ -40,17 +39,21 @@ import {
 import { CountUpNumber, MagneticWrap } from '../components/ui/MotionPrimitives';
 import { getOfficialSportAllocationSpec } from '../data/officialSports';
 import {
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_DISPLAY,
+  EVENT_DATE_FULL_DISPLAY,
+  EVENT_DATE_ISO,
   OFFICIAL_EVENT_PROGRAMME,
   RETRO_OFFICIAL_IDENTITY,
   type OfficialProgrammeItem,
 } from '../data/officialProgramme';
 import { useAppStore, type SportData } from '../store/appStore';
 import {
+  formatEventDate,
   getPublicActiveSports,
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
-  sanitizeExternalUrl,
 } from '../utils/helpers';
 
 type ArenaFilter = 'all' | 'outdoor' | 'indoor';
@@ -141,9 +144,14 @@ export default function LandingPage() {
   };
 
   const countdownTarget =
-    eventSettings?.countdownTarget?.trim() || eventSettings?.eventDate?.trim() || '';
+    eventSettings?.countdownTarget?.trim() ||
+    eventSettings?.eventDate?.trim() ||
+    EVENT_COUNTDOWN_TARGET_IST;
+  const eventDateDisplay = formatEventDate(eventSettings?.eventDate || EVENT_DATE_ISO, {
+    includeWeekday: true,
+  });
+  const eventDateShort = formatEventDate(eventSettings?.eventDate || EVENT_DATE_ISO);
   const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
-  const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
   const teamSportsCount = useMemo(
@@ -217,7 +225,7 @@ export default function LandingPage() {
     },
     {
       q: 'How do team sports (11 / 12) and equipment kits work?',
-      a: 'Cricket (11 players), Throwball (12 players — 1 ball & 1 net), and Volleyball (12 players — 1 ball & 1 net) allocate 1 kit per qualifying full squad. Athletics and Badminton provide individual gear per athlete.',
+      a: 'Cricket (11 players), Throwball (12 players — 1 ball & 1 net), and Volleyball (12 players — 1 ball & 1 net) allocate 1 kit per qualifying full squad. Athletics allocates 1 pair of shoes per participant, and Badminton allocates 1 shuttlecock & 1 racket per participant.',
     },
     {
       q: 'What unlocks my Unique QR Pass, and can it be shared?',
@@ -375,24 +383,13 @@ export default function LandingPage() {
                     Participant Login
                   </Link>
                 </MagneticWrap>
-                {whatsappLink && (
-                  <a
-                    href={whatsappLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-2.5 min-h-[44px] rounded-2xl border border-[#FFF4E8]/30 bg-shell/75 text-[#FFF4E8] hover:bg-shell transition-colors whitespace-nowrap"
-                  >
-                    <MessageCircle className="w-4 h-4 text-brand-light" />
-                    WhatsApp
-                  </a>
-                )}
               </motion.div>
 
-              {/* Glass Status Strip / Optional Countdown */}
+              {/* Glass Status Strip / Live IST Countdown */}
               <div className="mt-6 pt-5 border-t border-white/15 max-w-xl">
                 <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light mb-2.5">
                   <Calendar className="w-3.5 h-3.5" />
-                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · Date To Be Announced (IST)
+                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · {eventDateDisplay || EVENT_DATE_FULL_DISPLAY} (IST)
                 </div>
                 {countdownTarget ? (
                   <Countdown target={countdownTarget} />
@@ -400,10 +397,10 @@ export default function LandingPage() {
                   <div className="grid grid-cols-3 gap-2 sm:gap-3 rounded-2xl bg-[#0B0F14]/55 backdrop-blur-md border border-brand-light/25 p-3">
                     <div>
                       <div className="font-display text-base sm:text-lg font-bold text-[#FFF4E8] tabular-nums leading-none">
-                        {String(activeSports.length).padStart(2, '0')} Sports
+                        {eventDateShort || EVENT_DATE_DISPLAY}
                       </div>
                       <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
-                        {teamSportsCount} Team · {individualSportsCount} Individual
+                        Official Event Date
                       </div>
                     </div>
                     <div className="border-l border-white/15 pl-2.5 sm:pl-3">
@@ -416,10 +413,10 @@ export default function LandingPage() {
                     </div>
                     <div className="border-l border-white/15 pl-2.5 sm:pl-3">
                       <div className="font-display text-base sm:text-lg font-bold text-[#FFF4E8] leading-none">
-                        Unique QR
+                        {String(activeSports.length).padStart(2, '0')} Sports
                       </div>
                       <div className="text-[10px] text-[#FFF4E8]/70 mt-1">
-                        One-Time Pass Lock
+                        {teamSportsCount} Team · {individualSportsCount} Individual
                       </div>
                     </div>
                   </div>
@@ -772,11 +769,18 @@ export default function LandingPage() {
                 Chronological festival timeline — ceremony, cultural showcases, traditional martial arts, hospitality, and guest appearance.
               </p>
             </div>
-            <div className="text-xs text-charcoal-muted">
-              Special Guest:{' '}
-              <strong className="text-brand-ink font-semibold">
-                {RETRO_OFFICIAL_IDENTITY.specialGuest}
-              </strong>
+            <div className="text-xs text-charcoal-muted flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                Event Date:{' '}
+                <strong className="text-forest font-semibold">{eventDateDisplay}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                Special Guest:{' '}
+                <strong className="text-brand-ink font-semibold">
+                  {RETRO_OFFICIAL_IDENTITY.specialGuest}
+                </strong>
+              </span>
             </div>
           </div>
 
@@ -900,10 +904,10 @@ export default function LandingPage() {
 
                   <ul className="space-y-2.5 text-xs text-charcoal mt-5 pt-4 border-t border-stone">
                     {[
-                      `Primary portal identity: ${RETRO_OFFICIAL_IDENTITY.primaryBrand}.`,
+                      `Event Date: ${eventDateDisplay} (${RETRO_OFFICIAL_IDENTITY.primaryBrand}).`,
                       'Festival programme timings are separate from sports fixture brackets.',
                       'Team kits (Cricket 11, Throwball 12, Volleyball 12) require full squads.',
-                      'Exact date and street venue remain omitted until published officially.',
+                      'Venue location details will be announced separately.',
                     ].map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
@@ -1261,16 +1265,6 @@ export default function LandingPage() {
                   className="hover:text-brand-light transition-colors"
                 >
                   {eventSettings.contactEmail}
-                </a>
-              )}
-              {whatsappLink && (
-                <a
-                  href={whatsappLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-brand-light hover:underline"
-                >
-                  WhatsApp
                 </a>
               )}
             </div>

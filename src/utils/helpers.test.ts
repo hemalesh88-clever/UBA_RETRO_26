@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatAuthorizedDomainsLabel,
+  formatEventDate,
   formatStudentAcademic,
   formatStudentPassId,
   buildStudentQrPayload,
@@ -120,6 +121,11 @@ describe('event title, countdown, status badges & image helpers', () => {
     });
     const istParsed = parseEventDateTargetIST('2030-05-15');
     expect(istParsed?.toISOString()).toBe('2030-05-15T02:30:00.000Z');
+    expect(formatEventDate('2026-12-06')).toBe('6 December 2026');
+    expect(formatEventDate('2026-12-06', { includeWeekday: true })).toBe(
+      'Sunday, 6 December 2026'
+    );
+    expect(formatEventDate('')).toBe('6 December 2026');
     const future = new Date(Date.now() + 3600_000 * 5).toISOString();
     const res = getTimeUntil(future);
     expect(res.configured).toBe(true);
@@ -163,7 +169,11 @@ describe('event title, countdown, status badges & image helpers', () => {
       { id: 'solo_12345', name: 'Solo Test Chess', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 99 },
       { id: 'chess', name: 'Chess', description: '', imageUrl: '/sports/chess.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 11 },
     ];
-    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'athletics']);
+    const filtered = getPublicActiveSports(mockList);
+    expect(filtered.map((s) => s.id)).toEqual(['cricket', 'athletics']);
+    const normalizedAthletics = filtered.find((s) => s.id === 'athletics');
+    expect(normalizedAthletics?.equipmentRequirements).toBe('1 pair of shoes per participant');
+    expect(normalizedAthletics?.allocation?.summary).toBe('1 pair of shoes per participant');
   });
 });
 

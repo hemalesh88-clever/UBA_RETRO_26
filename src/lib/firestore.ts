@@ -47,7 +47,11 @@ import {
   normalizePurchasedGoods,
   validatePurchasedGoodsSelection,
 } from '../data/officialGoods';
-import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
+import {
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_ISO,
+  RETRO_OFFICIAL_IDENTITY,
+} from '../data/officialProgramme';
 import {
   EXCLUDED_LEGACY_SPORT_IDS,
   OFFICIAL_ACTIVE_SPORT_IDS,
@@ -114,8 +118,8 @@ const PUBLIC_TTL_MS = 10 * 60 * 1000;
 const TEAM_CACHE_TTL_MS = 30_000;
 const ADMIN_CACHE_TTL_MS = 60_000;
 const PUBLIC_CACHE_TS_KEY = 'retro_public_cache_ts_v1';
-const SETTINGS_STORAGE_KEY = 'retro_settings_cache_v1';
-const SPORTS_STORAGE_KEY = 'retro_sports_cache_v1';
+const SETTINGS_STORAGE_KEY = 'retro_settings_cache_v2';
+const SPORTS_STORAGE_KEY = 'retro_sports_cache_v2';
 
 let settingsCache: { data: EventSettings; expiresAt: number } | null = null;
 let inflightSettingsPromise: Promise<EventSettings> | null = null;
@@ -1165,30 +1169,45 @@ export async function adminUpdateStudent(
 
 const OFFICIAL_SPORTS_BY_ID = new Map(OFFICIAL_SPORTS.map((s) => [s.id, s]));
 
+function normalizeLoadedSportDoc(id: string, raw: Partial<SportData>): SportData {
+  const fallback = OFFICIAL_SPORTS_BY_ID.get(id);
+  const base = {
+    ...raw,
+    id,
+    category: raw.category ?? fallback?.category,
+    disciplines: Array.isArray(raw.disciplines) ? raw.disciplines : fallback?.disciplines,
+  } as SportData;
+
+  if (id === 'athletics' && fallback) {
+    return {
+      ...base,
+      allocation: fallback.allocation,
+      equipmentRequirements: fallback.equipmentRequirements,
+      description:
+        !base.description || /await organiser confirmation|1 shoe/i.test(base.description)
+          ? fallback.description
+          : base.description,
+    };
+  }
+  return base;
+}
+
 export async function getAllSports(): Promise<SportData[]> {
   if (sportsCache && Date.now() < sportsCache.expiresAt) {
     return sportsCache.data;
   }
   const persisted = readLocalCacheWithTtl<SportData[]>(SPORTS_STORAGE_KEY);
   if (persisted && persisted.length > 0) {
-    sportsCache = { data: persisted, expiresAt: Date.now() + PUBLIC_TTL_MS };
-    return persisted;
+    const normalized = persisted.map((s) => normalizeLoadedSportDoc(s.id, s));
+    sportsCache = { data: normalized, expiresAt: Date.now() + PUBLIC_TTL_MS };
+    return normalized;
   }
   if (!inflightSportsPromise) {
     const q = query(collection(db, 'sports'), orderBy('displayOrder'));
     inflightSportsPromise = getDocs(q)
       .then((snap) => {
         const list = snap.docs
-          .map((d) => {
-            const raw = d.data() as Partial<SportData>;
-            const fallback = OFFICIAL_SPORTS_BY_ID.get(d.id);
-            return {
-              ...raw,
-              id: d.id,
-              category: raw.category ?? fallback?.category,
-              disciplines: Array.isArray(raw.disciplines) ? raw.disciplines : fallback?.disciplines,
-            } as SportData;
-          })
+          .map((d) => normalizeLoadedSportDoc(d.id, d.data() as Partial<SportData>))
           .filter((s) => s.active !== false);
         sportsCache = { data: list, expiresAt: Date.now() + PUBLIC_TTL_MS };
         writeLocalCacheTtl(SPORTS_STORAGE_KEY, list);
@@ -1204,7 +1223,7 @@ export async function getAllSports(): Promise<SportData[]> {
 export async function getAllSportsAdmin(): Promise<SportData[]> {
   const q = query(collection(db, 'sports'), orderBy('displayOrder'));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id } as SportData));
+  return snap.docs.map((d) => normalizeLoadedSportDoc(d.id, d.data() as Partial<SportData>));
 }
 
 export async function createSport(data: Omit<SportData, 'id'>, actorId?: string): Promise<string> {
@@ -1266,6 +1285,7 @@ export async function initializeDefaultSports(
 
       const needsSync =
         existingDoc.name !== sport.name ||
+        existingDoc.description !== sport.description ||
         existingDoc.category !== sport.category ||
         existingDoc.displayOrder !== sport.displayOrder ||
         existingDoc.active !== true ||
@@ -3279,8 +3299,8 @@ export const DEFAULT_EVENT_SETTINGS: EventSettings = {
   officialTitlePublished: true,
   eventDescription:
     `${RETRO_OFFICIAL_IDENTITY.primaryBrand} — ${RETRO_OFFICIAL_IDENTITY.officialEventTitle} featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside the official festival programme and Virtual QR E-Pass verification.`,
-  eventDate: '',
-  countdownTarget: '',
+  eventDate: EVENT_DATE_ISO,
+  countdownTarget: EVENT_COUNTDOWN_TARGET_IST,
   clubInfo: RETRO_OFFICIAL_IDENTITY.organisingAssociation,
   collegeName: '',
   contactEmail: '',
@@ -3302,6 +3322,8 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
       const normalized: EventSettings = {
         ...persisted,
         officialEventTitle: normalizeOfficialEventTitle(persisted.officialEventTitle),
+        eventDate: persisted.eventDate?.trim() || EVENT_DATE_ISO,
+        countdownTarget: persisted.countdownTarget?.trim() || EVENT_COUNTDOWN_TARGET_IST,
       };
       settingsCache = { data: normalized, expiresAt: Date.now() + PUBLIC_TTL_MS };
       return normalized;
@@ -3316,6 +3338,8 @@ export async function getEventSettings(forceRefresh = false): Promise<EventSetti
         const merged: EventSettings = {
           ...raw,
           officialEventTitle: normalizeOfficialEventTitle(raw.officialEventTitle),
+          eventDate: raw.eventDate?.trim() || EVENT_DATE_ISO,
+          countdownTarget: raw.countdownTarget?.trim() || EVENT_COUNTDOWN_TARGET_IST,
         };
         settingsCache = { data: merged, expiresAt: Date.now() + PUBLIC_TTL_MS };
         writeLocalCacheTtl(SETTINGS_STORAGE_KEY, merged);

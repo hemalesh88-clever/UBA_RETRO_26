@@ -22,7 +22,6 @@ import {
   type TeamRequestData,
 } from '../../store/appStore';
 import {
-  buildWhatsAppInviteUrl,
   getSportById,
   getSportFallbackImage,
   getSportImage,
@@ -46,7 +45,6 @@ import {
   RefreshCw,
   X,
   ShieldCheck,
-  MessageCircle,
   UserCheck,
   Edit2,
 } from 'lucide-react';
@@ -520,19 +518,8 @@ export default function MyTeamPage() {
                         className="btn-secondary py-2 px-3.5 text-xs"
                       >
                         {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
-                        {copied ? 'Copied' : 'Copy'}
+                        {copied ? 'Copied Invite Code' : 'Copy Invite Code'}
                       </button>
-                      {isLeader && team.status === 'incomplete' && (
-                        <a
-                          href={buildWhatsAppInviteUrl(team.name, team.code, sport?.name)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-secondary py-2 px-3.5 text-xs border-success/45 text-success hover:bg-success/10"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          Invite via WhatsApp
-                        </a>
-                      )}
                     </div>
 
                     {/* Progress */}

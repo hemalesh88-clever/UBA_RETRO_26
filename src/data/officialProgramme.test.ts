@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   APP_NAME,
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_DISPLAY,
+  EVENT_DATE_FULL_DISPLAY,
+  EVENT_DATE_ISO,
   EVENT_NAME,
   EVENT_TIMEZONE,
   OFFICIAL_EVENT_PROGRAMME,
@@ -8,12 +12,19 @@ import {
 } from './officialProgramme';
 
 describe('RETRO Official Identity & Event Programme', () => {
-  it('maintains RETRO as primary identity with canonical LEGEND STUDENT FESTIVAL – 2026 event title', () => {
+  it('maintains RETRO as primary identity with canonical LEGEND STUDENT FESTIVAL – 2026 event title and confirmed date', () => {
     expect(APP_NAME).toBe('RETRO');
     expect(EVENT_NAME).toBe('LEGEND STUDENT FESTIVAL – 2026');
     expect(EVENT_TIMEZONE).toBe('Asia/Kolkata');
+    expect(EVENT_DATE_ISO).toBe('2026-12-06');
+    expect(EVENT_COUNTDOWN_TARGET_IST).toBe('2026-12-06T08:00:00+05:30');
+    expect(EVENT_DATE_DISPLAY).toBe('6 December 2026');
+    expect(EVENT_DATE_FULL_DISPLAY).toBe('Sunday, 6 December 2026');
     expect(RETRO_OFFICIAL_IDENTITY.primaryBrand).toBe('RETRO');
     expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).toBe('LEGEND STUDENT FESTIVAL – 2026');
+    expect(RETRO_OFFICIAL_IDENTITY.officialEventDate).toBe('Sunday, 6 December 2026');
+    expect(RETRO_OFFICIAL_IDENTITY.officialEventDateShort).toBe('6 December 2026');
+    expect(RETRO_OFFICIAL_IDENTITY.officialEventDateIso).toBe('2026-12-06');
     expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).not.toContain('LENGEND');
     expect(RETRO_OFFICIAL_IDENTITY.officialEventTitle).not.toContain('RETRO');
     expect(RETRO_OFFICIAL_IDENTITY.specialGuest).toBe('Legend Saravanan');

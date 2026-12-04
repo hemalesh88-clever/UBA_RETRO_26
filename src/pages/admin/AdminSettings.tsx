@@ -71,7 +71,7 @@ export default function AdminSettings() {
     }
     setSaving(true);
     try {
-      const normalizedForm: EventSettings = { ...form, authorizedDomains: [] };
+      const normalizedForm: EventSettings = { ...form, whatsappLink: '', authorizedDomains: [] };
       await updateEventSettings(normalizedForm, user?.uid);
       setForm(normalizedForm);
       setEventSettings(normalizedForm);
@@ -209,17 +209,17 @@ export default function AdminSettings() {
                 value={form.countdownTarget}
                 onChange={(e) => setForm((f) => ({ ...f, countdownTarget: e.target.value }))}
                 className="input-field font-mono text-sm"
-                placeholder="YYYY-MM-DDTHH:mm:ss+05:30"
+                placeholder="2026-12-06T08:00:00+05:30"
               />
             </div>
           </div>
           </div>
         </div>
 
-        {/* Event Contact & Official WhatsApp */}
+        {/* Event Contact & Organizer Details */}
         <div className="card">
           <h2 className="text-forest font-display text-xl uppercase mb-4">
-            Event Contact &amp; Official WhatsApp
+            Event Contact &amp; Organizer Details
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -256,15 +256,6 @@ export default function AdminSettings() {
                 onChange={(e) => setForm((f) => ({ ...f, contactPhone: e.target.value }))}
                 className="input-field"
                 placeholder="+91 ..."
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="label">Official WhatsApp Group Invitation Link</label>
-              <input
-                value={form.whatsappLink}
-                onChange={(e) => setForm((f) => ({ ...f, whatsappLink: e.target.value }))}
-                className="input-field"
-                placeholder="https://chat.whatsapp.com/..."
               />
             </div>
           </div>

@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   QrCode,
-  MessageCircle,
   ChevronRight,
   Dumbbell,
+  Calendar,
   Clock,
   Sparkles,
   Edit2,
@@ -28,7 +28,7 @@ import StudentEPassCard from '../../components/student/StudentEPassCard';
 import SportIcon from '../../components/ui/SportIcon';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
-  formatDate,
+  formatEventDate,
   getDisplayEventTitle,
   getPublicActiveSports,
   getSportById,
@@ -37,11 +37,16 @@ import {
   getSportImage,
   getTimeUntil,
   normalizeMobile,
-  sanitizeExternalUrl,
   validateIndianMobile,
 } from '../../utils/helpers';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
-import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
+import {
+  EVENT_COUNTDOWN_TARGET_IST,
+  EVENT_DATE_DISPLAY,
+  EVENT_DATE_FULL_DISPLAY,
+  EVENT_DATE_ISO,
+  RETRO_OFFICIAL_IDENTITY,
+} from '../../data/officialProgramme';
 
 function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?: string }) {
   const [countdown, setCountdown] = useState(() => getTimeUntil(target));
@@ -56,10 +61,10 @@ function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?:
     return (
       <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/40 rounded-2xl p-3 sm:p-3.5 shadow-inner shadow-black/25 flex flex-col gap-1 max-w-[260px]">
         <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
-          <Clock className="w-3.5 h-3.5" /> Official Schedule · IST
+          <Calendar className="w-3.5 h-3.5" /> Official Event Date · IST
         </div>
         <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight">
-          Event Date To Be Announced
+          {dateLabel || EVENT_DATE_FULL_DISPLAY}
         </div>
         <div className="text-[11px] text-[#FFF4E8]/75">
           Check the Programme section for event-day timings.
@@ -72,7 +77,7 @@ function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?:
     return (
       <div className="bg-shell-deep/80 backdrop-blur-md border border-brand-light/45 rounded-2xl p-3 sm:p-3.5 shadow-inner shadow-black/25 flex flex-col gap-1 max-w-[260px]">
         <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
-          <span className="w-1.5 h-1.5 rounded-full bg-brand-light" /> {dateLabel || 'Festival Schedule'}
+          <Clock className="w-3.5 h-3.5" /> {dateLabel || EVENT_DATE_DISPLAY}
         </div>
         <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight">
           Event Day · Asia/Kolkata
@@ -164,9 +169,14 @@ export default function StudentDashboard() {
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
   const sportData = getSportById(studentProfile?.selectedSport, sports);
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
-  const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
   const countdownTarget =
-    eventSettings?.countdownTarget?.trim() || eventSettings?.eventDate?.trim() || '';
+    eventSettings?.countdownTarget?.trim() ||
+    eventSettings?.eventDate?.trim() ||
+    EVENT_COUNTDOWN_TARGET_IST;
+  const formattedEventDate = formatEventDate(eventSettings?.eventDate || EVENT_DATE_ISO);
+  const formattedFullEventDate = formatEventDate(eventSettings?.eventDate || EVENT_DATE_ISO, {
+    includeWeekday: true,
+  });
 
   const hasEPass = Boolean(
     studentProfile?.studentQrCredentialId &&
@@ -337,7 +347,7 @@ export default function StudentDashboard() {
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
                 <span className="text-brand-light font-bold uppercase tracking-[0.16em]">
-                  {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
+                  {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · {formattedFullEventDate}
                 </span>
               </div>
 
@@ -368,7 +378,7 @@ export default function StudentDashboard() {
             </div>
 
             <div className="flex-shrink-0 lg:self-center">
-              <DashboardCountdown key={countdownTarget} target={countdownTarget} dateLabel={eventSettings?.eventDate ? formatDate(eventSettings.eventDate) : undefined} />
+              <DashboardCountdown key={countdownTarget} target={countdownTarget} dateLabel={formattedEventDate} />
             </div>
           </div>
         </motion.div>
@@ -743,50 +753,6 @@ export default function StudentDashboard() {
               );
             })}
           </div>
-        </div>
-
-        {/* Official WhatsApp Group CTA */}
-        <div>
-          {whatsappLink ? (
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-between p-5 bg-shell text-[#FFF4E8] border border-brand-light/40 rounded-2xl hover:bg-shell-surface transition-all group shadow-theme-md"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white/10 border border-brand-light/40 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <MessageCircle className="w-6 h-6 text-brand-light" />
-                </div>
-                <div>
-                  <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide">
-                    JOIN OFFICIAL WHATSAPP GROUP
-                  </div>
-                  <div className="text-[#FFF4E8]/80 text-sm">
-                    Receive official schedules, reporting times, and event announcements directly from RETRO coordinators.
-                  </div>
-                </div>
-              </div>
-              <ChevronRight className="w-5 h-5 text-brand-light group-hover:translate-x-1 transition-transform flex-shrink-0" />
-            </a>
-          ) : (
-            <div className="flex items-center justify-between p-5 bg-cream-surface border border-stone rounded-2xl">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-stone/50 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <MessageCircle className="w-6 h-6 text-charcoal-muted" />
-                </div>
-                <div>
-                  <div className="font-display text-lg font-bold text-forest uppercase tracking-wide">
-                    JOIN OFFICIAL WHATSAPP GROUP
-                  </div>
-                  <div className="text-charcoal-muted text-sm">
-                    Official WhatsApp invite link will appear here once published by the administrator.
-                  </div>
-                </div>
-              </div>
-              <span className="text-xs font-medium text-charcoal-muted whitespace-nowrap">Coming soon</span>
-            </div>
-          )}
         </div>
       </div>
 

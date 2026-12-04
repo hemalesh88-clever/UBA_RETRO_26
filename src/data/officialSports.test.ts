@@ -106,9 +106,11 @@ describe('Official RETRO Five-Sport Catalogue & Allocation Rules', () => {
     expect(athletics?.description.toLowerCase()).not.toMatch(/sprint|relay|distance/);
 
     const athleticsSpec = getOfficialSportAllocationSpec('athletics');
-    expect(athleticsSpec?.items).toEqual([{ name: 'Shoe', quantity: 1, confirmationRequired: true }]);
-    expect(athleticsSpec?.confirmationRequired).toBe(true);
-    expect(athleticsSpec?.summary.toLowerCase()).toContain('pending');
+    expect(athleticsSpec?.items).toEqual([{ name: 'Pair of Shoes', quantity: 1 }]);
+    expect(athleticsSpec?.confirmationRequired).toBeFalsy();
+    expect(athleticsSpec?.summary).toBe('1 pair of shoes per participant');
+    expect(athletics?.equipmentRequirements).toBe('1 pair of shoes per participant');
+    expect(athletics?.description.toLowerCase()).not.toContain('await organiser confirmation');
 
     const badmintonSpec = getOfficialSportAllocationSpec('badminton');
     expect(badmintonSpec?.items).toEqual([
@@ -183,7 +185,7 @@ describe('Official RETRO Five-Sport Catalogue & Allocation Rules', () => {
     expect(athletics.expectedUnits).toBe(3);
     expect(athletics.distributedUnits).toBe(1);
     expect(athletics.pendingUnits).toBe(2);
-    expect(athletics.confirmationRequired).toBe(true);
+    expect(athletics.confirmationRequired).toBe(false);
 
     expect(badminton.participantsCount).toBe(2);
     expect(badminton.itemTotals).toEqual([
