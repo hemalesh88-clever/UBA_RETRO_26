@@ -288,18 +288,28 @@ export default function LandingPage() {
                 <div className="w-16 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mt-2" />
               </motion.div>
 
-              <motion.h1
+              <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.42, ease: EASE_CURVE }}
-                className="leading-none drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]"
+                className="relative inline-block leading-none"
               >
-                <span className="sr-only">{RETRO_OFFICIAL_IDENTITY.primaryBrand}</span>
-                <RetroWordmark
-                  className="h-16 sm:h-24 md:h-28 xl:h-32 w-auto max-w-[92vw]"
-                  alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-x-6 -inset-y-3 blur-2xl opacity-55"
+                  style={{
+                    background:
+                      'radial-gradient(ellipse at 36% 52%, rgba(255,106,0,0.34), rgba(255,193,7,0.12) 48%, transparent 72%)',
+                  }}
                 />
-              </motion.h1>
+                <h1 className="relative drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]">
+                  <span className="sr-only">{RETRO_OFFICIAL_IDENTITY.primaryBrand}</span>
+                  <RetroWordmark
+                    className="h-16 sm:h-24 md:h-28 xl:h-32 w-auto max-w-[92vw]"
+                    alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
+                  />
+                </h1>
+              </motion.div>
 
               <motion.p
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -665,27 +675,53 @@ export default function LandingPage() {
               No sports match &ldquo;{arenaSearch}&rdquo;. Try clearing your filter.
             </div>
           ) : (
-            <SportsTrackCarousel
-              sports={filteredSports}
-              activeSportId={activeSport?.id}
-              filterKey={arenaFilter}
-              onSelectSport={setActiveSport}
-            />
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-charcoal-muted">
+                <span>
+                  {activeSport ? (
+                    <>
+                      Inspecting <strong className="text-brand-ink">{activeSport.name}</strong> —{' '}
+                      {getOfficialSportAllocationSpec(activeSport.id)?.summary || activeSport.description}
+                    </>
+                  ) : (
+                    <>
+                      Showing <strong className="text-charcoal">{filteredSports.length}</strong> official{' '}
+                      {arenaFilter === 'all' ? 'disciplines' : `${arenaFilter} disciplines`} · Select any sport to inspect its kit allocation.
+                    </>
+                  )}
+                </span>
+                {activeSport && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveSport(null)}
+                    className="text-brand-ink hover:text-brand font-semibold underline underline-offset-4"
+                  >
+                    Clear selection
+                  </button>
+                )}
+              </div>
+              <SportsTrackCarousel
+                sports={filteredSports}
+                activeSportId={activeSport?.id}
+                filterKey={arenaFilter}
+                onSelectSport={setActiveSport}
+              />
+            </div>
           )}
         </motion.div>
       </section>
 
-      {/* ─── BAND 3: OFFICIAL EVENT PROGRAMME & EVENT BRIEF (BALANCED 2x4 + LUMINOUS PANEL) ─── */}
+      {/* ─── BAND 3: ANIMATED CONNECTED OFFICIAL EVENT PROGRAMME TIMELINE ─── */}
       <section id="schedule" className="relative py-14 sm:py-18 bg-cream overflow-hidden">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse at 22% 14%, rgba(255,164,71,0.10), transparent 52%), radial-gradient(ellipse at 84% 76%, rgba(255,106,0,0.06), transparent 50%)',
+              'radial-gradient(ellipse at 22% 14%, rgba(255,164,71,0.12), transparent 52%), radial-gradient(ellipse at 84% 76%, rgba(255,106,0,0.07), transparent 50%)',
           }}
         />
         <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-1.5 flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-brand" />
@@ -694,7 +730,7 @@ export default function LandingPage() {
               <div className="w-16 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mb-2" />
               <h2 className="section-title">Official Event Programme</h2>
               <p className="section-subtitle">
-                Cultural, martial arts, hospitality, and guest timings — distinct from competitive sports match fixtures.
+                Chronological festival timeline — ceremony, cultural showcases, traditional martial arts, hospitality, and guest appearance.
               </p>
             </div>
             <div className="text-xs text-charcoal-muted">
@@ -705,58 +741,83 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-6 items-stretch">
-            {/* 2x4 Balanced Programme Grid */}
-            <div className="lg:col-span-8 grid sm:grid-cols-2 gap-3">
-              {OFFICIAL_EVENT_PROGRAMME.map((slot, idx) => {
-                const selected = activeScheduleIdx === idx;
-                const featured =
-                  slot.id === 'prog-photo-session' || slot.id === 'prog-welcome';
-                return (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    onClick={() => setActiveScheduleIdx(idx)}
-                    className={`group w-full text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-2.5 hover:-translate-y-0.5 ${
-                      selected
-                        ? 'bg-cream-elevated border-brand ring-2 ring-brand/25 shadow-theme-glow'
-                        : featured
-                          ? 'bg-cream-surface border-brand/40 hover:border-brand hover:shadow-theme-glow'
-                          : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-md'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 w-full">
+          <div className="grid lg:grid-cols-12 gap-7 items-start">
+            {/* Connected Vertical Timeline Spine */}
+            <div className="lg:col-span-7 relative pl-7 sm:pl-9">
+              <div
+                aria-hidden="true"
+                className="absolute left-2.5 sm:left-3.5 top-5 bottom-5 w-[2px] rounded-full bg-gradient-to-b from-brand via-brand-light/70 to-brand-amber"
+              />
+
+              <div className="space-y-3">
+                {OFFICIAL_EVENT_PROGRAMME.map((slot, idx) => {
+                  const selected = activeScheduleIdx === idx;
+                  const featured =
+                    slot.id === 'prog-photo-session' || slot.id === 'prog-welcome';
+                  return (
+                    <motion.div
+                      key={slot.id}
+                      initial={prefersReducedMotion ? false : { opacity: 0, x: -10 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, amount: 0.1 }}
+                      transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.24), ease: EASE_CURVE }}
+                      className="relative"
+                    >
+                      {/* Timeline Node Marker */}
                       <span
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold tabular-nums transition-colors ${
+                        aria-hidden="true"
+                        className={`absolute -left-[23px] sm:-left-[27px] top-5 w-3.5 h-3.5 rounded-full border-2 transition-all duration-200 ${
                           selected
-                            ? 'bg-brand text-white shadow-theme-accent'
+                            ? 'bg-brand border-white dark:border-[#0B0F14] scale-125 shadow-[0_0_12px_rgba(255,106,0,0.75)]'
                             : featured
-                              ? 'bg-brand-highlight text-brand-ink border border-brand/40'
-                              : 'bg-brand-highlight text-brand-ink border border-brand/25'
+                              ? 'bg-brand-amber border-brand'
+                              : 'bg-cream-surface border-brand/60'
+                        }`}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveScheduleIdx(idx)}
+                        className={`group w-full text-left p-4 rounded-2xl border transition-all duration-200 ${
+                          selected
+                            ? 'bg-cream-elevated border-brand ring-2 ring-brand/25 shadow-theme-glow'
+                            : featured
+                              ? 'bg-cream-surface border-brand/40 hover:border-brand hover:shadow-theme-glow hover:-translate-y-0.5'
+                              : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-md hover:-translate-y-0.5'
                         }`}
                       >
-                        {slot.time}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-charcoal-muted">
-                        {featured && <Sparkles className="w-3 h-3 text-brand-amber" />}
-                        {PROGRAMME_CATEGORY_LABELS[slot.category]}
-                      </span>
-                    </div>
-                    <div>
-                      <h3 className="font-display text-base sm:text-lg text-charcoal group-hover:text-brand-ink uppercase leading-tight transition-colors">
-                        {slot.title}
-                      </h3>
-                      <p className="text-xs text-charcoal-muted mt-1 leading-relaxed">
-                        {slot.details}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                          <div className="flex items-start sm:items-center gap-2 min-w-0">
+                            <span
+                              className={`px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold tabular-nums whitespace-nowrap flex-shrink-0 transition-colors ${
+                                selected
+                                  ? 'bg-brand text-white shadow-theme-accent'
+                                  : 'bg-brand-highlight text-brand-ink border border-brand/25'
+                              }`}
+                            >
+                              {slot.time}
+                            </span>
+                            <h3 className="font-display text-base sm:text-lg text-charcoal group-hover:text-brand-ink uppercase leading-snug transition-colors">
+                              {slot.title}
+                            </h3>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-charcoal-muted">
+                            {featured && <Sparkles className="w-3 h-3 text-brand-amber" />}
+                            {PROGRAMME_CATEGORY_LABELS[slot.category]}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
+                          {slot.details}
+                        </p>
+                      </button>
+                    </motion.div>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Integrated Theme-Aware Official Event Information Panel */}
-            <div className="lg:col-span-4 flex">
+            {/* Sticky Theme-Integrated Official Event Information Panel */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24">
               <div className="card-featured relative overflow-hidden w-full p-6 sm:p-7 flex flex-col justify-between text-charcoal">
                 <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
                 <div>
@@ -766,7 +827,7 @@ export default function LandingPage() {
                   <h3 className="font-display text-2xl font-bold uppercase tracking-wide text-charcoal">
                     {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                   </h3>
-                  <p className="text-xs text-charcoal-muted leading-relaxed mt-2.5">
+                  <p className="text-xs text-charcoal-muted leading-relaxed mt-2">
                     Organised by{' '}
                     <strong className="text-charcoal font-semibold">
                       {RETRO_OFFICIAL_IDENTITY.organisingAssociation}
@@ -777,12 +838,28 @@ export default function LandingPage() {
                     </strong>.
                   </p>
 
+                  {/* Live Focused Timeline Slot Feedback */}
+                  {OFFICIAL_EVENT_PROGRAMME[activeScheduleIdx] && (
+                    <div className="mt-4 p-3.5 rounded-2xl bg-cream border border-brand/30">
+                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-brand-ink">
+                        <span>Selected Programme Slot</span>
+                        <span className="font-mono">{OFFICIAL_EVENT_PROGRAMME[activeScheduleIdx].time}</span>
+                      </div>
+                      <div className="font-display text-base font-bold text-charcoal uppercase mt-1">
+                        {OFFICIAL_EVENT_PROGRAMME[activeScheduleIdx].title}
+                      </div>
+                      <p className="text-xs text-charcoal-muted mt-0.5 leading-snug">
+                        {OFFICIAL_EVENT_PROGRAMME[activeScheduleIdx].details}
+                      </p>
+                    </div>
+                  )}
+
                   <ul className="space-y-2.5 text-xs text-charcoal mt-5 pt-4 border-t border-stone">
                     {[
                       `Primary portal identity: ${RETRO_OFFICIAL_IDENTITY.primaryBrand}.`,
-                      'Team kits (Cricket 11, Throwball 12, Volleyball 12) require full qualifying squads.',
-                      'Individual equipment applies to Athletics & Badminton registrations.',
-                      'Exact date and street venue remain omitted until published on the official bulletin.',
+                      'Festival programme timings are separate from sports fixture brackets.',
+                      'Team kits (Cricket 11, Throwball 12, Volleyball 12) require full squads.',
+                      'Exact date and street venue remain omitted until published officially.',
                     ].map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />

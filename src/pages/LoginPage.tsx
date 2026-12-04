@@ -20,10 +20,10 @@ import {
 } from '../lib/savedAccounts';
 import { useAppStore } from '../store/appStore';
 import {
-  getDisplayEventTitle,
   normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
+import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
 import { LogIn, Eye, EyeOff, Loader2, RefreshCw } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
@@ -91,7 +91,6 @@ export default function LoginPage() {
   };
 
   const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
-  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,11 +258,12 @@ export default function LoginPage() {
     : null;
 
   return (
-    <div className="rounded-[34px]">
-      <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-theme-lg">
+    <div className="rounded-[30px]">
+      <div className="relative overflow-hidden rounded-[30px] card-featured p-5 sm:p-6">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
         <div className="mb-4 text-center">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-ink mb-1.5">
-            {eventTitle} Portal Sign-In
+            {RETRO_OFFICIAL_IDENTITY.primaryBrand} · Portal Sign-In
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal uppercase leading-tight">
             Sign In
@@ -387,8 +387,8 @@ export default function LoginPage() {
 
         <div className="mt-4 pt-3.5 text-center border-t border-stone">
           <div className="text-charcoal-muted text-xs sm:text-sm">
-            New to {eventTitle}?{' '}
-            <Link to="/register" className="text-forest hover:text-gold-ink underline underline-offset-4 transition-colors font-semibold">
+            New to {RETRO_OFFICIAL_IDENTITY.primaryBrand}?{' '}
+            <Link to="/register" className="text-brand-ink hover:text-brand underline underline-offset-4 transition-colors font-semibold">
               Register here
             </Link>
           </div>

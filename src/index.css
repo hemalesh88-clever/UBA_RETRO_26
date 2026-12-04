@@ -20,12 +20,13 @@
     /* ── Gradients ───────────────────────────────────────────────────────────── */
     --gradient-primary: linear-gradient(135deg, #FF6A00 0%, #FFA447 55%, #FFC107 100%);
     --gradient-deep: linear-gradient(135deg, #A43D00 0%, #E65100 55%, #FF6A00 100%);
-    --gradient-warm-surface: linear-gradient(135deg, #FFF4E8 0%, #FFE8D6 55%, #FFFFFF 100%);
+    --gradient-warm-surface: linear-gradient(145deg, #FFF4E8 0%, #FFE8D6 48%, #FFFFFF 100%);
+    --gradient-card-light: linear-gradient(170deg, #FFFFFF 0%, #FFF9F2 100%);
     --gradient-gold-highlight: linear-gradient(120deg, #D84315 0%, #FF6A00 45%, #FFC107 100%);
-    --bg-ambient: radial-gradient(circle at 14% 6%, rgba(255, 164, 71, 0.12), transparent 44%), radial-gradient(circle at 88% 36%, rgba(255, 106, 0, 0.06), transparent 48%);
-    --glass-bg: rgba(255, 255, 255, 0.84);
-    --glass-border: rgba(241, 220, 203, 0.85);
-    --surface-highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    --bg-ambient: radial-gradient(ellipse at 12% 4%, rgba(255, 164, 71, 0.17), transparent 44%), radial-gradient(ellipse at 86% 36%, rgba(255, 106, 0, 0.08), transparent 48%), radial-gradient(ellipse at 50% 92%, rgba(246, 196, 83, 0.10), transparent 54%);
+    --glass-bg: rgba(255, 249, 242, 0.86);
+    --glass-border: rgba(241, 220, 203, 0.90);
+    --surface-highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
     --duration-micro: 180ms;
     --duration-standard: 280ms;
     --duration-entrance: 460ms;
@@ -33,12 +34,12 @@
     /* ── Light Mode Surfaces & Ink ───────────────────────────────────────────── */
     --color-background: #FFF4E8;
     --rgb-bg-main: 255 244 232;
-    --color-secondary-bg: #FFFFFF;
-    --rgb-bg-secondary: 255 255 255;
+    --color-secondary-bg: #FFFBF6;
+    --rgb-bg-secondary: 255 251 246;
     --color-surface: #FFFFFF;
     --rgb-bg-card: 255 255 255;
-    --color-surface-elevated: #FFFFFF;
-    --rgb-bg-elevated: 255 255 255;
+    --color-surface-elevated: #FFF9F3;
+    --rgb-bg-elevated: 255 249 243;
 
     --rgb-highlight: 255 232 214; /* #FFE8D6 */
     --rgb-hover-surface: 255 215 179; /* #FFD7B3 */
@@ -160,10 +161,10 @@
     --rgb-info: 56 189 248;
     --rgb-error: 248 113 113;
 
-    --bg-ambient: radial-gradient(ellipse at 16% 6%, rgba(255, 106, 0, 0.13), transparent 48%), radial-gradient(ellipse at 86% 42%, rgba(255, 193, 7, 0.06), transparent 52%);
-    --glass-bg: rgba(17, 24, 39, 0.80);
-    --glass-border: rgba(255, 164, 71, 0.22);
-    --surface-highlight-inset: inset 0 1px 0 rgba(255, 244, 232, 0.06);
+    --bg-ambient: radial-gradient(ellipse at 14% 5%, rgba(255, 106, 0, 0.16), transparent 46%), radial-gradient(ellipse at 86% 40%, rgba(255, 193, 7, 0.08), transparent 48%), radial-gradient(ellipse at 45% 90%, rgba(216, 67, 21, 0.09), transparent 52%);
+    --glass-bg: rgba(17, 24, 39, 0.82);
+    --glass-border: rgba(255, 164, 71, 0.24);
+    --surface-highlight-inset: inset 0 1px 0 rgba(255, 244, 232, 0.07);
 
     /* ── Dark Mode Shadows ───────────────────────────────────────────────────── */
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.20);
@@ -300,7 +301,13 @@
   .card,
   .card-hover {
     box-shadow: var(--shadow-sm), var(--surface-highlight-inset);
+    background-image: var(--gradient-card-light);
     @apply bg-cream-surface border border-stone rounded-2xl p-3.5 sm:p-5 md:p-6 min-w-0;
+  }
+
+  .dark .card,
+  .dark .card-hover {
+    background-image: linear-gradient(170deg, rgba(28, 38, 51, 0.65) 0%, rgba(21, 28, 38, 0.95) 100%);
   }
 
   .card-hover {

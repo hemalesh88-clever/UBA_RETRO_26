@@ -20,6 +20,50 @@ import SportIcon from './SportIcon';
 
 const SLIDE_EASE = [0.22, 1, 0.36, 1] as const;
 
+interface SportVisualAccent {
+  barClass: string;
+  badgeText: string;
+  overlayGradient: string;
+}
+
+const SPORT_VISUAL_ACCENTS: Record<string, SportVisualAccent> = {
+  cricket: {
+    barClass: 'from-[#D84315] via-[#FF6A00] to-[#FFA447]',
+    badgeText: '11-Player Squad · Kit',
+    overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(216,67,21,0.34), transparent 55%)',
+  },
+  throwball: {
+    barClass: 'from-[#FF6A00] via-[#FFA447] to-[#FFC107]',
+    badgeText: '12-Player Squad · Ball & Net',
+    overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(255,106,0,0.34), transparent 55%)',
+  },
+  volleyball: {
+    barClass: 'from-[#E65100] via-[#FF6A00] to-[#F6C453]',
+    badgeText: '12-Player Squad · Ball & Net',
+    overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(230,81,0,0.34), transparent 55%)',
+  },
+  athletics: {
+    barClass: 'from-[#A43D00] via-[#FF6A00] to-[#FFC107]',
+    badgeText: 'Individual Track · Gear',
+    overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(255,193,7,0.30), transparent 55%)',
+  },
+  badminton: {
+    barClass: 'from-[#FFA447] via-[#FF6A00] to-[#D84315]',
+    badgeText: 'Individual Court · Kit',
+    overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(255,164,71,0.32), transparent 55%)',
+  },
+};
+
+function getSportVisualAccent(sportId: string): SportVisualAccent {
+  return (
+    SPORT_VISUAL_ACCENTS[sportId.toLowerCase()] || {
+      barClass: 'from-brand via-brand-light to-brand-amber',
+      badgeText: 'Official RETRO Sport',
+      overlayGradient: 'radial-gradient(circle at 85% 15%, rgba(255,106,0,0.28), transparent 55%)',
+    }
+  );
+}
+
 interface HeroSportCarouselProps {
   sports: SportData[];
   activeSport: SportData | null;
@@ -584,8 +628,9 @@ export function SportsTrackCarousel({
               const isSelected = activeSportId === sport.id;
               const isTeam = sport.participationModel === 'team';
               const spec = getOfficialSportAllocationSpec(sport.id);
+              const accent = getSportVisualAccent(sport.id);
               return (
-                <div key={sport.id} className="w-[228px] sm:w-[252px] flex-shrink-0">
+                <div key={sport.id} className="w-[234px] sm:w-[258px] flex-shrink-0">
                   <div className="rounded-2xl">
                     <button
                       type="button"
@@ -603,6 +648,9 @@ export function SportsTrackCarousel({
                           : 'border-stone hover:border-brand/75 shadow-theme-md hover:shadow-theme-glow hover:-translate-y-1'
                       }`}
                     >
+                      <div
+                        className={`pointer-events-none absolute inset-x-0 top-0 z-20 h-[3px] bg-gradient-to-r ${accent.barClass}`}
+                      />
                       <img
                         src={getSportImage(sport, 480)}
                         alt={sport.name}
@@ -615,7 +663,11 @@ export function SportsTrackCarousel({
                         }}
                         className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/35 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/35 to-transparent pointer-events-none" />
+                      <div
+                        className="absolute inset-0 opacity-75 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                        style={{ background: accent.overlayGradient }}
+                      />
                       <div className="absolute top-3 left-3 right-3 flex flex-nowrap items-center justify-between gap-1.5 pointer-events-none">
                         <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-shell/90 border border-brand-light/45 text-[10px] sm:text-[11px] font-semibold text-[#FFF4E8] whitespace-nowrap flex-shrink-0">
                           {isTeam ? (
@@ -635,13 +687,20 @@ export function SportsTrackCarousel({
                           {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                         </span>
                       </div>
-                      <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
+                      <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-light">
+                          {accent.badgeText}
+                        </div>
                         <h3 className="font-display text-lg sm:text-xl font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight whitespace-nowrap truncate">
                           {sport.name}
                         </h3>
-                        <p className="text-[#FFF4E8]/85 text-[11px] mt-1 line-clamp-2 min-h-[2rem] leading-4">
+                        <p className="text-[#FFF4E8]/85 text-[11px] line-clamp-2 min-h-[2rem] leading-4">
                           {spec?.summary || sport.description}
                         </p>
+                        <div className="pt-1 flex items-center justify-between text-[10px] font-semibold text-brand-light opacity-85 group-hover:opacity-100">
+                          <span>{isSelected ? 'Inspecting details' : 'Inspect kit & pass'}</span>
+                          <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                        </div>
                       </div>
                     </button>
                   </div>

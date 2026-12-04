@@ -34,7 +34,6 @@ import {
   useAppStore,
 } from '../store/appStore';
 import {
-  getDisplayEventTitle,
   normalizeEmail,
   normalizeMobile,
   normalizeRollNumber,
@@ -151,7 +150,6 @@ export default function RegisterPage() {
 
   const emailPasswordEnabled = eventSettings?.emailPasswordAuthEnabled ?? true;
   const registrationOpen = eventSettings?.registrationOpen ?? true;
-  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
 
   const {
     register,
@@ -629,8 +627,11 @@ export default function RegisterPage() {
   return (
     <>
       <div className="mb-3 text-center">
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-ink mb-1">
+          RETRO · Student Registration
+        </p>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-tight">
-          {isFirstTimeGoogleSetup ? 'One-Time Profile Setup' : `Join ${eventTitle}`}
+          {isFirstTimeGoogleSetup ? 'One-Time Profile Setup' : 'Join RETRO'}
         </h1>
         <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
           {isFirstTimeGoogleSetup
@@ -724,13 +725,14 @@ export default function RegisterPage() {
                 </div>
               )}
 
-              <div className="rounded-[34px]">
+              <div className="rounded-[30px]">
                 <motion.div
                   key={isFirstTimeGoogleSetup ? 'google-complete' : `reg-step-${step}`}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-[34px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-theme-lg"
+                  className="relative overflow-hidden rounded-[30px] card-featured p-4 sm:p-5"
                 >
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
                   <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalid)(e); }}>
                     {(isFirstTimeGoogleSetup || step === 0) && (
                       <div className="space-y-3.5">
