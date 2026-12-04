@@ -37,7 +37,7 @@ import {
 import BrandLogos from '../ui/BrandLogos';
 
 const CONSENT_DECLARATION_TEXT =
-  'I opt to come for this event on 6th December with my own consent and with the complete knowledge and permission of my parents.';
+  'I opt to attend this RETRO event with my own consent and with the complete knowledge and permission of my parents.';
 
 /**
  * Compresses an uploaded signature image onto a white canvas so it stays sharp
@@ -410,7 +410,7 @@ export default function QrAndGoodsContent() {
                 <div className="mt-4 pt-3.5 border-t border-stone flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-cream/70 rounded-xl p-3 border">
                   <div className="space-y-1 min-w-0 text-xs">
                     <div className="font-bold uppercase tracking-wider text-success flex items-center gap-1.5">
-                      <FileSignature className="w-3.5 h-3.5" /> Consent Form Verified (Dec 6)
+                      <FileSignature className="w-3.5 h-3.5" /> Consent Form Verified
                     </div>
                     <div className="text-charcoal-muted text-[11px] flex flex-wrap gap-x-3 gap-y-0.5">
                       <span>Father: {studentProfile.consentForm.fatherMobile}</span>
@@ -688,7 +688,7 @@ export default function QrAndGoodsContent() {
               )}
             </div>
 
-            {/* 6th December Opt-In Consent Checkbox */}
+            {/* Parent-Approved Opt-In Consent Checkbox */}
             <label className="flex items-start gap-3 p-3.5 rounded-xl bg-cream-surface border border-stone-dark cursor-pointer hover:border-forest/60 transition-colors">
               <input
                 type="checkbox"
@@ -747,7 +747,7 @@ export default function QrAndGoodsContent() {
 
           {!isConsentComplete && (
             <div className="text-[11px] text-charcoal-muted bg-cream px-3 py-2 rounded-xl border border-stone">
-              Complete all required <strong>Consent Form</strong> fields (Father&apos;s Mobile, Mother&apos;s Mobile, Signature Upload, and the 6th December confirmation checkbox) to unlock finalization.
+              Complete all required <strong>Consent Form</strong> fields (Father&apos;s Mobile, Mother&apos;s Mobile, Signature Upload, and the Consent confirmation checkbox) to unlock finalization.
             </div>
           )}
 

@@ -44,13 +44,15 @@ import {
 } from '../components/ui/MotionPrimitives';
 import { useAppStore, type SportData } from '../store/appStore';
 import {
-  getDisplayEventTitle,
+  OFFICIAL_EVENT_PROGRAMME,
+  RETRO_OFFICIAL_IDENTITY,
+} from '../data/officialProgramme';
+import {
   getPublicActiveSports,
   getSportFallbackImage,
   getSportImage,
   getTimeUntil,
   sanitizeExternalUrl,
-  splitEventTitle,
 } from '../utils/helpers';
 
 type ArenaFilter = 'all' | 'outdoor' | 'indoor' | 'solo';
@@ -130,11 +132,10 @@ export default function LandingPage() {
     }
   };
 
-  const countdownTarget = eventSettings?.countdownTarget || '2026-12-06T08:00:00+05:30';
-  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
-  const [heroTopWord, heroBottomWord] = splitEventTitle(eventTitle);
-  const heroTopWords = heroTopWord.split(/\s+/).filter(Boolean);
-  const heroBottomWords = heroBottomWord ? heroBottomWord.split(/\s+/).filter(Boolean) : [];
+  const countdownTarget = eventSettings?.countdownTarget?.trim() || '';
+  const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
+  const heroTopWords = [RETRO_OFFICIAL_IDENTITY.primaryBrand];
+  const heroBottomWords: string[] = [];
   const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
@@ -169,11 +170,11 @@ export default function LandingPage() {
   const highlightCards = [
     {
       icon: Award,
-      title: '₹25L Equipment Pool',
-      desc: 'Official sports equipment & limited-stock goods pool for participating students.',
+      title: 'Equipment Allocation',
+      desc: 'Team kits for Cricket (11), Throwball (12) & Volleyball (12); individual gear for Athletics & Badminton.',
       detail:
-        'Some official goods are available in limited stock — review and pick your items properly during your one-time profile finalization.',
-      ctaLabel: 'Browse Sports',
+        'Each qualifying full squad receives 1 team kit (Throwball & Volleyball include 1 ball & 1 net). Individual goods are allocated per registered athlete.',
+      ctaLabel: 'Browse 5 Sports',
       ctaHref: '#sports',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
       glow: 'rgba(198, 154, 69, 0.18)',
@@ -181,10 +182,10 @@ export default function LandingPage() {
     },
     {
       icon: Users,
-      title: 'Individual Sign-In',
-      desc: 'Each participant registers individually with any valid email address.',
+      title: 'Team & Individual Tracks',
+      desc: 'Create or join qualifying 11/12-member squads for team sports, or register individually for court & track events.',
       detail:
-        'Choose your priority sport inside your dashboard before completing your one-time Consent Form in My Profile.',
+        'Team leaders verify join requests and unlock Team Entry QR passes; Athletics and Badminton participants complete direct individual entry.',
       ctaLabel: 'Register Now',
       ctaTo: '/register',
       accent: 'text-forest bg-forest/10 border-forest/25',
@@ -194,9 +195,9 @@ export default function LandingPage() {
     {
       icon: QrCode,
       title: 'Unique Non-Shareable QR',
-      desc: 'Submit your Consent Form once to unlock a strictly personal, non-shareable Virtual QR E-Pass.',
+      desc: 'Submit your Consent Form once to unlock a strictly personal, non-shareable Virtual QR Pass.',
       detail:
-        'Includes parent emergency verification, uploaded signature, 6th December consent, chosen sport, and meal order.',
+        'Includes parent emergency verification, uploaded signature, chosen sport, team status, and hospitality pass verification.',
       ctaLabel: 'View E-Pass',
       ctaHref: '#rewards',
       accent: 'text-gold-ink bg-gold/18 border-gold/45',
@@ -205,10 +206,10 @@ export default function LandingPage() {
     },
     {
       icon: Utensils,
-      title: 'Limited-Stock Goods & Meal',
-      desc: 'Complimentary Veg/Non-Veg meal & limited-stock event goods — one-time lock only.',
+      title: 'Festival Hospitality & Goods',
+      desc: 'Official event goods, limited-stock selections, and programme hospitality — one-time lock.',
       detail:
-        'Some goods are in limited stock, so make sure to pick them carefully in My Profile before generating your one-time QR.',
+        'Some goods are in limited stock, so review and pick your items carefully in My Profile before finalizing your one-time QR.',
       ctaLabel: 'Student Login',
       ctaTo: '/login',
       accent: 'text-success bg-success/10 border-success/30',
@@ -220,18 +221,18 @@ export default function LandingPage() {
   const journeySteps = [
     {
       step: '01',
-      title: 'Register & Enter Participant Portal',
-      desc: 'Sign up individually with any valid email address and choose one priority sport inside your dashboard.',
+      title: 'Register & Pick One Official Sport',
+      desc: 'Sign up with any valid email address and choose Cricket, Throwball, Volleyball, Athletics, or Badminton inside your dashboard.',
     },
     {
       step: '02',
-      title: 'Submit Consent Form (One-Time)',
-      desc: 'In My Profile, verify your details, add Father & Mother contact numbers, upload your signature, and confirm 6th December attendance.',
+      title: 'Complete Team Squad or Individual Track',
+      desc: 'For Cricket (11), Throwball (12), or Volleyball (12), create a team or join by code. Athletics and Badminton register individually.',
     },
     {
       step: '03',
-      title: 'Pick Limited-Stock Goods & Lock Unique QR',
-      desc: 'Select your meal and goods carefully (some items have limited stock) to finalize your one-time non-shareable QR E-Pass.',
+      title: 'Submit Consent & Lock Unique QR',
+      desc: 'In My Profile, add parent contacts, upload your signature, pick limited-stock options carefully, and lock your non-shareable QR Pass.',
     },
   ];
 
@@ -298,9 +299,9 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.38, ease: EASE_CURVE }}
-                className="text-xs font-bold uppercase tracking-[0.22em] text-brand-light mb-2.5"
+                className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light mb-2.5"
               >
-                {eventSettings?.collegeName || 'Official Championship Platform'}
+                {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
               </motion.p>
 
               <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]">
@@ -346,9 +347,22 @@ export default function LandingPage() {
                 transition={{ duration: 0.45, delay: 0.18, ease: EASE_CURVE }}
                 className="text-[#FFF4E8]/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
               >
-                {eventSettings?.eventDescription ||
-                  `Flagship sporting event featuring a ₹25L equipment pool, complimentary meals, and Virtual QR entry across ${activeSports.length} official sports.`}
+                Official student sports &amp; cultural portal featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside the{' '}
+                <strong className="text-[#FFF4E8] font-semibold">
+                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
+                </strong>{' '}
+                programme with Special Guest{' '}
+                <strong className="text-brand-light font-semibold">
+                  {RETRO_OFFICIAL_IDENTITY.specialGuest}
+                </strong>.
               </motion.p>
+
+              <div className="mt-3.5 inline-flex flex-wrap items-center gap-2 text-xs text-[#FFF4E8]/85 bg-shell/75 border border-brand-light/30 px-3.5 py-2 rounded-xl">
+                <Sparkles className="w-3.5 h-3.5 text-brand-light flex-shrink-0" />
+                <span>
+                  Special Guest: <strong className="text-[#FFF4E8]">{RETRO_OFFICIAL_IDENTITY.specialGuest}</strong> · 5 Official Sports · Limited-Stock Goods Notice
+                </span>
+              </div>
 
               <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
@@ -396,11 +410,17 @@ export default function LandingPage() {
                 transition={{ duration: 0.45, delay: 0.34, ease: EASE_CURVE }}
                 className="mt-7 pt-6 border-t border-white/15 max-w-md"
               >
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-light mb-2.5">
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-light mb-2">
                   <Calendar className="w-3.5 h-3.5" />
-                  Championship Kickoff · Dec 6, 2026
+                  {RETRO_OFFICIAL_IDENTITY.combinedDescriptor}
                 </div>
-                <Countdown target={countdownTarget} />
+                {countdownTarget ? (
+                  <Countdown target={countdownTarget} />
+                ) : (
+                  <p className="text-xs text-[#FFF4E8]/80 leading-relaxed">
+                    Official programme runs 8:00 AM – 12:30 PM. Exact festival calendar date and venue address are awaiting final organiser release.
+                  </p>
+                )}
               </motion.div>
             </div>
 
@@ -660,16 +680,16 @@ export default function LandingPage() {
                     ],
                     about: [
                       {
-                        step: 'Independent RETRO Event',
-                        body: 'Dedicated championship and hospitality platform supporting seamless athlete check-in and pass management.',
+                        step: 'RETRO Official Identity',
+                        body: `${RETRO_OFFICIAL_IDENTITY.officialEventTitle} featuring Special Guest ${RETRO_OFFICIAL_IDENTITY.specialGuest}, organised by ${RETRO_OFFICIAL_IDENTITY.organisingAssociation}.`,
                       },
                       {
-                        step: '₹25L Equipment Pool',
-                        body: 'Registered participants benefit from sport-specific kits from the ₹25 Lakhs equipment budget.',
+                        step: 'Sport Kit & Gear Allocation',
+                        body: 'Qualifying 11/12-member squads receive 1 team kit (Cricket, Throwball, Volleyball); Athletics and Badminton receive individual equipment.',
                       },
                       {
-                        step: 'Complimentary Meals',
-                        body: 'Free vegetarian and non-vegetarian meals are provided on event day to registered participants.',
+                        step: 'Festival Hospitality & Programme',
+                        body: 'Morning refreshments, cultural performances, traditional martial arts, student programme, photo session, and lunch.',
                       },
                     ],
                   }[activeGuideTab]
@@ -990,10 +1010,10 @@ export default function LandingPage() {
                       <div className="mt-4 p-4 rounded-2xl bg-shell-deep/90 border border-white/15 flex items-center justify-between gap-4">
                         <div className="min-w-0">
                           <div className="text-[10px] uppercase tracking-wider text-[#FFF4E8]/75">
-                            Athletics · Cricket · Badminton · 15 Sports
+                            Cricket · Throwball · Volleyball · Athletics · Badminton
                           </div>
                           <div className="text-[#FFF4E8] font-display text-lg uppercase mt-0.5 truncate">
-                            Individual QR E-Pass
+                            Participant &amp; Team Pass
                           </div>
                           <div className="inline-flex items-center gap-1.5 text-[11px] text-brand-light font-semibold mt-1">
                             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
@@ -1053,8 +1073,8 @@ export default function LandingPage() {
                     <div className="space-y-2.5 text-left my-auto py-3">
                       {[
                         { label: 'Format', value: 'SHA-256 QR Token', tone: 'text-[#FFF4E8]' },
-                        { label: 'Entry Type', value: 'Individual Participant', tone: 'text-brand-light' },
-                        { label: 'Sport Change', value: 'Supported Anytime', tone: 'text-[#FFF4E8]' },
+                        { label: 'Tracks', value: 'Team (11/12) & Individual', tone: 'text-brand-light' },
+                        { label: 'Special Guest', value: RETRO_OFFICIAL_IDENTITY.specialGuest, tone: 'text-[#FFF4E8]' },
                         { label: 'Meal Pass', value: 'Veg / Non-Veg Included', tone: 'text-brand-light' },
                       ].map((spec) => (
                         <div key={spec.label} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-shell-deep/85 border border-white/15 text-xs">
@@ -1096,19 +1116,19 @@ export default function LandingPage() {
               {[
                 {
                   q: 'Can I switch my sport before locking my pass?',
-                  a: 'Yes! You can pick or change your priority sport anytime on your Dashboard before submitting the one-time Consent Form and locking your QR Pass.',
+                  a: 'Yes! You can pick or change your sport anytime on your Dashboard before submitting your one-time Consent Form and locking your pass (leave any joined team first).',
+                },
+                {
+                  q: 'How do Team Sports vs Individual Sports work?',
+                  a: 'Cricket (11 members), Throwball (12 members), and Volleyball (12 members) allow you to create a team, share an invite code, and unlock a Team Entry Pass once full. Athletics and Badminton are individual events.',
                 },
                 {
                   q: 'When does my Unique QR E-Pass unlock?',
-                  a: 'After choosing a sport, go to My Profile, complete the one-time Consent Form (with parent numbers, signature upload & Dec 6 confirmation), and lock your selection.',
-                },
-                {
-                  q: 'Can I share or change my pass after locking?',
-                  a: 'No. Pass finalization is a strictly one-time process, and your Unique QR E-Pass is strictly non-shareable and bound to your verified Register No.',
+                  a: 'After selecting your sport, go to My Profile, complete the one-time Consent Form (with parent numbers, signature upload & permission confirmation), and lock your selection.',
                 },
                 {
                   q: 'Are event goods in limited stock?',
-                  a: 'Yes — some official goods are available in limited stock, so review carefully and pick your options properly before finalizing your one-time pass.',
+                  a: 'Yes — some official goods and team kits have limited stock or qualification rules, so review carefully and confirm your selections properly before locking your pass.',
                 },
               ].map((faq, idx) => {
                 const open = openFaqIndex === idx;
@@ -1157,66 +1177,39 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ─── SECTION 05: CHAMPIONSHIP DAY SCHEDULE & CONDUCT PROTOCOL ─── */}
+      {/* ─── SECTION 05: OFFICIAL EVENT PROGRAMME (LEGEND STUDENT FESTIVAL - 2026) ─── */}
       <section id="schedule" className="py-14 sm:py-18 bg-cream-surface border-t border-stone">
         <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7">
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-2 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" /> Event Day Schedule · Dec 6, 2026
+                <Clock className="w-3.5 h-3.5" /> {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · Official Programme
               </div>
-              <h2 className="section-title mb-2">Championship Timeline</h2>
-              <p className="section-subtitle mb-6">
-                Tap any block to inspect reporting times, QR gate check-in windows, and match milestones.
+              <h2 className="section-title mb-2">Official Event Programme</h2>
+              <p className="section-subtitle mb-3">
+                Ceremony, cultural, traditional martial arts, hospitality, and guest timings from the official festival schedule.
+              </p>
+              <p className="text-xs text-charcoal-muted mb-6 bg-cream px-3.5 py-2 rounded-xl border border-stone inline-block">
+                Note: This timeline is the official festival programme (distinct from competitive sports fixtures). Special Guest:{' '}
+                <strong className="text-forest">{RETRO_OFFICIAL_IDENTITY.specialGuest}</strong>.
               </p>
 
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5">
-                {[
-                  {
-                    time: '07:30 AM',
-                    title: 'Gate QR Verification & Kit Desk',
-                    detail:
-                      'Registered students scan their Virtual QR E-Pass at the entrance desk to verify entry and collect Meal & kit items.',
-                  },
-                  {
-                    time: '08:30 AM',
-                    title: 'RETRO Opening Assembly',
-                    detail:
-                      'Welcome note by event coordinators, team captains oath, and court allocation briefing.',
-                  },
-                  {
-                    time: '09:15 AM',
-                    title: 'Outdoor & Indoor Knockouts',
-                    detail:
-                      'Simultaneous qualifiers across Cricket, Football, Hockey, Volleyball, Basketball, Badminton, Chess, and Carrom.',
-                  },
-                  {
-                    time: '12:45 PM',
-                    title: 'Complimentary Athlete Dining',
-                    detail:
-                      'Dedicated veg & non-veg refreshment counters open for all checked-in student athletes.',
-                  },
-                  {
-                    time: '02:30 PM',
-                    title: 'Finals, Trophy Presentation & Closing',
-                    detail:
-                      'Championship deciders followed by departmental honours and closing felicitation.',
-                  },
-                ].map((slot, idx) => {
+              <div className="grid sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+                {OFFICIAL_EVENT_PROGRAMME.map((slot, idx) => {
                   const selected = activeScheduleIdx === idx;
                   return (
                     <button
-                      key={slot.time}
+                      key={slot.id}
                       type="button"
                       onClick={() => setActiveScheduleIdx(idx)}
-                      className={`${idx === 4 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left p-3 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-2.5 sm:gap-4 ${
+                      className={`flex-col lg:flex-row w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-2.5 sm:gap-4 ${
                         selected
                           ? 'bg-cream-elevated border-brand shadow-theme-md ring-2 ring-brand/25'
                           : 'bg-cream border-stone hover:border-brand/50 hover:shadow-theme-sm'
                       }`}
                     >
                       <span
-                        className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-mono font-bold flex-shrink-0 ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-mono font-bold flex-shrink-0 ${
                           selected
                             ? 'bg-brand text-white'
                             : 'bg-brand-highlight text-brand-ink border border-brand/30'
@@ -1228,8 +1221,8 @@ export default function LandingPage() {
                         <div className="font-display text-sm sm:text-lg text-forest uppercase leading-tight">
                           {slot.title}
                         </div>
-                        <p className="text-[11px] sm:text-sm text-charcoal-muted mt-1 leading-snug sm:leading-relaxed">
-                          {slot.detail}
+                        <p className="text-xs sm:text-sm text-charcoal-muted mt-1 leading-snug sm:leading-relaxed">
+                          {slot.details}
                         </p>
                       </div>
                     </button>
@@ -1241,18 +1234,27 @@ export default function LandingPage() {
             <div className="lg:col-span-5">
               <div className="rounded-3xl bg-shell text-[#FFF4E8] p-6 sm:p-7 border border-brand-light/40 shadow-theme-lg">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-light mb-2">
-                  <Sparkles className="w-3.5 h-3.5" /> Fair Play &amp; Verification
+                  <Sparkles className="w-3.5 h-3.5" /> Official Event Information
                 </div>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide mb-4">
-                  Official Participation Standards
+                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide mb-3">
+                  {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                 </h3>
+                <p className="text-xs sm:text-sm text-[#FFF4E8]/85 leading-relaxed mb-4">
+                  Organised by{' '}
+                  <strong className="text-[#FFF4E8]">
+                    {RETRO_OFFICIAL_IDENTITY.organisingAssociation}
+                  </strong>
+                  , featuring Special Guest{' '}
+                  <strong className="text-brand-light">
+                    {RETRO_OFFICIAL_IDENTITY.specialGuest}
+                  </strong>.
+                </p>
                 <ul className="space-y-3 text-xs sm:text-sm text-[#FFF4E8]/90">
                   {[
-                    'Registered email and valid photo ID card required at venue check-in.',
-                    'Each participant may register in one priority discipline for balanced fixtures.',
-                    'Every registration is strictly individual with instant Virtual QR E-Pass & Meal verification.',
-                    'Non-marking indoor court shoes and required discipline kit must be worn on venue surfaces.',
-                    `Referees’ decisions on tie-breakers and timeouts are final across all ${activeSports.length} categories.`,
+                    `Primary event portal brand: ${RETRO_OFFICIAL_IDENTITY.primaryBrand}.`,
+                    'Team events (Cricket: 11, Throwball: 12, Volleyball: 12) require full qualifying squads for 1 team kit allocation.',
+                    'Individual events (Athletics, Badminton) allocate equipment per registered participant.',
+                    'Exact calendar date and venue street address are omitted until confirmed on the official programme bulletin.',
                   ].map((rule) => (
                     <li key={rule} className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-brand-light flex-shrink-0 mt-0.5" />
@@ -1324,8 +1326,8 @@ export default function LandingPage() {
           </div>
 
           <div className="border-t border-white/15 mt-4 pt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FFF4E8]/75">
-            <div>© 2026 {eventTitle} · All Rights Reserved</div>
-            <div>Official Event Platform</div>
+            <div>© 2026 {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle}</div>
+            <div>{RETRO_OFFICIAL_IDENTITY.organisingAssociation}</div>
           </div>
         </motion.div>
       </footer>

@@ -13,32 +13,37 @@ import {
   Utensils,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { getAllSportsAdmin, getAllStudents, getAuditLogs } from '../../lib/firestore';
-import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile } from '../../store/appStore';
-import { formatDateTime, formatStudentAcademic, getDisplayEventTitle, getSportName } from '../../utils/helpers';
+import { getAllSportsAdmin, getAllStudents, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
+import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
+import { calculateSportsAllocations } from '../../data/officialSports';
+import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
 const AdminOverviewCharts = lazy(() => import('../../components/admin/AdminOverviewCharts'));
 
 export default function AdminDashboard() {
-  const { eventSettings } = useAppStore();
+  useAppStore();
   const [students, setStudents] = useState<StudentProfile[]>([]);
+  const [teams, setTeams] = useState<TeamData[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
   const [recentAudit, setRecentAudit] = useState<AuditLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const { title: eventTitle, isOfficial } = getDisplayEventTitle(eventSettings);
+  const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
 
   useEffect(() => {
     const fetchAll = async () => {
       try {
-        const [studentsRes, sportsRes, auditRes] = await Promise.all([
+        const [studentsRes, sportsRes, teamsRes, auditRes] = await Promise.all([
           getAllStudents(5000),
           getAllSportsAdmin(),
+          getTeamsByStatus(undefined, true).catch(() => []),
           getAuditLogs(6).catch(() => []),
         ]);
         setStudents(studentsRes.students);
         setSports(sportsRes);
+        setTeams(teamsRes);
         setRecentAudit(auditRes);
       } catch (err) {
         console.error('Dashboard load error:', err);
@@ -48,6 +53,11 @@ export default function AdminDashboard() {
     };
     fetchAll();
   }, []);
+
+  const allocationReport = useMemo(
+    () => calculateSportsAllocations(students, teams, sports),
+    [students, teams, sports]
+  );
 
   const stats = useMemo(() => {
     const withSport = students.filter((s) => Boolean(s.selectedSport)).length;
@@ -71,10 +81,13 @@ export default function AdminDashboard() {
       vegCount,
       nonVegCount,
       pendingCount,
+      qualifyingTeams: allocationReport.totalQualifyingTeams,
+      expectedTeamKits: allocationReport.totalExpectedKits,
+      distributedKits: allocationReport.totalDistributedKits,
       totalSports: sports.filter((s) => s.active).length,
       qrCompletionPct,
     };
-  }, [students, sports]);
+  }, [students, sports, allocationReport]);
 
   const studentsBySportChart = useMemo(() => {
     const counts = new Map<string, number>();
@@ -102,13 +115,13 @@ export default function AdminDashboard() {
 
   const statCards = [
     { icon: Users, label: 'Total Students', value: stats.totalStudents, color: 'text-forest', bg: 'bg-forest/10' },
-    { icon: UserCheck, label: 'Sport Selected', value: stats.withSport, color: 'text-success', bg: 'bg-success/10' },
+    { icon: UserCheck, label: 'Qualifying Teams', value: stats.qualifyingTeams, color: 'text-success', bg: 'bg-success/10' },
+    { icon: Dumbbell, label: 'Team Kits Expected', value: stats.expectedTeamKits, color: 'text-brand-ink', bg: 'bg-brand-highlight' },
+    { icon: CheckCircle, label: 'Kits Checked In', value: stats.distributedKits, color: 'text-success', bg: 'bg-success/10' },
     { icon: QrCode, label: 'E-Pass Issued', value: stats.qrIssued, color: 'text-forest', bg: 'bg-forest/10' },
-    { icon: CheckCircle, label: 'Meals Delivered', value: stats.delivered, color: 'text-success', bg: 'bg-success/10' },
     { icon: Utensils, label: 'Veg Meals', value: stats.vegCount, color: 'text-success', bg: 'bg-success/10' },
     { icon: Utensils, label: 'Non-Veg Meals', value: stats.nonVegCount, color: 'text-gold-ink', bg: 'bg-gold/18' },
-    { icon: Clock, label: 'Pending Order', value: stats.pendingCount, color: 'text-gold-ink', bg: 'bg-gold/18' },
-    { icon: Dumbbell, label: 'Active Sports', value: stats.totalSports, color: 'text-charcoal', bg: 'bg-stone/50' },
+    { icon: Clock, label: 'Active Sports', value: stats.totalSports, color: 'text-charcoal', bg: 'bg-stone/50' },
   ];
 
   return (
@@ -123,13 +136,13 @@ export default function AdminDashboard() {
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              {isOfficial ? 'Official Title Published' : 'Temporary Identity Active'} · {eventTitle}
+              {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
               Admin Overview
             </h1>
             <p className="text-[#FFF4E8]/80 text-sm mt-1">
-              Live individual participant registrations, Veg/Non-Veg meal orders, and Virtual E-Pass QR status.
+              Live participant registrations, qualifying team kits, individual gear allocations, and QR verification.
             </p>
           </div>
           <div className="relative z-10 flex flex-wrap gap-3 flex-shrink-0">
@@ -190,6 +203,77 @@ export default function AdminDashboard() {
             pendingCount={stats.pendingCount}
           />
         </Suspense>
+
+        {/* Sports Goods & Kit Allocation Summary Matrix */}
+        <div className="card p-0 overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-stone flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-forest font-display text-lg uppercase">
+                Goods &amp; Equipment Allocation Overview
+              </h2>
+              <p className="text-xs text-charcoal-muted">
+                Team kits require full squads (Cricket: 11, Throwball: 12, Volleyball: 12); Athletics &amp; Badminton allocate per participant.
+              </p>
+            </div>
+            <Link to="/admin/reports" className="text-xs text-forest font-semibold hover:underline">
+              Full Allocation Report →
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="border-b border-stone">
+                <tr>
+                  <th className="table-header">Sport</th>
+                  <th className="table-header">Model</th>
+                  <th className="table-header">Registered</th>
+                  <th className="table-header">Qualifying Teams</th>
+                  <th className="table-header">Allocation Rule</th>
+                  <th className="table-header">Expected Units</th>
+                  <th className="table-header">Distributed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allocationReport.bySport.map((row) => (
+                  <tr key={row.sportId} className="table-row">
+                    <td className="table-cell font-semibold text-charcoal">{row.sportName}</td>
+                    <td className="table-cell text-xs">
+                      {row.participationModel === 'team' ? `Team (${row.qualifyingSize})` : 'Individual'}
+                    </td>
+                    <td className="table-cell font-mono text-xs">{row.participantsCount}</td>
+                    <td className="table-cell text-xs">
+                      {row.participationModel === 'team' ? (
+                        <span>
+                          <strong className="text-forest">{row.qualifyingTeamsCount}</strong> full
+                          {row.incompleteTeamsCount > 0 && (
+                            <span className="text-charcoal-muted"> ({row.incompleteTeamsCount} incomplete)</span>
+                          )}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="table-cell text-xs">
+                      <span className={row.confirmationRequired ? 'text-gold-ink font-medium' : 'text-charcoal'}>
+                        {row.allocationSummary}
+                      </span>
+                    </td>
+                    <td className="table-cell font-mono font-bold text-forest">
+                      {row.expectedUnits}
+                    </td>
+                    <td className="table-cell font-mono text-xs">
+                      <span className="badge badge-green">{row.distributedUnits}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {allocationReport.historicalParticipantsCount > 0 && (
+            <div className="px-4 py-2.5 bg-cream border-t border-stone text-xs text-charcoal-muted">
+              Preserving {allocationReport.historicalParticipantsCount} historical registration(s) from retired sports ({allocationReport.historicalSportIds.join(', ')}).
+            </div>
+          )}
+        </div>
 
         {/* Recent Activity Tables */}
         <div className="grid lg:grid-cols-2 gap-6">

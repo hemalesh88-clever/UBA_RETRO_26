@@ -403,7 +403,8 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
                'id', 'name', 'description', 'imageUrl', 'teamCapacity',
                'participationModel', 'category', 'customFields', 'disciplines',
-               'equipmentRequirements', 'active', 'displayOrder', 'createdAt', 'updatedAt'
+               'allocation', 'equipmentRequirements', 'active', 'displayOrder',
+               'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields([
                'name', 'description', 'imageUrl', 'teamCapacity',
@@ -425,6 +426,7 @@ service cloud.firestore {
              (!('category' in data) || (data.category is string && data.category in ['outdoor', 'indoor'])) &&
              isValidCustomFieldsList(data.customFields) &&
              (!('disciplines' in data) || isValidDisciplinesList(data.disciplines)) &&
+             (!('allocation' in data) || data.allocation is map || data.allocation == null) &&
              isValidOptionalString('equipmentRequirements', 0, 500) &&
              data.active is bool &&
              data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 10000 &&
@@ -603,7 +605,8 @@ service cloud.firestore {
 
     function isSportActiveIfSeeded(sportId) {
       let sportPath = /databases/$(database)/documents/sports/$(sportId);
-      return !exists(sportPath) || get(sportPath).data.active == true;
+      return sportId in ['cricket', 'throwball', 'volleyball', 'athletics', 'badminton'] &&
+             (!exists(sportPath) || get(sportPath).data.active == true);
     }
 
     function isValidNewStudentCreate(data, uid) {
@@ -830,17 +833,13 @@ service cloud.firestore {
              getAfter(qrPath).data.status == 'revoked';
     }
 
-    // Validate built-in default sport IDs and capacities when sports/{sportId} is not yet seeded.
+    // Validate built-in default 5-sport IDs and capacities when sports/{sportId} is not yet seeded.
     function isDefaultSportCapacity(sportId, capacity) {
       return sportId is string &&
              capacity is int &&
-             ((sportId in ['cricket', 'football', 'hockey'] && capacity == 11) ||
-              (sportId in ['handball', 'throwball'] && capacity == 7) ||
-              (sportId == 'volleyball' && capacity == 6) ||
-              (sportId == 'basketball' && capacity == 5) ||
-              (sportId == 'carrom' && capacity == 4) ||
-              (sportId in ['badminton', 'table-tennis', 'tennis', 'chess', 'boxing'] && capacity == 2) ||
-              (sportId in ['athletics', 'skating', 'swimming', 'yoga'] && capacity == 1));
+             ((sportId == 'cricket' && capacity == 11) ||
+              (sportId in ['throwball', 'volleyball'] && capacity == 12) ||
+              (sportId in ['athletics', 'badminton'] && capacity == 1));
     }
 
     function canCreateTeam(teamId) {
@@ -850,6 +849,7 @@ service cloud.firestore {
       return data.leaderId == request.auth.uid &&
              data.memberIds == [request.auth.uid] &&
              data.memberCount == 1 &&
+             data.sportId in ['cricket', 'throwball', 'volleyball', 'athletics', 'badminton'] &&
              !('checkedIn' in data) &&
              !('checkedInAt' in data) &&
              !('checkedInBy' in data) &&

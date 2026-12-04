@@ -378,11 +378,14 @@ export async function createStudentProfileAtomically(
       };
 
       if (cleanSport) {
+        if (!OFFICIAL_ACTIVE_SPORT_IDS.has(cleanSport)) {
+          throw new Error('Selected sport is not part of the active five-sport catalogue.');
+        }
         if (sportSnap && sportSnap.exists()) {
           if (sportSnap.data().active === false) {
             throw new Error(`"${sportSnap.data().name || cleanSport}" is currently inactive or unavailable.`);
           }
-        } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(cleanSport)) {
+        } else if (hasSeededSports) {
           throw new Error('Selected sport does not exist or is currently unavailable.');
         }
       }
@@ -561,7 +564,7 @@ export async function issueImmutableStudentGoodsQR(
       throw new Error('Please upload your signature image in the Consent Form.');
     }
     if (!consentForm.eventDateOptIn) {
-      throw new Error('Please tick the 6th December Consent confirmation checkbox.');
+      throw new Error('Please tick the Consent confirmation checkbox.');
     }
   }
 
@@ -1143,13 +1146,15 @@ export async function initializeDefaultSports(
         existingDoc.active !== true ||
         existingDoc.teamCapacity !== sport.teamCapacity ||
         existingDoc.participationModel !== sport.participationModel ||
+        existingDoc.equipmentRequirements !== (sport.equipmentRequirements ?? '') ||
+        JSON.stringify(existingDoc.allocation || null) !== JSON.stringify(sport.allocation || null) ||
         existingImg !== resolvedImageUrl;
 
       if (needsSync) {
         batch.update(ref, {
           id,
           name: sport.name,
-          description: existingDoc.description || sport.description,
+          description: sport.description || existingDoc.description,
           imageUrl: resolvedImageUrl,
           teamCapacity: sport.teamCapacity,
           participationModel: sport.participationModel,
@@ -1157,7 +1162,8 @@ export async function initializeDefaultSports(
           disciplines: Array.isArray(existingDoc.disciplines)
             ? existingDoc.disciplines
             : sport.disciplines || [],
-          equipmentRequirements: existingDoc.equipmentRequirements ?? sport.equipmentRequirements ?? '',
+          allocation: sport.allocation || null,
+          equipmentRequirements: sport.equipmentRequirements ?? '',
           active: true,
           displayOrder: sport.displayOrder,
         });
@@ -1166,12 +1172,12 @@ export async function initializeDefaultSports(
     }
   });
 
-  // 2. Preserve legacy excluded (e.g. skating, boxing) & duplicate docs cleanly by setting active: false instead of deleting
+  // 2. Preserve legacy/retired sport documents non-destructively by setting active: false instead of deleting
   existing.docs.forEach((docSnap) => {
     if (OFFICIAL_ACTIVE_SPORT_IDS.has(docSnap.id)) return;
     const data = docSnap.data();
     const docNameLower = String(data.name || '').trim().toLowerCase();
-    const isLegacyExcluded = legacyExcludedSet.has(docSnap.id);
+    const isLegacyExcluded = legacyExcludedSet.has(docSnap.id) || !OFFICIAL_ACTIVE_SPORT_IDS.has(docSnap.id);
     const isDuplicateOfficialName = officialNamesLower.has(docNameLower);
 
     if ((isLegacyExcluded || isDuplicateOfficialName) && data.active !== false) {
@@ -1253,11 +1259,14 @@ export async function changeStudentSport(
       );
     }
 
+    if (!OFFICIAL_ACTIVE_SPORT_IDS.has(newSportId)) {
+      throw new Error('Selected sport is not part of the active five-sport catalogue.');
+    }
     if (sportSnap.exists()) {
       if (sportSnap.data().active === false) {
         throw new Error(`"${sportSnap.data().name || newSportId}" is currently unavailable.`);
       }
-    } else if (hasSeededSports || !OFFICIAL_ACTIVE_SPORT_IDS.has(newSportId)) {
+    } else if (hasSeededSports) {
       throw new Error('Selected sport does not exist or is unavailable.');
     }
 
@@ -1281,7 +1290,7 @@ export async function generateUniqueTeamCode(): Promise<string> {
     crypto.getRandomValues(arr);
     let rand = '';
     for (let i = 0; i < 6; i++) rand += alphabet[arr[i] % alphabet.length];
-    const code = `UBA-${rand}`;
+    const code = `RETRO-${rand}`;
     const snap = await getDoc(doc(db, 'teamCodes', code));
     if (!snap.exists()) return code;
   }
@@ -1335,8 +1344,8 @@ export async function createTeam(
   if (cleanName.length < 2) {
     throw new Error('Team name must be at least 2 characters.');
   }
-  if (!sportId) {
-    throw new Error('Select an active priority sport first before creating a team.');
+  if (!sportId || !OFFICIAL_ACTIVE_SPORT_IDS.has(sportId)) {
+    throw new Error('Select one of the active official sports first before creating a team.');
   }
 
   // Prevent duplicate active team names within the same sport (best-effort)
@@ -2809,11 +2818,15 @@ export async function verifyQRToken(
     payloadKind = 'student';
   }
 
+  const isTeamCodeLookup =
+    credId.toUpperCase().startsWith('UBA-') ||
+    /^RETRO-(?!ORD-)[A-Z0-9]{4,12}$/i.test(credId);
+
   if (
     useCloudFunctions &&
     payloadKind !== 'student' &&
     !isRollLookup &&
-    (credId.toUpperCase().startsWith('UBA-') || Boolean(payloadTeamId))
+    (isTeamCodeLookup || Boolean(payloadTeamId))
   ) {
     const res = await callServerFn<
       { rawInput: string },
@@ -2848,7 +2861,7 @@ export async function verifyQRToken(
     };
   }
 
-  if (credId.toUpperCase().startsWith('UBA-')) {
+  if (isTeamCodeLookup) {
     const teamCode = credId.toUpperCase();
     const tSnap = await getDocs(query(collection(db, 'teams'), where('code', '==', teamCode), limit(1)));
     if (tSnap.empty) {

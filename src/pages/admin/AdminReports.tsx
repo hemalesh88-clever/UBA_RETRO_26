@@ -25,7 +25,12 @@ import {
   getAllSportsAdmin,
   getAuditLogsPage,
   getStudentsPage,
+  getTeamsByStatus,
 } from '../../lib/firestore';
+import {
+  calculateSportsAllocations,
+  OFFICIAL_ACTIVE_SPORT_IDS,
+} from '../../data/officialSports';
 import { formatGoodsSummary } from '../../data/officialGoods';
 import {
   exportReportCSV,
@@ -37,6 +42,7 @@ import {
   type AuditLogRecord,
   type SportData,
   type StudentProfile,
+  type TeamData,
 } from '../../store/appStore';
 import {
   formatDate,
@@ -50,6 +56,7 @@ import toast from 'react-hot-toast';
 
 type ReportLevelKey = 'overview' | 'students' | 'audit';
 type ReportKey =
+  | 'goods_allocation'
   | 'sport_summary'
   | 'all_participants'
   | 'sport_participants'
@@ -65,12 +72,19 @@ interface ReportDefinition {
 }
 
 const REPORT_DEFINITIONS: ReportDefinition[] = [
-  // Level 1: Event & Sport Level
+  // Level 1: Event, Goods Allocation & Sport Level
+  {
+    key: 'goods_allocation',
+    level: 'overview',
+    label: 'Goods & Kit Allocation',
+    desc: 'Qualifying full-team kits (Cricket 11, Throwball 12, Volleyball 12) & individual gear vs distributed counts',
+    icon: Layers,
+  },
   {
     key: 'sport_summary',
     level: 'overview',
     label: 'Sport & Meal Summary',
-    desc: 'Individual registrations, Veg/Non-Veg meal counts & E-Passes per sport',
+    desc: 'Registrations, participation mode, Veg/Non-Veg meal counts & E-Passes per sport',
     icon: Trophy,
   },
   // Level 2: Student & Meal Pass Level
@@ -138,6 +152,7 @@ export default function AdminReports() {
   const [loadingMoreStudents, setLoadingMoreStudents] = useState(false);
 
   const [sports, setSports] = useState<SportData[]>([]);
+  const [teams, setTeams] = useState<TeamData[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
   const [auditCursor, setAuditCursor] = useState<QueryDocumentSnapshot | undefined>(undefined);
   const [hasMoreAudit, setHasMoreAudit] = useState(false);
@@ -163,9 +178,10 @@ export default function AdminReports() {
   const [pdfProgress, setPdfProgress] = useState(0);
 
   const loadReportsData = useCallback(async () => {
-    const [sRes, spRes, aRes] = await Promise.all([
+    const [sRes, spRes, tRes, aRes] = await Promise.all([
       getStudentsPage({ pageSize: 500 }),
       getAllSportsAdmin(),
+      getTeamsByStatus(undefined, true).catch(() => []),
       getAuditLogsPage(100, undefined, auditActionFilter),
     ]);
     return {
@@ -173,6 +189,7 @@ export default function AdminReports() {
       studentCursor: sRes.docs[sRes.docs.length - 1],
       hasMoreStudents: sRes.hasMore,
       sports: spRes,
+      teams: tRes,
       auditLogs: aRes.logs,
       auditCursor: aRes.docs[aRes.docs.length - 1],
       hasMoreAudit: aRes.hasMore,
@@ -224,6 +241,7 @@ export default function AdminReports() {
       setStudentCursor(res.studentCursor);
       setHasMoreStudents(res.hasMoreStudents);
       setSports(res.sports);
+      setTeams(res.teams);
       setAuditLogs(res.auditLogs);
       setAuditCursor(res.auditCursor);
       setHasMoreAudit(res.hasMoreAudit);
@@ -245,6 +263,7 @@ export default function AdminReports() {
         setStudentCursor(res.studentCursor);
         setHasMoreStudents(res.hasMoreStudents);
         setSports(res.sports);
+        setTeams(res.teams);
         setAuditLogs(res.auditLogs);
         setAuditCursor(res.auditCursor);
         setHasMoreAudit(res.hasMoreAudit);
@@ -295,38 +314,65 @@ export default function AdminReports() {
                 s.purchasedGoods?.some((g) => g.variant === 'Non-Veg' || g.variant === 'Non-Vegetarian')
               ).length;
               const deliveredCount = sportStudents.filter((s) => s.goodsDelivered === true).length;
+              const isRetired = !OFFICIAL_ACTIVE_SPORT_IDS.has(sp.id);
               return {
                 Category: getSportCategoryLabel(sp.category),
                 Sport: sp.name,
-                Participation: 'Individual',
+                Participation:
+                  sp.participationModel === 'team' ? `Team (${sp.teamCapacity})` : 'Individual',
                 Registrations: sportStudents.length,
                 'E-Passes Issued': goodsLockedCount,
                 'Veg Meals': vegCount,
                 'Non-Veg Meals': nonVegCount,
                 'Meals Delivered': deliveredCount,
-                Status: sp.active !== false ? 'Active' : 'Inactive',
+                Status: isRetired ? 'Retired / Historical' : sp.active !== false ? 'Active' : 'Inactive',
               };
             });
+        }
+
+        case 'goods_allocation': {
+          const allocReport = calculateSportsAllocations(students, teams, sports);
+          return allocReport.bySport
+            .filter((row) => matchesSport(row.sportId))
+            .map((row) => ({
+              Sport: row.sportName,
+              Track: row.participationModel === 'team' ? `Team (${row.qualifyingSize})` : 'Individual',
+              Registered: row.participantsCount,
+              'Qualifying Teams': row.participationModel === 'team' ? row.qualifyingTeamsCount : '—',
+              'Incomplete Teams': row.participationModel === 'team' ? row.incompleteTeamsCount : '—',
+              'Allocation Rule': row.allocationSummary,
+              'Expected Kits / Units': row.expectedUnits,
+              'Items Expected':
+                row.itemTotals.map((i) => `${i.name}: ${i.expectedQuantity}`).join(', ') || '—',
+              'Distributed / Checked In': row.distributedUnits,
+              Pending: row.pendingUnits,
+              'Confirmation Flag': row.confirmationRequired ? 'Needs Confirmation' : 'Confirmed',
+            }));
         }
 
         case 'all_participants':
           return students
             .filter((s) => matchesSport(s.selectedSport))
-            .map((s) => ({
-              'Student Name': s.name,
-              'Roll Number': s.rollNumber,
-              Department: s.department || '—',
-              Class: s.className,
-              Section: s.section,
-              Mobile: s.mobile,
-              Email: s.email,
-              Category: getCategoryForSport(s.selectedSport),
-              Sport: getSportName(s.selectedSport, sports),
-              Participation: 'Individual',
-              'Meal Order': formatGoodsSummary(s.purchasedGoods),
-              'Meal Delivered': s.goodsDelivered ? 'Yes' : 'No',
-              'Registered Date': formatDate(s.registrationDate),
-            }));
+            .map((s) => {
+              const sp = getSportById(s.selectedSport, sports);
+              return {
+                'Student Name': s.name,
+                'Roll Number': s.rollNumber,
+                Department: s.department || '—',
+                Class: s.className,
+                Section: s.section,
+                Mobile: s.mobile,
+                Email: s.email,
+                Category: getCategoryForSport(s.selectedSport),
+                Sport: getSportName(s.selectedSport, sports),
+                Participation:
+                  sp?.participationModel === 'team' ? `Team (${sp.teamCapacity})` : 'Individual',
+                'Team Assigned': s.teamId ? (s.teamRole === 'leader' ? 'Leader' : 'Member') : 'None',
+                'Meal Order': formatGoodsSummary(s.purchasedGoods),
+                'Meal Delivered': s.goodsDelivered ? 'Yes' : 'No',
+                'Registered Date': formatDate(s.registrationDate),
+              };
+            });
 
         case 'student_goods_qr':
           return students
@@ -379,7 +425,7 @@ export default function AdminReports() {
             }));
       }
     },
-    [categoryFilter, sportFilter, sports, students, auditLogs, auditActionFilter]
+    [categoryFilter, sportFilter, sports, students, teams, auditLogs, auditActionFilter]
   );
 
   const filterRowsBySearch = useCallback(

@@ -45,9 +45,12 @@ const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
 const StudentSports = lazy(() => import('./pages/student/StudentSports'));
 const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
+const SquadHub = lazy(() => import('./pages/student/SquadHub'));
+const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
 const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
+const AdminTeams = lazy(() => import('./pages/admin/AdminTeams'));
 const AdminQRScanner = lazy(() => import('./pages/admin/AdminQRScanner'));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 const AdminProfileSettings = lazy(() => import('./pages/admin/AdminProfileSettings'));
@@ -414,11 +417,46 @@ export default function App() {
               </ProtectedStudentRoute>
             }
           />
-          <Route path="/squads" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/create-team" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/join-team" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/my-team" element={<Navigate to="/dashboard" replace />} />
-          <Route path="/team-qr" element={<Navigate to="/profile" replace />} />
+          <Route
+            path="/squads"
+            element={
+              <ProtectedStudentRoute>
+                <SquadHub />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/create-team"
+            element={
+              <ProtectedStudentRoute>
+                <SquadHub />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/join-team"
+            element={
+              <ProtectedStudentRoute>
+                <SquadHub />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/my-team"
+            element={
+              <ProtectedStudentRoute>
+                <MyTeamPage />
+              </ProtectedStudentRoute>
+            }
+          />
+          <Route
+            path="/team-qr"
+            element={
+              <ProtectedStudentRoute>
+                <MyTeamPage />
+              </ProtectedStudentRoute>
+            }
+          />
 
           {/* Admin Portal */}
           <Route path="/admin/login" element={<Navigate to="/login" replace />} />
@@ -446,7 +484,14 @@ export default function App() {
               </ProtectedAdminRoute>
             }
           />
-          <Route path="/admin/teams" element={<Navigate to="/admin" replace />} />
+          <Route
+            path="/admin/teams"
+            element={
+              <ProtectedAdminRoute>
+                <AdminTeams />
+              </ProtectedAdminRoute>
+            }
+          />
           <Route
             path="/admin/scanner"
             element={

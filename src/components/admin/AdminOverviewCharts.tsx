@@ -47,7 +47,7 @@ export default function AdminOverviewCharts({
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-brand-ink font-display text-lg uppercase">Participants by Sport</h2>
-              <p className="text-charcoal-muted text-xs">Individual registrations across active sports</p>
+              <p className="text-charcoal-muted text-xs">Registrations across active official sports</p>
             </div>
             <Link to="/admin/sports" className="text-xs text-brand-ink font-semibold hover:underline">
               Manage Sports →

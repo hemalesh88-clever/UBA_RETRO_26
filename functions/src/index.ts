@@ -169,7 +169,7 @@ function computeServerStudentGoodsHash(params: {
 function generateTeamCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const bytes = crypto.randomBytes(6);
-  let code = 'UBA-';
+  let code = 'RETRO-';
   for (let i = 0; i < 6; i++) {
     code += chars[bytes[i] % chars.length];
   }
@@ -241,20 +241,10 @@ function serializeStudent(id: string, data: DocumentData): Record<string, unknow
 
 const OFFICIAL_SPORT_IDS = new Set([
   'cricket',
-  'football',
-  'hockey',
-  'volleyball',
-  'basketball',
-  'handball',
   'throwball',
+  'volleyball',
   'athletics',
-  'tennis',
-  'swimming',
-  'chess',
-  'carrom',
   'badminton',
-  'table-tennis',
-  'yoga',
 ]);
 
 export const registerStudent = onCall(async (request) => {
@@ -314,11 +304,17 @@ export const registerStudent = onCall(async (request) => {
     if (eSnap.exists) throw new HttpsError('already-exists', 'Email address already registered.');
 
     if (cleanSport) {
+      if (!OFFICIAL_SPORT_IDS.has(cleanSport)) {
+        throw new HttpsError(
+          'failed-precondition',
+          'Selected sport is not in the active five-sport catalogue.'
+        );
+      }
       if (sportSnap && sportSnap.exists) {
         if (sportSnap.data()?.active !== true) {
           throw new HttpsError('failed-precondition', 'Selected sport is currently inactive or unavailable.');
         }
-      } else if (hasSeededSports || !OFFICIAL_SPORT_IDS.has(cleanSport)) {
+      } else if (hasSeededSports) {
         throw new HttpsError('failed-precondition', 'Selected sport does not exist or is unavailable.');
       }
     }
@@ -369,6 +365,10 @@ export const createTeamServer = onCall(async (request) => {
     if (!studentSnap.exists) throw new HttpsError('not-found', 'Student profile not found.');
     const student = studentSnap.data()!;
     if (student.teamId) throw new HttpsError('failed-precondition', 'You already belong to a team.');
+
+    if (!student.selectedSport || !OFFICIAL_SPORT_IDS.has(String(student.selectedSport))) {
+      throw new HttpsError('failed-precondition', 'Team creation is only permitted for active official sports.');
+    }
 
     const sportSnap = await tx.get(db.collection('sports').doc(student.selectedSport));
     if (!sportSnap.exists || !sportSnap.data()?.active) {
@@ -450,7 +450,10 @@ export const verifyTeamQRServer = onCall(async (request) => {
     // Allow direct credential ID or team code fallback
   }
 
-  if (credId.toUpperCase().startsWith('UBA-')) {
+  if (
+    credId.toUpperCase().startsWith('UBA-') ||
+    /^RETRO-(?!ORD-)[A-Z0-9]{4,12}$/i.test(credId)
+  ) {
     const teamCode = credId.toUpperCase();
     const tSnap = await db.collection('teams').where('code', '==', teamCode).limit(1).get();
     if (tSnap.empty) {
@@ -1167,7 +1170,7 @@ export const issueStudentGoodsQRServer = onCall(async (request) => {
     ) {
       throw new HttpsError(
         'invalid-argument',
-        'Complete the Consent Form with valid parent contacts, uploaded signature, and December 6 consent checkbox.'
+        'Complete the Consent Form with valid parent contacts, uploaded signature, and consent confirmation checkbox.'
       );
     }
 

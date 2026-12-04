@@ -36,15 +36,18 @@ import {
   getTimeUntil,
   sanitizeExternalUrl,
 } from '../../utils/helpers';
+import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
-function DashboardCountdown({ target }: { target: string }) {
+function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?: string }) {
   const [countdown, setCountdown] = useState(() => getTimeUntil(target));
 
   useEffect(() => {
     const id = setInterval(() => setCountdown(getTimeUntil(target)), 1000);
     return () => clearInterval(id);
   }, [target]);
+
+  if (!target.trim()) return null;
 
   return (
     <div className="bg-forest-deep/75 backdrop-blur-md border border-gold/45 rounded-2xl p-3 sm:p-4 shadow-inner shadow-black/25 flex flex-col gap-2.5">
@@ -54,7 +57,7 @@ function DashboardCountdown({ target }: { target: string }) {
           Kickoff Countdown
         </span>
         <span className="text-[10px] font-semibold text-cream/70 uppercase tracking-wider">
-          Dec 6
+          {dateLabel || '2026'}
         </span>
       </div>
       <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
@@ -269,8 +272,12 @@ export default function StudentDashboard() {
                 </h1>
                 <p className="text-[#FFF4E8]/85 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
                   {sportData
-                    ? `Active Priority Sport: ${sportData.name} (Individual Registration). Choose your Veg or Non-Veg Meal and view your Virtual QR E-Pass below.`
-                    : 'Choose your official sport below, select Veg or Non-Veg meal, and generate your Virtual QR E-Pass.'}
+                    ? `Active Sport: ${sportData.name} (${
+                        sportData.participationModel === 'team'
+                          ? `Team · ${sportData.teamCapacity} Players`
+                          : 'Individual Track'
+                      }). Complete your one-time Consent Form & pass setup in My Profile.`
+                    : 'Choose your official sport below, complete your track & Consent Form, and unlock your Unique QR Pass.'}
                 </p>
               </div>
 
@@ -286,7 +293,7 @@ export default function StudentDashboard() {
             </div>
 
             <div className="flex-shrink-0 lg:self-center">
-              <DashboardCountdown key={countdownTarget} target={countdownTarget} />
+              <DashboardCountdown key={countdownTarget} target={countdownTarget} dateLabel={eventSettings?.eventDate ? formatDate(eventSettings.eventDate) : undefined} />
             </div>
           </div>
         </motion.div>
@@ -366,6 +373,49 @@ export default function StudentDashboard() {
             ))}
           </div>
         </motion.div>
+
+        {/* Sport Track Card: Team Squad Action OR Individual Equipment Allocation */}
+        {sportData && (
+          <div className="card border-brand/35 bg-cream-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+            <div className="space-y-1 min-w-0">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-ink">
+                {sportData.participationModel === 'team' ? 'Team Squad Track' : 'Individual Event Track'}
+              </div>
+              <div className="font-display text-lg sm:text-xl font-bold text-forest uppercase truncate">
+                {sportData.name} —{' '}
+                {sportData.participationModel === 'team'
+                  ? studentProfile?.teamId
+                    ? 'Squad Assigned'
+                    : `${sportData.teamCapacity} Players Per Qualifying Team`
+                  : 'Direct Individual Entry'}
+              </div>
+              <p className="text-xs text-charcoal-muted">
+                Equipment Rule:{' '}
+                <strong className="text-charcoal">
+                  {getOfficialSportAllocationSpec(sportData.id)?.summary || sportData.equipmentRequirements || 'Standard official gear'}
+                </strong>
+              </p>
+            </div>
+
+            {sportData.participationModel === 'team' ? (
+              <div className="flex flex-wrap gap-2 flex-shrink-0">
+                {studentProfile?.teamId ? (
+                  <Link to="/my-team" className="btn-primary text-xs sm:text-sm py-2.5 px-4">
+                    Open My Team &amp; Pass
+                  </Link>
+                ) : (
+                  <Link to="/squads" className="btn-primary text-xs sm:text-sm py-2.5 px-4">
+                    Create or Join Team
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <Link to="/profile" className="btn-secondary text-xs sm:text-sm py-2.5 px-4 flex-shrink-0">
+                Complete Consent &amp; Pass
+              </Link>
+            )}
+          </div>
+        )}
 
         {/* Virtual E-Pass Card (Beige Card with Embedded QR) */}
         <StudentEPassCard

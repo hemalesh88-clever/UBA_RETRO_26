@@ -6,7 +6,7 @@ interface SportIconProps {
 }
 
 /**
- * Sport-specific vector icon mapper covering all 15 official RETRO sports.
+ * Sport-specific vector icon mapper covering all official RETRO sports (and historical fallbacks).
  */
 export default function SportIcon({ sportId, className = 'w-4 h-4' }: SportIconProps) {
   const id = (sportId || '').trim().toLowerCase();

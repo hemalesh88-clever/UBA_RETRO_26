@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
   UsersRound,
+  Trophy,
   QrCode,
   SlidersHorizontal,
   FileBarChart2,
@@ -19,7 +20,8 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { getDisplayEventTitle, scrollPortalToTop } from '../../utils/helpers';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
+import { scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import RetroLogo from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
@@ -43,6 +45,7 @@ const navGroups: Array<{ section: string; items: NavItem[] }> = [
     items: [
       { path: '/admin/sports', icon: Medal, label: 'Sports' },
       { path: '/admin/students', icon: UsersRound, label: 'Students' },
+      { path: '/admin/teams', icon: Trophy, label: 'Teams' },
       { path: '/admin/scanner', icon: QrCode, label: 'QR Scanner' },
     ],
   },
@@ -128,8 +131,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const profilePopoverRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, eventSettings } = useAppStore();
-  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
+  const { user } = useAppStore();
+  const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
 
   useEffect(() => {
     if (!profileOpen && !sidebarOpen) return;

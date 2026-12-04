@@ -133,13 +133,15 @@ export default function AdminSports() {
   }, [setGlobalSports]);
 
   const openEdit = (sport: SportData) => {
+    const model: 'team' | 'individual' =
+      sport.participationModel === 'team' || (sport.teamCapacity || 1) > 1 ? 'team' : 'individual';
     setEditing(sport);
     setForm({
       name: sport.name,
       description: sport.description,
       imageUrl: sport.imageUrl,
-      teamCapacity: 1,
-      participationModel: 'individual',
+      teamCapacity: model === 'individual' ? 1 : Math.max(2, sport.teamCapacity || 11),
+      participationModel: model,
       category: sport.category || 'outdoor',
       customFields: sport.customFields || [],
       disciplines: sport.disciplines || [],
@@ -289,13 +291,15 @@ export default function AdminSports() {
     }
     setSaving(true);
     try {
+      const cleanModel: 'team' | 'individual' =
+        form.participationModel === 'team' ? 'team' : 'individual';
       const payload: Omit<SportData, 'id'> = {
         ...form,
         name: form.name.trim(),
         description: form.description.trim(),
         imageUrl: form.imageUrl.trim(),
-        participationModel: 'individual',
-        teamCapacity: 1,
+        participationModel: cleanModel,
+        teamCapacity: cleanModel === 'individual' ? 1 : Math.max(2, Math.min(30, Number(form.teamCapacity) || 11)),
         equipmentRequirements: form.equipmentRequirements?.trim() || '',
       };
 
@@ -395,11 +399,41 @@ export default function AdminSports() {
                   />
                 </div>
 
-                <div>
-                  <label className="label">Participation Mode</label>
-                  <div className="input-field bg-cream/70 text-forest font-semibold flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-success" />
-                    Individual Student Registration Only
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label">Participation Mode</label>
+                    <select
+                      value={form.participationModel}
+                      onChange={(e) => {
+                        const mode = e.target.value === 'team' ? 'team' : 'individual';
+                        setForm((f) => ({
+                          ...f,
+                          participationModel: mode,
+                          teamCapacity: mode === 'individual' ? 1 : Math.max(2, f.teamCapacity || 11),
+                        }));
+                      }}
+                      className="input-field"
+                    >
+                      <option value="team">Team Squad</option>
+                      <option value="individual">Individual</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Team Size</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={30}
+                      disabled={form.participationModel === 'individual'}
+                      value={form.participationModel === 'individual' ? 1 : form.teamCapacity}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          teamCapacity: Math.max(2, Math.min(30, parseInt(e.target.value, 10) || 11)),
+                        }))
+                      }
+                      className="input-field disabled:opacity-60"
+                    />
                   </div>
                 </div>
 
@@ -805,7 +839,9 @@ export default function AdminSports() {
                       </div>
                       <div className="px-2 py-1 rounded-lg bg-cream border border-stone truncate text-forest font-semibold flex items-center gap-1">
                         <UserCheck className="w-3 h-3 text-success flex-shrink-0" />
-                        <span className="truncate">Individual</span>
+                        <span className="truncate">
+                          {sport.participationModel === 'team' ? `Team (${sport.teamCapacity})` : 'Individual'}
+                        </span>
                       </div>
                     </div>
                     {sport.customFields && sport.customFields.length > 0 && (

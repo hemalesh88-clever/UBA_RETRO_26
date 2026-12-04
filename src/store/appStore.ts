@@ -159,13 +159,13 @@ export const DEFAULT_AUTHORIZED_DOMAINS: string[] = [];
 
 export const INITIAL_EVENT_SETTINGS: EventSettings = {
   tempEventName: 'RETRO',
-  officialEventTitle: 'RETRO',
+  officialEventTitle: 'LEGEND STUDENT FESTIVAL - 2026',
   officialTitlePublished: true,
   eventDescription:
-    `An independent flagship sporting championship featuring a curated athlete kit & equipment pool, complimentary Veg & Non-Veg meals, and Virtual QR E-Pass verification across ${OFFICIAL_SPORTS.length} official disciplines.`,
-  eventDate: '2026-12-06',
-  countdownTarget: '2026-12-06T08:00:00+05:30',
-  clubInfo: 'RETRO Event Operations',
+    'RETRO — LEGEND STUDENT FESTIVAL - 2026 featuring Cricket, Throwball, Volleyball, Athletics, and Badminton alongside official cultural performances and Virtual QR Pass verification.',
+  eventDate: '',
+  countdownTarget: '',
+  clubInfo: 'All India Legend Saravanan Thalaimai Rasigar Narpani Mandram',
   collegeName: '',
   contactEmail: '',
   contactPhone: '',
@@ -215,8 +215,8 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   user: null,
   studentProfile: null,
-  eventSettings: loadCached<EventSettings>('retro_settings_cache_v1', INITIAL_EVENT_SETTINGS),
-  sports: loadCached<SportData[]>('retro_sports_cache_v1', INITIAL_SPORTS),
+  eventSettings: loadCached<EventSettings>('retro_settings_cache_v2', INITIAL_EVENT_SETTINGS),
+  sports: loadCached<SportData[]>('retro_sports_cache_v2', INITIAL_SPORTS),
   isAdmin: false,
   isLoading: true,
   profileFetchError: false,
@@ -224,7 +224,7 @@ export const useAppStore = create<AppState>((set) => ({
   setStudentProfile: (profile) => set({ studentProfile: profile }),
   setEventSettings: (settings) => {
     try {
-      localStorage.setItem('retro_settings_cache_v1', JSON.stringify(settings));
+      localStorage.setItem('retro_settings_cache_v2', JSON.stringify(settings));
     } catch {
       // Ignore storage quota errors
     }
@@ -232,7 +232,7 @@ export const useAppStore = create<AppState>((set) => ({
   },
   setSports: (sports) => {
     try {
-      localStorage.setItem('retro_sports_cache_v1', JSON.stringify(sports));
+      localStorage.setItem('retro_sports_cache_v2', JSON.stringify(sports));
     } catch {
       // Ignore storage quota errors
     }

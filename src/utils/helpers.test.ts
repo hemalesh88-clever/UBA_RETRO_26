@@ -101,7 +101,7 @@ describe('event title, countdown, status badges & image helpers', () => {
     expect(optimizeImageUrl('https://images.unsplash.com/photo-1?w=1200', 480)).toBe(
       'https://images.unsplash.com/photo-1?w=480&auto=format&fit=crop&q=75'
     );
-    expect(getSportImage({ id: 'chess', name: 'Chess' }, 480)).toBe('/sports/chess.jpg');
+    expect(getSportImage({ id: 'badminton', name: 'Badminton' }, 480)).toBe('/sports/badminton.jpg');
     expect(
       getSportImage(
         { id: 'cricket', name: 'Cricket', imageUrl: 'https://images.unsplash.com/photo-1?w=1200' },
@@ -114,20 +114,22 @@ describe('event title, countdown, status badges & image helpers', () => {
         480
       )
     ).toBe('/sports/custom-cricket.jpg');
-    expect(getSportFallbackImage({ id: 'boxing', name: 'Boxing' })).toBe('/sports/boxing.jpg');
+    // Retired sports resolve cleanly to the RETRO emblem fallback without referencing removed images
+    expect(getSportImage({ id: 'chess', name: 'Chess' }, 480)).toBe('/logos/retro-logo.png');
+    expect(getSportFallbackImage({ id: 'boxing', name: 'Boxing' })).toBe('/logos/retro-logo.png');
   });
 
-  it('deduplicates and excludes test/legacy artifacts in getPublicActiveSports while preserving Athletics', () => {
+  it('deduplicates and restricts getPublicActiveSports to the five official active sports', () => {
     const mockList = [
       { id: 'cricket', name: 'Cricket', description: '', imageUrl: '/sports/cricket.jpg', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 1 },
       { id: 'cricket-dup', name: 'Cricket', description: '', imageUrl: '', teamCapacity: 11, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 2 },
-      { id: 'athletics', name: 'Athletics', description: '', imageUrl: '/sports/athletics.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 8 },
+      { id: 'athletics', name: 'Athletics', description: '', imageUrl: '/sports/athletics.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 4 },
       { id: 'skating', name: 'Skating', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 98 },
       { id: 'duo_12345', name: 'Duo Test Badminton', description: '', imageUrl: '', teamCapacity: 2, participationModel: 'team' as const, customFields: [], active: true, displayOrder: 99 },
       { id: 'solo_12345', name: 'Solo Test Chess', description: '', imageUrl: '', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 99 },
-      { id: 'yoga', name: 'Yoga', description: '', imageUrl: '/sports/yoga.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 15 },
+      { id: 'chess', name: 'Chess', description: '', imageUrl: '/sports/chess.jpg', teamCapacity: 1, participationModel: 'individual' as const, customFields: [], active: true, displayOrder: 11 },
     ];
-    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'athletics', 'yoga']);
+    expect(getPublicActiveSports(mockList).map((s) => s.id)).toEqual(['cricket', 'athletics']);
   });
 });
 

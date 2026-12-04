@@ -26,13 +26,21 @@ import {
   getAllStudents,
   verifyQRToken,
 } from '../../lib/firestore';
-import { useAppStore, type PurchasedGoodItem, type StudentProfile } from '../../store/appStore';
+import { getOfficialSportAllocationSpec } from '../../data/officialSports';
+import {
+  useAppStore,
+  type PurchasedGoodItem,
+  type StudentProfile,
+  type TeamData,
+} from '../../store/appStore';
 import { formatDateTime, formatStudentAcademic, getSportName } from '../../utils/helpers';
 
 interface VerificationResult {
   valid: boolean;
-  verificationKind?: string;
+  verificationKind?: 'team' | 'student';
   statusType: 'valid' | 'revoked' | 'invalid';
+  team?: TeamData;
+  members?: StudentProfile[];
   student?: StudentProfile;
   purchasedGoods?: PurchasedGoodItem[];
   purchaseRef?: string;
@@ -185,8 +193,8 @@ export default function AdminQRScanner() {
   const recordScanResult = useCallback((res: VerificationResult, raw: string) => {
     setResult(res);
     setStatus('done');
-    const studentName = res.student?.name || 'Unknown Credential';
-    const rollNumber = res.student?.rollNumber || raw.slice(0, 14);
+    const studentName = res.student?.name || res.team?.name || 'Unknown Credential';
+    const rollNumber = res.student?.rollNumber || res.team?.code || raw.slice(0, 14);
     setHistory((prev) => [
       {
         id: `${Date.now()}-${Math.random()}`,
@@ -451,7 +459,7 @@ export default function AdminQRScanner() {
                 Virtual E-Pass &amp; Meal QR Scanner
               </h1>
               <p className="text-charcoal-muted text-sm">
-                Scan individual Student Virtual E-Passes, verify Meal preference (Veg / Non-Veg), or check by 13-digit Roll Number
+                Scan Student Virtual E-Passes or Qualifying Team Passes (RETRO-XXXXXX), verify Meal / Kit handovers, or look up by 13-digit Roll Number
               </p>
             </div>
           </div>
@@ -708,17 +716,17 @@ export default function AdminQRScanner() {
             <div className="card">
               <h2 className="text-forest font-semibold text-base mb-1.5 flex items-center gap-2">
                 <Shield className="w-4 h-4 text-forest" />
-                Manual Roll Number / Credential Lookup
+                Manual Roll No / Team Code / Credential Lookup
               </h2>
               <p className="text-charcoal-muted text-xs mb-4">
-                Enter a 13-digit Student Roll Number, QR credential ID, or raw QR JSON payload.
+                Enter a 13-digit Student Roll Number, Team Code (RETRO-XXXXXX), QR credential ID, or raw QR JSON payload.
               </p>
               <form onSubmit={handleManualVerify} className="flex flex-col sm:flex-row gap-3">
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   className="input-field flex-1 font-mono text-sm"
-                  placeholder="13-digit Roll Number or Credential ID"
+                  placeholder="Roll Number, RETRO-XXXXXX, or Credential ID"
                 />
                 <button
                   type="submit"
@@ -811,6 +819,59 @@ export default function AdminQRScanner() {
                       </div>
                     </div>
 
+                    {result.verificationKind === 'team' && result.team && (
+                      <div className="space-y-4">
+                        <div className="rounded-xl bg-cream border border-stone overflow-hidden">
+                          <div className="px-3.5 py-2 bg-shell text-[#FFF4E8] text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
+                            <span>Qualifying Team Pass</span>
+                            <span className="text-brand-light font-mono">{result.team.code}</span>
+                          </div>
+                          <div className="divide-y divide-stone/70 text-xs">
+                            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                              <span className="text-charcoal-muted">Team Name</span>
+                              <span className="font-semibold text-forest">{result.team.name}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                              <span className="text-charcoal-muted">Sport</span>
+                              <span className="font-semibold text-charcoal">
+                                {getSportName(result.team.sportId, sports)}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                              <span className="text-charcoal-muted">Roster Size</span>
+                              <span className="font-mono font-bold text-forest">
+                                {result.team.memberCount}/{result.team.capacity} Members
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
+                              <span className="text-charcoal-muted">Kit Eligibility</span>
+                              <span className="font-semibold text-success text-right">
+                                {getOfficialSportAllocationSpec(result.team.sportId)?.summary || '1 Team Kit'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {result.members && result.members.length > 0 && (
+                          <div className="rounded-xl bg-cream border border-stone overflow-hidden">
+                            <div className="px-3.5 py-2 bg-stone/40 border-b border-stone text-[11px] font-bold text-forest uppercase tracking-wider">
+                              Verified Roster ({result.members.length})
+                            </div>
+                            <div className="divide-y divide-stone/60 max-h-52 overflow-y-auto">
+                              {result.members.map((m) => (
+                                <div key={m.uid} className="flex items-center justify-between px-3.5 py-2 text-xs">
+                                  <span className="font-medium text-charcoal truncate">{m.name}</span>
+                                  <span className="font-mono text-charcoal-muted text-[11px] flex-shrink-0">
+                                    {m.rollNumber}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                     {result.student && (
                       <div className="space-y-4">
                         {result.crossMatch && (
@@ -857,9 +918,9 @@ export default function AdminQRScanner() {
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                              <span className="text-charcoal-muted">Priority Sport</span>
+                              <span className="text-charcoal-muted">Sport</span>
                               <span className="font-semibold text-forest text-right truncate">
-                                {getSportName(result.student.selectedSport, sports)} (Individual)
+                                {getSportName(result.student.selectedSport, sports)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">

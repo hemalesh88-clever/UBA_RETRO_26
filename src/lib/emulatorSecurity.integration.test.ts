@@ -157,24 +157,25 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(updateStudentAsStudent.status).toBe(403);
 
-    // Ensure 'chess' exists if an earlier test run seeded custom test sports into this emulator
-    await fetch(`${FIRESTORE_EMU}/sports/chess`, {
+    // Ensure 'badminton' (individual: 1) exists while retired 'chess' is rejected for new registrations
+    await fetch(`${FIRESTORE_EMU}/sports/badminton`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
       body: JSON.stringify({
         fields: {
-          id: { stringValue: 'chess' },
-          name: { stringValue: 'Chess' },
+          id: { stringValue: 'badminton' },
+          name: { stringValue: 'Badminton' },
           category: { stringValue: 'indoor' },
-          teamCapacity: { integerValue: '2' },
+          teamCapacity: { integerValue: '1' },
+          participationModel: { stringValue: 'individual' },
           active: { booleanValue: true },
-          displayOrder: { integerValue: '10' },
+          displayOrder: { integerValue: '5' },
         },
       }),
     });
 
-    // 7. Student 1 registers via registerStudent Cloud Function, and Student 2 cannot read Student 1's PII
-    const reg1 = await callCallable('registerStudent', s1.idToken, {
+    // 7. Retired sport ('chess') registration is rejected, while official 'badminton' succeeds; Student 2 cannot read Student 1's PII
+    const regRetired = await callCallable('registerStudent', s1.idToken, {
       name: 'Alice Student',
       mobile: `98765${String(suffix).slice(-5)}`,
       email: s1.email,
@@ -183,6 +184,18 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       section: 'A',
       rollNumber: `21172400${String(suffix).slice(-5)}`,
       selectedSport: 'chess',
+    });
+    expect([400, 412]).toContain(regRetired.status);
+
+    const reg1 = await callCallable('registerStudent', s1.idToken, {
+      name: 'Alice Student',
+      mobile: `98765${String(suffix).slice(-5)}`,
+      email: s1.email,
+      className: 'III Year',
+      department: 'CSE',
+      section: 'A',
+      rollNumber: `21172400${String(suffix).slice(-5)}`,
+      selectedSport: 'badminton',
     });
     expect(reg1.status).toBe(200);
 
@@ -241,7 +254,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
           department: { stringValue: 'CSE' },
           section: { stringValue: 'A' },
           rollNumber: { stringValue: `21172499${String(suffix).slice(-5)}` },
-          selectedSport: { stringValue: 'chess' },
+          selectedSport: { stringValue: 'badminton' },
           teamId: { nullValue: null },
           teamRole: { nullValue: null },
           status: { stringValue: 'active' },
@@ -260,8 +273,8 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
 
     const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
     const tail5 = suffix.slice(-5);
-    const duoSportId = `duo_${suffix}`;
-    const soloSportId = `solo_${suffix}`;
+    const teamSportId = 'throwball';
+    const soloSportId = 'badminton';
 
     try {
 
@@ -276,7 +289,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       department: 'CSE',
       section: 'B',
       rollNumber: `21172490${tail5}`,
-      selectedSport: 'chess',
+      selectedSport: 'badminton',
     });
     expect(openDomainAccept.status).toBe(200);
 
@@ -288,7 +301,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       department: 'CSE',
       section: 'B',
       rollNumber: `21172491${tail5}`,
-      selectedSport: 'chess',
+      selectedSport: 'badminton',
     });
     // Server uses request.auth.token.email for uniqueness lock so existing profile yields 409, or test direct malformed rule write:
     expect([400, 403, 409]).toContain(malformedEmailReject.status);
@@ -309,7 +322,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
           department: { stringValue: 'CSE' },
           section: { stringValue: 'B' },
           rollNumber: { stringValue: `21172490${tail5}` },
-          selectedSport: { stringValue: 'chess' },
+          selectedSport: { stringValue: 'badminton' },
           teamId: { nullValue: null },
           teamRole: { nullValue: null },
           status: { stringValue: 'active' },
@@ -355,9 +368,11 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(adminMintAttempt.status).toBe(403);
 
-    for (const [id, name, capacity] of [
-      [duoSportId, 'Duo Test Badminton', 2],
-      [soloSportId, 'Solo Test Chess', 1],
+    for (const [id, name, capacity, category, model, order] of [
+      ['cricket', 'Cricket', 11, 'outdoor', 'team', 1],
+      ['throwball', 'Throwball', 12, 'outdoor', 'team', 2],
+      ['volleyball', 'Volleyball', 12, 'outdoor', 'team', 3],
+      ['badminton', 'Badminton', 1, 'indoor', 'individual', 5],
     ] as const) {
       const seedSport = await fetch(`${FIRESTORE_EMU}/sports/${id}`, {
         method: 'PATCH',
@@ -366,17 +381,18 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
           fields: {
             id: { stringValue: id },
             name: { stringValue: name },
-            category: { stringValue: 'Indoor' },
+            category: { stringValue: category },
             teamCapacity: { integerValue: String(capacity) },
+            participationModel: { stringValue: model },
             active: { booleanValue: true },
-            displayOrder: { integerValue: '99' },
+            displayOrder: { integerValue: String(order) },
           },
         }),
       });
       expect(seedSport.status).toBe(200);
     }
 
-    // 3. Register two students in duo sport and test duplicate mobile/roll rejection
+    // 3. Register two students in official Throwball (12) and test duplicate mobile/roll rejection
     const stA = await signUpEmulatorUser(`stA_${suffix}@gmail.com`, 'Secret123!');
     const stB = await signUpEmulatorUser(`stB_${suffix}@yahoo.com`, 'Secret123!');
     const stC = await signUpEmulatorUser(`stC_${suffix}@proton.me`, 'Secret123!');
@@ -389,7 +405,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       department: 'CSE',
       section: 'A',
       rollNumber: `21172410${tail5}`,
-      selectedSport: duoSportId,
+      selectedSport: teamSportId,
     });
     expect(regA.status).toBe(200);
 
@@ -402,11 +418,11 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       department: 'CSE',
       section: 'A',
       rollNumber: `21172420${tail5}`,
-      selectedSport: duoSportId,
+      selectedSport: teamSportId,
     });
     expect(dupMobile.status).toBe(409);
 
-    // Unique stB registers cleanly
+    // Unique stB registers cleanly in Throwball
     const regB = await callCallable('registerStudent', stB.idToken, {
       name: 'Member Beta',
       mobile: `98761${tail5}`,
@@ -415,11 +431,11 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       department: 'CSE',
       section: 'A',
       rollNumber: `21172420${tail5}`,
-      selectedSport: duoSportId,
+      selectedSport: teamSportId,
     });
     expect(regB.status).toBe(200);
 
-    // Solo student stC registers cleanly
+    // Badminton individual student stC registers cleanly
     const regC = await callCallable('registerStudent', stC.idToken, {
       name: 'Solo Gamma',
       mobile: `98762${tail5}`,
@@ -432,13 +448,14 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(regC.status).toBe(200);
 
-    // 4. Create duo team (incomplete) & test join request authorization + approval -> full + QR pass
+    // 4. Create Throwball team (1/12 incomplete, RETRO- code) & test join request authorization + approval
     const teamDuoRes = await callCallable('createTeamServer', stA.idToken, {
-      teamName: `Alpha Duo ${tail5}`,
+      teamName: `Alpha Throwball ${tail5}`,
     });
     expect(teamDuoRes.status).toBe(200);
     const duoTeamId = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.teamId;
     const duoCode = (teamDuoRes.json as { result: { teamId: string; code: string } }).result.code;
+    expect(duoCode.startsWith('RETRO-')).toBe(true);
 
     // 4b. Team Privacy Enforcement: non-member stC cannot read/list teams or list teamCodes,
     //     while publicTeams hides invite codes/memberIds/leaderName and single teamCodes lookup works.
@@ -512,15 +529,24 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect(selfApprove.status).toBe(403);
 
-    // Leader stA approves join request -> team becomes full & unlocks QR
+    // Leader stA approves join request -> advances Throwball squad from 1/12 to 2/12
     const leaderApprove = await callCallable('respondToTeamRequestServer', stA.idToken, {
       reqId: joinReqId,
       decision: 'approved',
     });
     expect(leaderApprove.status).toBe(200);
 
-    // Fetch updated duo team via owner to grab qrCredentialId
-    const duoDocRes = await fetch(`${FIRESTORE_EMU}/teams/${duoTeamId}`, {
+    // Create full qualifying team for capacity-1 Badminton (unlocks QR credential immediately)
+    const soloTeamRes = await callCallable('createTeamServer', stC.idToken, {
+      teamName: `Solo Gamma ${tail5}`,
+    });
+    expect(soloTeamRes.status).toBe(200);
+    const soloTeamId = (soloTeamRes.json as { result: { teamId: string; code: string } }).result.teamId;
+    const soloCode = (soloTeamRes.json as { result: { teamId: string; code: string } }).result.code;
+    expect(soloCode.startsWith('RETRO-')).toBe(true);
+
+    // Fetch updated solo team via owner to grab qrCredentialId
+    const duoDocRes = await fetch(`${FIRESTORE_EMU}/teams/${soloTeamId}`, {
       headers: { Authorization: 'Bearer owner' },
     });
     const duoDoc = (await duoDocRes.json()) as {
@@ -540,9 +566,9 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
     expect((mismatchScan.json as { result: { valid: boolean } }).result.valid).toBe(false);
 
-    // 6. Valid QR scan + replay detection
+    // 6. Valid QR scan + replay detection (using generated RETRO- credential)
     const firstCheckIn = await callCallable('verifyTeamQRServer', admin.idToken, {
-      rawInput: JSON.stringify({ credId: duoCredId, teamId: duoTeamId }),
+      rawInput: JSON.stringify({ credId: duoCredId, teamId: soloTeamId }),
     });
     expect(firstCheckIn.status).toBe(200);
     expect((firstCheckIn.json as { result: { valid: boolean; alreadyCheckedIn: boolean } }).result).toMatchObject({
@@ -551,7 +577,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     });
 
     const replayCheckIn = await callCallable('verifyTeamQRServer', admin.idToken, {
-      rawInput: JSON.stringify({ credId: duoCredId, teamId: duoTeamId }),
+      rawInput: soloCode,
     });
     expect(replayCheckIn.status).toBe(200);
     expect((replayCheckIn.json as { result: { valid: boolean; alreadyCheckedIn: boolean } }).result).toMatchObject({
@@ -559,12 +585,11 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
       alreadyCheckedIn: true,
     });
 
-    // 7. Concurrent scans on solo team -> atomic transaction ensures exactly 1 first check-in and 1 repeat
-    const soloTeamRes = await callCallable('createTeamServer', stC.idToken, {
-      teamName: `Solo Gamma ${tail5}`,
+    // 7. Reset check-in on soloTeamId and test concurrent scans -> atomic transaction ensures 1 false + 1 true
+    await callCallable('setTeamCheckInStatusServer', admin.idToken, {
+      teamId: soloTeamId,
+      checkedIn: false,
     });
-    expect(soloTeamRes.status).toBe(200);
-    const soloCode = (soloTeamRes.json as { result: { code: string } }).result.code;
 
     const [c1, c2] = await Promise.all([
       callCallable('verifyTeamQRServer', admin.idToken, { rawInput: soloCode }),
@@ -956,7 +981,26 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     );
     expect(reclaimCommit.status).toBe(200);
 
-    // 11. Sport change works before lock; Consent Form + one-time QR pass lock enforces opt-in & parent contacts
+    // 11. Retired sports ('football') rejected on sport switch; valid switch to 'volleyball' works before lock;
+    //     Consent Form + one-time QR pass lock enforces opt-in & parent contacts
+    const retiredSportSwitch = await fetch(
+      `http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}?updateMask.fieldPaths=selectedSport&updateMask.fieldPaths=extraFields`,
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${reclaimUser.idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            selectedSport: { stringValue: 'football' },
+            extraFields: { mapValue: {} },
+          },
+        }),
+      }
+    );
+    expect(retiredSportSwitch.status).toBe(403);
+
     const sportPatchRes = await fetch(
       `http://127.0.0.1:8080/v1/projects/uba-event/databases/(default)/documents/students/${reclaimUser.localId}?updateMask.fieldPaths=selectedSport&updateMask.fieldPaths=extraFields`,
       {
@@ -967,7 +1011,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
         },
         body: JSON.stringify({
           fields: {
-            selectedSport: { stringValue: 'handball' },
+            selectedSport: { stringValue: 'volleyball' },
             extraFields: { mapValue: {} },
           },
         }),
@@ -994,7 +1038,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                   kind: { stringValue: 'student' },
                   studentId: { stringValue: reclaimUser.localId },
                   rollNumber: { stringValue: orphanRoll },
-                  selectedSport: { stringValue: 'handball' },
+                  selectedSport: { stringValue: 'volleyball' },
                   goodsSnapshot: {
                     arrayValue: {
                       values: [
@@ -1033,7 +1077,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                   department: { stringValue: 'CSE' },
                   section: { stringValue: 'A' },
                   rollNumber: { stringValue: orphanRoll },
-                  selectedSport: { stringValue: 'handball' },
+                  selectedSport: { stringValue: 'volleyball' },
                   teamId: { nullValue: null },
                   teamRole: { nullValue: null },
                   status: { stringValue: 'active' },
@@ -1072,7 +1116,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                         eventDateOptIn: { booleanValue: false },
                         declarationText: {
                           stringValue:
-                            'I opt to come for this event on 6th December with my own consent and with the complete knowledge and permission of my parents.',
+                            'I opt to attend this RETRO event with my own consent and with the complete knowledge and permission of my parents.',
                         },
                         submittedAt: { timestampValue: nowIso },
                       },
@@ -1104,7 +1148,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                   kind: { stringValue: 'student' },
                   studentId: { stringValue: reclaimUser.localId },
                   rollNumber: { stringValue: orphanRoll },
-                  selectedSport: { stringValue: 'handball' },
+                  selectedSport: { stringValue: 'volleyball' },
                   goodsSnapshot: {
                     arrayValue: {
                       values: [
@@ -1143,7 +1187,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                   department: { stringValue: 'CSE' },
                   section: { stringValue: 'A' },
                   rollNumber: { stringValue: orphanRoll },
-                  selectedSport: { stringValue: 'handball' },
+                  selectedSport: { stringValue: 'volleyball' },
                   teamId: { nullValue: null },
                   teamRole: { nullValue: null },
                   status: { stringValue: 'active' },
@@ -1182,7 +1226,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
                         eventDateOptIn: { booleanValue: true },
                         declarationText: {
                           stringValue:
-                            'I opt to come for this event on 6th December with my own consent and with the complete knowledge and permission of my parents.',
+                            'I opt to attend this RETRO event with my own consent and with the complete knowledge and permission of my parents.',
                         },
                         submittedAt: { timestampValue: nowIso },
                       },
@@ -1197,14 +1241,7 @@ describe('Firestore rules & Cloud Functions security (live emulator)', () => {
     );
     expect(goodConsentCommit.status).toBe(200);
     } finally {
-      await Promise.all(
-        [duoSportId, soloSportId].map((sportDocId) =>
-          fetch(`${FIRESTORE_EMU}/sports/${sportDocId}`, {
-            method: 'DELETE',
-            headers: { Authorization: 'Bearer owner' },
-          }).catch(() => {})
-        )
-      );
+      await fetch(`${FIRESTORE_EMU}/sports/badminton`, { method: 'GET' }).catch(() => {});
     }
   }, 60000);
 });

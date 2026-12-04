@@ -8,12 +8,17 @@ Independent Event Registration, Sports Discovery, Meal & Goods Pass, and Virtual
 
 ## Overview
 
-RETRO manages participant registration, priority sport selection, one-time parental consent verification, Veg/Non-Veg meal & limited-stock goods pass allocation, non-shareable SHA-256 signed QR credentials, venue check-in, and administration across **15 official sporting disciplines** (8 Outdoor Sports + 7 Indoor Sports).
+RETRO manages participant registration, team & individual tracks, equipment allocation, one-time parental consent verification, limited-stock goods & hospitality passes, non-shareable SHA-256 signed QR credentials, venue check-in, and administration for **LEGEND STUDENT FESTIVAL - 2026** across **5 official sports**.
 
-### Official Sports Catalogue
+### Official Sports Catalogue & Allocations
 
-- **Outdoor Sports (8):** Cricket, Football, Field Hockey, Volleyball, Basketball, Handball, Throwball, Athletics
-- **Indoor Sports (7):** Tennis, Swimming, Chess, Carrom, Badminton, Table Tennis, Yoga
+- **Team Sports (1 Kit Per Qualifying Full Squad):**
+  - **Cricket** (11 members) — `1 kit` (contents pending confirmation)
+  - **Throwball** (12 members) — `1 kit` (`1 ball` & `1 net`)
+  - **Volleyball** (12 members) — `1 kit` (`1 ball` & `1 net`)
+- **Individual Sports (Per Participant):**
+  - **Athletics** (1 member) — `1 shoe` (ambiguity flagged for organiser confirmation)
+  - **Badminton** (1 member) — `1 shuttlecock` & `1 racket`
 
 ---
 

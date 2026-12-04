@@ -9,6 +9,8 @@ import {
   Menu,
   X,
   IdCard,
+  UserPlus,
+  Users,
   UserCircle2,
   ShieldCheck,
   type LucideIcon,
@@ -17,7 +19,8 @@ import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import { formatStudentAcademic, getDisplayEventTitle, getSportName, scrollPortalToTop } from '../../utils/helpers';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
+import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import RetroLogo from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
@@ -37,8 +40,12 @@ const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
     items: [{ path: '/dashboard', icon: LayoutDashboard, label: 'Overview', end: true }],
   },
   {
-    section: 'Sports & Entry',
-    items: [{ path: '/sports', icon: Compass, label: 'Discover Sports' }],
+    section: 'Sports & Squads',
+    items: [
+      { path: '/sports', icon: Compass, label: 'Discover Sports' },
+      { path: '/squads', icon: UserPlus, label: 'Join / Create Team' },
+      { path: '/my-team', icon: Users, label: 'My Team' },
+    ],
   },
   {
     section: 'Pass & Account',
@@ -60,8 +67,19 @@ function StudentSidebarContent({
   onNavigate,
   navIdPrefix,
 }: StudentSidebarProps) {
-  const isActive = (path: string, end?: boolean) =>
-    end ? currentPath === path : currentPath.startsWith(path);
+  const isActive = (path: string, end?: boolean) => {
+    if (path === '/squads') {
+      return (
+        currentPath.startsWith('/squads') ||
+        currentPath.startsWith('/join-team') ||
+        currentPath.startsWith('/create-team')
+      );
+    }
+    if (path === '/my-team') {
+      return currentPath.startsWith('/my-team') || currentPath.startsWith('/team-qr');
+    }
+    return end ? currentPath === path : currentPath.startsWith(path);
+  };
 
   return (
     <>
@@ -122,8 +140,8 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const profilePopoverRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, studentProfile, sports, eventSettings } = useAppStore();
-  const { title: eventTitle } = getDisplayEventTitle(eventSettings);
+  const { user, studentProfile, sports } = useAppStore();
+  const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
 
   useEffect(() => {
     if (!profileOpen && !sidebarOpen) return;

@@ -122,46 +122,36 @@ export const DEFAULT_ARENA_IMAGE = '/sports/cricket.jpg';
 
 const SPORT_FALLBACK_IMAGES: Array<[RegExp, string]> = [
   [/cricket/, '/sports/cricket.jpg'],
-  [/football|soccer/, '/sports/football.jpg'],
-  [/hockey/, '/sports/hockey.jpg'],
-  [/volleyball/, '/sports/volleyball.jpg'],
-  [/basketball/, '/sports/basketball.jpg'],
-  [/handball/, '/sports/handball.jpg'],
   [/throwball/, '/sports/throwball.jpg'],
+  [/volleyball/, '/sports/volleyball.jpg'],
   [/athletic|track|sprint|relay|running/, '/sports/athletics.jpg'],
-  [/table[\s-]?tennis|ping[\s-]?pong/, '/sports/table-tennis.jpg'],
-  [/tennis/, '/sports/tennis.jpg'],
-  [/swim/, '/sports/swimming.jpg'],
-  [/skat/, '/sports/skating.jpg'],
-  [/chess/, '/sports/chess.jpg'],
-  [/carrom/, '/sports/carrom.jpg'],
   [/badminton|shuttle/, '/sports/badminton.jpg'],
-  [/yoga/, '/sports/yoga.jpg'],
-  [/box/, '/sports/boxing.jpg'],
-  [/cycl/, 'https://images.unsplash.com/photo-1517649763962-0c623066013b?w=1200&q=80'],
 ];
 
 /**
  * Resolves a sport-accurate image URL (preserving valid stored images while supplying
- * per-discipline photography whenever a sport lacks a custom URL or fails to load).
+ * per-discipline photography for active RETRO sports or a clean emblem fallback for retired sports).
  */
 export function getSportImage(
   sport?: { id?: string; name?: string; imageUrl?: string } | null,
   width = 480
 ): string {
-  const raw = sport?.imageUrl?.trim();
-  const isLegacyUnsplash = Boolean(raw && raw.includes('images.unsplash.com'));
-  if (raw && !isLegacyUnsplash) {
-    return optimizeImageUrl(raw, width);
-  }
   const key = `${sport?.id ?? ''} ${sport?.name ?? ''}`.toLowerCase();
   for (const [pattern, fallback] of SPORT_FALLBACK_IMAGES) {
     if (pattern.test(key)) {
+      const raw = sport?.imageUrl?.trim();
+      const isLegacyUnsplash = Boolean(raw && raw.includes('images.unsplash.com'));
+      if (raw && !isLegacyUnsplash) {
+        return optimizeImageUrl(raw, width);
+      }
       return optimizeImageUrl(fallback, width);
     }
   }
-  if (raw) return optimizeImageUrl(raw, width);
-  return optimizeImageUrl(DEFAULT_ARENA_IMAGE, width);
+  const raw = sport?.imageUrl?.trim();
+  if (raw && !raw.includes('images.unsplash.com') && !raw.startsWith('/sports/')) {
+    return optimizeImageUrl(raw, width);
+  }
+  return '/logos/retro-logo.png';
 }
 
 export function getSportFallbackImage(
@@ -174,7 +164,7 @@ export function getSportFallbackImage(
       return optimizeImageUrl(fallback, width);
     }
   }
-  return optimizeImageUrl(DEFAULT_ARENA_IMAGE, width);
+  return '/logos/retro-logo.png';
 }
 
 export function getSportName(sportId: string | undefined | null, sports: SportData[]): string {
@@ -197,11 +187,17 @@ export function groupSportsByCategory(sports: SportData[]): {
   };
 }
 
-const EXCLUDED_PUBLIC_SPORT_IDS = new Set(['skating', 'boxing']);
+const OFFICIAL_PUBLIC_SPORT_IDS = new Set([
+  'cricket',
+  'throwball',
+  'volleyball',
+  'athletics',
+  'badminton',
+]);
 
 /**
- * Returns clean, deduplicated public sports ordered for landing showcases & tickers
- * (filters out inactive docs, legacy excluded sports, and integration test artifacts).
+ * Returns clean, deduplicated public sports from the authoritative 5-sport catalogue
+ * ordered for landing showcases, registration cards & tickers.
  */
 export function getPublicActiveSports(sports: SportData[]): SportData[] {
   const seenNames = new Set<string>();
@@ -213,7 +209,7 @@ export function getPublicActiveSports(sports: SportData[]): SportData[] {
     const idLower = (sport.id || '').trim().toLowerCase();
     const nameLower = (sport.name || '').trim().toLowerCase();
     if (!nameLower) continue;
-    if (EXCLUDED_PUBLIC_SPORT_IDS.has(idLower) || EXCLUDED_PUBLIC_SPORT_IDS.has(nameLower)) continue;
+    if (!OFFICIAL_PUBLIC_SPORT_IDS.has(idLower)) continue;
     if (/^(duo|solo)[_\s-]/i.test(idLower) || /\btest\b/i.test(nameLower)) continue;
     if (seenNames.has(nameLower)) continue;
 
@@ -352,4 +348,10 @@ export function buildStudentQrPayload(
     uid: student.uid,
     hash: student.studentQrHash,
   });
+}
+
+export function buildWhatsAppInviteUrl(teamName: string, code: string, sportName?: string): string {
+  const sportLabel = sportName ? `${sportName} ` : '';
+  const text = `Join my ${sportLabel}team "${teamName}" on RETRO! Use team code ${code} inside Squads to request a spot.`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

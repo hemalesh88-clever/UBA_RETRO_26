@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  calculateSportsAllocations,
   EXCLUDED_LEGACY_SPORT_IDS,
+  getOfficialSportAllocationSpec,
+  isOfficialActiveSportId,
   OFFICIAL_ACTIVE_SPORT_IDS,
   OFFICIAL_INDOOR_SPORTS_COUNT,
   OFFICIAL_OUTDOOR_SPORTS_COUNT,
@@ -15,68 +18,181 @@ import {
   groupSportsByCategory,
 } from '../utils/helpers';
 
-describe('Official RETRO Sports Catalogue', () => {
-  it('contains 15 active official sports with 8 Outdoor and 7 Indoor entries including Athletics', () => {
-    expect(OFFICIAL_SPORTS).toHaveLength(15);
-    expect(OFFICIAL_TOTAL_SPORTS_COUNT).toBe(15);
-    expect(OFFICIAL_OUTDOOR_SPORTS_COUNT).toBe(8);
-    expect(OFFICIAL_INDOOR_SPORTS_COUNT).toBe(7);
+describe('Official RETRO Five-Sport Catalogue & Allocation Rules', () => {
+  it('contains strictly the 5 active official sports with exact team capacities and participation models', () => {
+    expect(OFFICIAL_SPORTS).toHaveLength(5);
+    expect(OFFICIAL_TOTAL_SPORTS_COUNT).toBe(5);
+    expect(OFFICIAL_OUTDOOR_SPORTS_COUNT).toBe(4);
+    expect(OFFICIAL_INDOOR_SPORTS_COUNT).toBe(1);
     expect(OFFICIAL_SPORTS.every((s) => s.active === true)).toBe(true);
 
+    expect(OFFICIAL_SPORTS.map((s) => ({
+      id: s.id,
+      model: s.participationModel,
+      capacity: s.teamCapacity,
+    }))).toEqual([
+      { id: 'cricket', model: 'team', capacity: 11 },
+      { id: 'throwball', model: 'team', capacity: 12 },
+      { id: 'volleyball', model: 'team', capacity: 12 },
+      { id: 'athletics', model: 'individual', capacity: 1 },
+      { id: 'badminton', model: 'individual', capacity: 1 },
+    ]);
+
     const grouped = groupSportsByCategory(OFFICIAL_SPORTS);
-    expect(grouped.outdoor).toHaveLength(8);
-    expect(grouped.indoor).toHaveLength(7);
+    expect(grouped.outdoor.map((s) => s.id)).toEqual(['cricket', 'throwball', 'volleyball', 'athletics']);
+    expect(grouped.indoor.map((s) => s.id)).toEqual(['badminton']);
+  });
 
-    expect(grouped.outdoor.map((s) => s.name)).toEqual([
-      'Cricket',
-      'Football',
-      'Field Hockey',
-      'Volleyball',
-      'Basketball',
-      'Handball',
-      'Throwball',
-      'Athletics',
+  it('rejects all retired sport IDs from the active set and preserves historical list', () => {
+    expect(Array.from(OFFICIAL_ACTIVE_SPORT_IDS).sort()).toEqual([
+      'athletics',
+      'badminton',
+      'cricket',
+      'throwball',
+      'volleyball',
     ]);
 
-    expect(grouped.indoor.map((s) => s.name)).toEqual([
-      'Tennis',
-      'Swimming',
-      'Chess',
-      'Carrom',
-      'Badminton',
-      'Table Tennis',
-      'Yoga',
+    for (const retiredId of [
+      'football',
+      'hockey',
+      'basketball',
+      'handball',
+      'tennis',
+      'swimming',
+      'chess',
+      'carrom',
+      'table-tennis',
+      'yoga',
+      'skating',
+      'boxing',
+    ] as const) {
+      expect(isOfficialActiveSportId(retiredId)).toBe(false);
+      expect(EXCLUDED_LEGACY_SPORT_IDS).toContain(retiredId);
+    }
+  });
+
+  it('encodes exact equipment allocation rules including confirmation flags', () => {
+    const cricketSpec = getOfficialSportAllocationSpec('cricket');
+    expect(cricketSpec).toMatchObject({
+      unitType: 'kit',
+      qualifyingSize: 11,
+      quantity: 1,
+      confirmationRequired: true,
+    });
+
+    const throwballSpec = getOfficialSportAllocationSpec('throwball');
+    expect(throwballSpec?.items).toEqual([
+      { name: 'Ball', quantity: 1 },
+      { name: 'Net', quantity: 1 },
+    ]);
+    expect(throwballSpec?.qualifyingSize).toBe(12);
+
+    const volleyballSpec = getOfficialSportAllocationSpec('volleyball');
+    expect(volleyballSpec?.items).toEqual([
+      { name: 'Ball', quantity: 1 },
+      { name: 'Net', quantity: 1 },
+    ]);
+    expect(volleyballSpec?.qualifyingSize).toBe(12);
+
+    const athleticsSpec = getOfficialSportAllocationSpec('athletics');
+    expect(athleticsSpec?.items).toEqual([{ name: 'Shoe', quantity: 1, confirmationRequired: true }]);
+    expect(athleticsSpec?.confirmationRequired).toBe(true);
+
+    const badmintonSpec = getOfficialSportAllocationSpec('badminton');
+    expect(badmintonSpec?.items).toEqual([
+      { name: 'Shuttlecock', quantity: 1 },
+      { name: 'Racket', quantity: 1 },
     ]);
   });
 
-  it('includes Athletics as an active official outdoor sport while preserving other excluded legacy IDs', () => {
-    expect(OFFICIAL_ACTIVE_SPORT_IDS.has('athletics')).toBe(true);
-    expect(EXCLUDED_LEGACY_SPORT_IDS).not.toContain('athletics');
-    expect(EXCLUDED_LEGACY_SPORT_IDS).toContain('skating');
-    expect(EXCLUDED_LEGACY_SPORT_IDS).toContain('boxing');
+  it('calculates team kits per qualifying full group (never per player) and tracks incomplete squads + individual goods', () => {
+    const students = [
+      // 15 cricket players (11 in qualifying team, 4 in incomplete team)
+      ...Array.from({ length: 11 }, () => ({
+        selectedSport: 'cricket',
+        status: 'active',
+        teamId: 'team_crk_full',
+      })),
+      ...Array.from({ length: 4 }, () => ({
+        selectedSport: 'cricket',
+        status: 'active',
+        teamId: 'team_crk_inc',
+      })),
+      // 12 throwball players forming 1 qualifying team (checked in = distributed)
+      ...Array.from({ length: 12 }, () => ({
+        selectedSport: 'throwball',
+        status: 'active',
+        teamId: 'team_tb_full',
+      })),
+      // 3 athletics participants (1 already delivered)
+      { selectedSport: 'athletics', status: 'active', goodsDelivered: true },
+      { selectedSport: 'athletics', status: 'active', goodsDelivered: false },
+      { selectedSport: 'athletics', status: 'active', goodsDelivered: false },
+      // 2 badminton participants
+      { selectedSport: 'badminton', status: 'active', goodsDelivered: true },
+      { selectedSport: 'badminton', status: 'active', goodsDelivered: true },
+      // 1 historical retired-sport student preserved without breaking active totals
+      { selectedSport: 'chess', status: 'active', goodsDelivered: false },
+    ];
 
-    const athletics = OFFICIAL_SPORTS.find((s) => s.id === 'athletics');
-    expect(athletics).toBeDefined();
-    expect(athletics?.name).toBe('Athletics');
-    expect(athletics?.active).toBe(true);
-    expect(athletics?.category).toBe('outdoor');
-    expect(athletics?.participationModel).toBe('individual');
-    expect(athletics?.teamCapacity).toBe(1);
-    expect(getPublicActiveSports(OFFICIAL_SPORTS).some((s) => s.id === 'athletics')).toBe(true);
+    const teams = [
+      { sportId: 'cricket', memberCount: 11, capacity: 11, status: 'full', checkedIn: false },
+      { sportId: 'cricket', memberCount: 4, capacity: 11, status: 'incomplete', checkedIn: false },
+      { sportId: 'throwball', memberCount: 12, capacity: 12, status: 'full', checkedIn: true },
+      { sportId: 'volleyball', memberCount: 5, capacity: 12, status: 'disbanded', checkedIn: false },
+    ];
 
-    const ids = new Set(OFFICIAL_SPORTS.map((s) => s.id));
-    const names = new Set(OFFICIAL_SPORTS.map((s) => s.name.trim().toLowerCase()));
-    expect(ids.size).toBe(15);
-    expect(names.size).toBe(15);
+    const report = calculateSportsAllocations(students, teams);
+    const cricket = report.bySport.find((s) => s.sportId === 'cricket')!;
+    const throwball = report.bySport.find((s) => s.sportId === 'throwball')!;
+    const volleyball = report.bySport.find((s) => s.sportId === 'volleyball')!;
+    const athletics = report.bySport.find((s) => s.sportId === 'athletics')!;
+    const badminton = report.bySport.find((s) => s.sportId === 'badminton')!;
+
+    expect(cricket.participantsCount).toBe(15);
+    expect(cricket.qualifyingTeamsCount).toBe(1);
+    expect(cricket.incompleteTeamsCount).toBe(1);
+    expect(cricket.expectedUnits).toBe(1); // 1 kit, NOT 15!
+    expect(cricket.distributedUnits).toBe(0);
+    expect(cricket.pendingUnits).toBe(1);
+
+    expect(throwball.qualifyingTeamsCount).toBe(1);
+    expect(throwball.expectedUnits).toBe(1);
+    expect(throwball.distributedUnits).toBe(1);
+    expect(throwball.itemTotals).toEqual([
+      { name: 'Ball', perUnitQuantity: 1, expectedQuantity: 1, distributedQuantity: 1, pendingQuantity: 0, confirmationRequired: undefined },
+      { name: 'Net', perUnitQuantity: 1, expectedQuantity: 1, distributedQuantity: 1, pendingQuantity: 0, confirmationRequired: undefined },
+    ]);
+
+    expect(volleyball.totalTeamsCount).toBe(0); // disbanded ignored
+    expect(volleyball.expectedUnits).toBe(0);
+
+    expect(athletics.participantsCount).toBe(3);
+    expect(athletics.expectedUnits).toBe(3);
+    expect(athletics.distributedUnits).toBe(1);
+    expect(athletics.pendingUnits).toBe(2);
+    expect(athletics.confirmationRequired).toBe(true);
+
+    expect(badminton.participantsCount).toBe(2);
+    expect(badminton.itemTotals).toEqual([
+      { name: 'Shuttlecock', perUnitQuantity: 1, expectedQuantity: 2, distributedQuantity: 2, pendingQuantity: 0, confirmationRequired: undefined },
+      { name: 'Racket', perUnitQuantity: 1, expectedQuantity: 2, distributedQuantity: 2, pendingQuantity: 0, confirmationRequired: undefined },
+    ]);
+
+    expect(report.historicalParticipantsCount).toBe(1);
+    expect(report.historicalSportIds).toEqual(['chess']);
+    expect(report.totalActiveParticipants).toBe(32);
+    expect(report.totalQualifyingTeams).toBe(2);
+    expect(report.totalExpectedKits).toBe(2);
+    expect(report.totalDistributedKits).toBe(1);
   });
 
-  it('formats category labels cleanly', () => {
+  it('formats category labels cleanly and maps all 5 active sports to local /sports/<id>.jpg assets', () => {
     expect(getSportCategoryLabel('outdoor')).toBe('Outdoor Sports');
     expect(getSportCategoryLabel('indoor')).toBe('Indoor Sports');
     expect(getSportCategoryLabel(undefined)).toBe('Outdoor Sports');
-  });
 
-  it('binds every official sport (including Athletics) to its matching local asset under /sports/', () => {
+    expect(getPublicActiveSports(OFFICIAL_SPORTS)).toHaveLength(5);
     for (const sport of OFFICIAL_SPORTS) {
       const expectedPath = `/sports/${sport.id}.jpg`;
       expect(sport.imageUrl).toBe(expectedPath);
