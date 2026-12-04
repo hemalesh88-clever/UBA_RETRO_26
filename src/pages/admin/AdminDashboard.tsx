@@ -132,7 +132,12 @@ export default function AdminDashboard() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-theme-lg"
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse at 12% 18%, rgba(255,106,0,0.22), transparent 55%)',
+          }}
         >
+          <div className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />

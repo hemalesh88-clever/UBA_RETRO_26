@@ -217,9 +217,9 @@ export default function StudentDashboard() {
     return (
       <Link
         to="/profile"
-        className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep active:scale-[0.98] text-white font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-all"
+        className="btn-primary text-xs sm:text-sm py-2.5 px-5 rounded-xl"
       >
-        <QrCode className="w-4 h-4" /> {hasEPass ? 'Open Virtual E-Pass' : 'Choose Meal & Generate QR'}
+        <QrCode className="w-4 h-4" /> {hasEPass ? 'Open Virtual E-Pass' : 'Complete Consent & QR'}
       </Link>
     );
   };
@@ -234,7 +234,14 @@ export default function StudentDashboard() {
           transition={{ duration: 0.35 }}
           className="relative rounded-2xl overflow-hidden border border-brand-light/40 bg-shell-deep shadow-theme-lg text-[#FFF4E8]"
         >
-          <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent opacity-90" />
+          <div className="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber opacity-95" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at 18% 25%, rgba(255,106,0,0.20), transparent 55%)',
+            }}
+          />
           {(sportData || studentProfile?.selectedSport) && (
             <img
               src={getSportImage(sportData || { id: studentProfile?.selectedSport }, 960)}

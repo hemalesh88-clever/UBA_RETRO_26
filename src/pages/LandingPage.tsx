@@ -255,28 +255,38 @@ export default function LandingPage() {
               decoding="async"
               fetchPriority="high"
               initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.03 }}
-              animate={{ opacity: 0.68, scale: 1 }}
+              animate={{ opacity: 0.65, scale: 1 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0.45 }}
               transition={{ duration: 0.45 }}
               className="w-full h-full object-cover object-center"
             />
           </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0F14]/84 via-[#151C26]/52 to-[#0B0F14]/90" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/82 via-[#151C26]/45 to-[#25160B]/70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0F14]/86 via-[#151C26]/52 to-[#0B0F14]/92" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/85 via-[#151C26]/48 to-[#25160B]/72" />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse at 18% 28%, rgba(255,106,0,0.22), transparent 52%), radial-gradient(circle at 82% 72%, rgba(255,193,7,0.12), transparent 48%)',
+            }}
+          />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Left Editorial Column */}
             <div className="lg:col-span-7 min-w-0 text-left">
-              <motion.p
+              <motion.div
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.36, ease: EASE_CURVE }}
-                className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light mb-3"
+                className="mb-3"
               >
-                {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
-              </motion.p>
+                <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light">
+                  {RETRO_OFFICIAL_IDENTITY.combinedDescriptor}
+                </p>
+                <div className="w-16 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mt-2" />
+              </motion.div>
 
               <motion.h1
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -325,10 +335,10 @@ export default function LandingPage() {
                 <MagneticWrap strength={4}>
                   <Link
                     to="/register"
-                    className="inline-flex items-center gap-2 justify-center bg-brand hover:bg-brand-deep active:scale-[0.98] text-white font-bold text-xs sm:text-sm md:text-base px-5 sm:px-6 py-3 min-h-[44px] rounded-2xl shadow-theme-accent transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                    className="group btn-primary text-xs sm:text-sm md:text-base px-6 py-3 rounded-2xl"
                   >
                     <span>Register Now</span>
-                    <ArrowRight className="w-4 h-4 flex-shrink-0" />
+                    <ArrowRight className="w-4 h-4 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" />
                   </Link>
                 </MagneticWrap>
                 <MagneticWrap strength={3}>
@@ -392,12 +402,13 @@ export default function LandingPage() {
         className="relative overflow-hidden bg-shell-deep text-[#FFF4E8] border-y border-brand-light/25"
         style={{
           background:
-            'radial-gradient(ellipse at top, rgba(255,106,0,0.14), transparent 65%), linear-gradient(180deg, #0B0F14 0%, #151C26 100%)',
+            'radial-gradient(ellipse at top left, rgba(255,106,0,0.18), transparent 55%), linear-gradient(180deg, #0B0F14 0%, #151C26 100%)',
         }}
       >
+        <div className="pointer-events-none absolute inset-x-0 top-0 luminous-divider" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pb-5 border-b border-white/10">
-            <div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pb-5 border-b border-white/10">
+            <div className="rounded-xl p-2.5 -m-1 hover:bg-white/[0.04] transition-colors">
               <div className="font-display text-2xl sm:text-3xl font-bold text-brand-light tabular-nums leading-none">
                 <CountUpNumber target={activeSports.length} startFrom={1} />
               </div>
@@ -406,7 +417,7 @@ export default function LandingPage() {
                 3 Team squads · 2 Individual tracks
               </div>
             </div>
-            <div>
+            <div className="rounded-xl p-2.5 -m-1 hover:bg-white/[0.04] transition-colors">
               <div className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] tabular-nums leading-none">
                 11 / 12
               </div>
@@ -415,7 +426,7 @@ export default function LandingPage() {
                 1 team kit issued per full qualifying squad
               </div>
             </div>
-            <div>
+            <div className="rounded-xl p-2.5 -m-1 hover:bg-white/[0.04] transition-colors">
               <div className="font-display text-2xl sm:text-3xl font-bold text-brand-light leading-none">
                 One-Time
               </div>
@@ -424,7 +435,7 @@ export default function LandingPage() {
                 Unlocks your strictly non-shareable QR Pass
               </div>
             </div>
-            <div>
+            <div className="rounded-xl p-2.5 -m-1 hover:bg-white/[0.04] transition-colors">
               <div className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] leading-none">
                 Limited Stock
               </div>
@@ -444,16 +455,28 @@ export default function LandingPage() {
             scrollToSection('sports');
           }}
         />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 luminous-divider" />
       </section>
 
       {/* ─── BAND 2: INTERACTIVE SPORTS ARENA & DRAGGABLE SHOWCASE ─── */}
-      <section id="sports" className="py-14 sm:py-18 bg-cream-surface border-b border-stone">
-        <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section
+        id="sports"
+        className="relative py-14 sm:py-18 bg-cream-surface border-b border-stone overflow-hidden"
+      >
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 82% 8%, rgba(255,164,71,0.08), transparent 48%)',
+          }}
+        />
+        <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-6">
             <div>
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-1.5">
                 Official 5-Sport Lineup
               </div>
+              <div className="w-12 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mb-2" />
               <h2 className="section-title">Sports &amp; Kit Allocation</h2>
               <p className="section-subtitle">
                 Drag, swipe, or click any sport card to inspect squad size, kit allocation, and pass rules.
@@ -507,8 +530,9 @@ export default function LandingPage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.99 }}
                 transition={{ duration: 0.25, ease: EASE_CURVE }}
-                className="mb-7 p-5 sm:p-6 rounded-3xl bg-cream-elevated border-2 border-brand ring-4 ring-brand/15 shadow-theme-lg"
+                className="relative overflow-hidden mb-7 p-5 sm:p-6 card-featured border-2 border-brand/65 ring-4 ring-brand/10"
               >
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
                 <div className="flex flex-col lg:flex-row gap-6 items-stretch">
                   <div className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-shell-deep flex-shrink-0 shadow-theme-md">
                     <img
@@ -541,7 +565,7 @@ export default function LandingPage() {
                           <h3 className="font-display text-3xl sm:text-4xl font-bold text-charcoal uppercase leading-none">
                             {activeSport.name}
                           </h3>
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-highlight border border-brand/35 text-brand-ink text-xs font-semibold">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-highlight border border-brand/35 text-brand-ink text-xs font-semibold">
                             {activeSport.participationModel === 'team' ? (
                               <>
                                 <Users className="w-3.5 h-3.5" />
@@ -651,58 +675,75 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ─── BAND 3: OFFICIAL EVENT PROGRAMME & EVENT BRIEF (BALANCED 2x4 + SUMMARY) ─── */}
-      <section id="schedule" className="py-14 sm:py-18 bg-cream">
-        <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
+      {/* ─── BAND 3: OFFICIAL EVENT PROGRAMME & EVENT BRIEF (BALANCED 2x4 + LUMINOUS PANEL) ─── */}
+      <section id="schedule" className="relative py-14 sm:py-18 bg-cream overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse at 22% 14%, rgba(255,164,71,0.10), transparent 52%), radial-gradient(ellipse at 84% 76%, rgba(255,106,0,0.06), transparent 50%)',
+          }}
+        />
+        <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7">
             <div>
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-1.5 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 text-brand" />
                 {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · 8:00 AM – 12:30 PM
               </div>
+              <div className="w-16 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mb-2" />
               <h2 className="section-title">Official Event Programme</h2>
               <p className="section-subtitle">
                 Cultural, martial arts, hospitality, and guest timings — distinct from competitive sports match fixtures.
               </p>
             </div>
             <div className="text-xs text-charcoal-muted">
-              Featuring Special Guest{' '}
-              <strong className="text-forest">{RETRO_OFFICIAL_IDENTITY.specialGuest}</strong>
+              Special Guest:{' '}
+              <strong className="text-brand-ink font-semibold">
+                {RETRO_OFFICIAL_IDENTITY.specialGuest}
+              </strong>
             </div>
           </div>
 
           <div className="grid lg:grid-cols-12 gap-6 items-stretch">
-            {/* 2x4 Balanced Programme Grid (eliminates vertical height mismatch) */}
+            {/* 2x4 Balanced Programme Grid */}
             <div className="lg:col-span-8 grid sm:grid-cols-2 gap-3">
               {OFFICIAL_EVENT_PROGRAMME.map((slot, idx) => {
                 const selected = activeScheduleIdx === idx;
+                const featured =
+                  slot.id === 'prog-photo-session' || slot.id === 'prog-welcome';
                 return (
                   <button
                     key={slot.id}
                     type="button"
                     onClick={() => setActiveScheduleIdx(idx)}
-                    className={`w-full text-left p-4 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${
+                    className={`group w-full text-left p-4 rounded-2xl border transition-all duration-200 flex flex-col justify-between gap-2.5 hover:-translate-y-0.5 ${
                       selected
-                        ? 'bg-cream-elevated border-brand ring-2 ring-brand/25 shadow-theme-md'
-                        : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-sm'
+                        ? 'bg-cream-elevated border-brand ring-2 ring-brand/25 shadow-theme-glow'
+                        : featured
+                          ? 'bg-cream-surface border-brand/40 hover:border-brand hover:shadow-theme-glow'
+                          : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-md'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 w-full">
                       <span
-                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold tabular-nums ${
+                        className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold tabular-nums transition-colors ${
                           selected
-                            ? 'bg-brand text-white'
-                            : 'bg-brand-highlight text-brand-ink border border-brand/25'
+                            ? 'bg-brand text-white shadow-theme-accent'
+                            : featured
+                              ? 'bg-brand-highlight text-brand-ink border border-brand/40'
+                              : 'bg-brand-highlight text-brand-ink border border-brand/25'
                         }`}
                       >
                         {slot.time}
                       </span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-charcoal-muted">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-charcoal-muted">
+                        {featured && <Sparkles className="w-3 h-3 text-brand-amber" />}
                         {PROGRAMME_CATEGORY_LABELS[slot.category]}
                       </span>
                     </div>
                     <div>
-                      <h3 className="font-display text-base sm:text-lg text-forest uppercase leading-tight">
+                      <h3 className="font-display text-base sm:text-lg text-charcoal group-hover:text-brand-ink uppercase leading-tight transition-colors">
                         {slot.title}
                       </h3>
                       <p className="text-xs text-charcoal-muted mt-1 leading-relaxed">
@@ -714,28 +755,29 @@ export default function LandingPage() {
               })}
             </div>
 
-            {/* Aligned Official Information Panel */}
+            {/* Integrated Theme-Aware Official Event Information Panel */}
             <div className="lg:col-span-4 flex">
-              <div className="w-full rounded-3xl bg-shell text-[#FFF4E8] p-6 border border-brand-light/35 shadow-theme-lg flex flex-col justify-between">
+              <div className="card-featured relative overflow-hidden w-full p-6 sm:p-7 flex flex-col justify-between text-charcoal">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light mb-2">
-                    <Sparkles className="w-3.5 h-3.5" /> Official Event Information
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-ink mb-2">
+                    <Sparkles className="w-3.5 h-3.5 text-brand" /> Official Event Information
                   </div>
-                  <h3 className="font-display text-2xl font-bold uppercase tracking-wide">
+                  <h3 className="font-display text-2xl font-bold uppercase tracking-wide text-charcoal">
                     {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
                   </h3>
-                  <p className="text-xs text-[#FFF4E8]/85 leading-relaxed mt-2.5">
+                  <p className="text-xs text-charcoal-muted leading-relaxed mt-2.5">
                     Organised by{' '}
-                    <strong className="text-[#FFF4E8]">
+                    <strong className="text-charcoal font-semibold">
                       {RETRO_OFFICIAL_IDENTITY.organisingAssociation}
                     </strong>{' '}
-                    with Special Guest{' '}
-                    <strong className="text-brand-light">
+                    featuring Special Guest{' '}
+                    <strong className="text-brand-ink font-semibold">
                       {RETRO_OFFICIAL_IDENTITY.specialGuest}
                     </strong>.
                   </p>
 
-                  <ul className="space-y-2.5 text-xs text-[#FFF4E8]/90 mt-5 pt-4 border-t border-white/15">
+                  <ul className="space-y-2.5 text-xs text-charcoal mt-5 pt-4 border-t border-stone">
                     {[
                       `Primary portal identity: ${RETRO_OFFICIAL_IDENTITY.primaryBrand}.`,
                       'Team kits (Cricket 11, Throwball 12, Volleyball 12) require full qualifying squads.',
@@ -743,23 +785,23 @@ export default function LandingPage() {
                       'Exact date and street venue remain omitted until published on the official bulletin.',
                     ].map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-brand-light flex-shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" />
                         <span>{rule}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="mt-6 pt-5 border-t border-white/15 flex flex-wrap gap-2.5">
+                <div className="mt-6 pt-5 border-t border-stone flex flex-wrap gap-2.5">
                   <Link
                     to="/register"
-                    className="inline-flex items-center justify-center gap-1.5 bg-brand hover:bg-brand-deep text-white font-bold text-xs px-4 py-3 min-h-[44px] rounded-2xl shadow-theme-accent transition-colors flex-1 whitespace-nowrap"
+                    className="btn-primary text-xs px-4 py-3 flex-1 whitespace-nowrap rounded-2xl"
                   >
                     Register Now <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center bg-white text-[#1F1F1F] font-semibold text-xs px-4 py-3 min-h-[44px] rounded-2xl hover:bg-[#FFF4E8] transition-colors flex-1 whitespace-nowrap"
+                    className="btn-secondary text-xs px-4 py-3 flex-1 whitespace-nowrap rounded-2xl"
                   >
                     Participant Portal
                   </Link>
@@ -771,16 +813,24 @@ export default function LandingPage() {
       </section>
 
       {/* ─── BAND 4: REGISTRATION FLOW, 3D FLIP DIGITAL PASS & FAQ ─── */}
-      <section id="rewards" className="py-14 sm:py-18 bg-cream-surface border-t border-stone">
-        <motion.div {...scrollRevealProps(0)} className="max-w-7xl mx-auto px-4 sm:px-6">
+      <section id="rewards" className="relative py-14 sm:py-18 bg-cream-surface border-t border-stone overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at 78% 32%, rgba(255,106,0,0.09), transparent 46%)',
+          }}
+        />
+        <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid lg:grid-cols-12 gap-10 items-center">
             {/* Left: Interactive 3-Step Flow + Limited Stock Warning */}
             <div className="lg:col-span-7">
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-1.5">
                 How Participation Works
               </div>
+              <div className="w-12 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full mb-2" />
               <h2 className="section-title mb-5">
-                From Sign-Up to <span className="text-gold-ink">Locked Pass</span>
+                From Sign-Up to <span className="text-brand-ink">Locked Pass</span>
               </h2>
 
               <div className="space-y-3">
@@ -791,10 +841,10 @@ export default function LandingPage() {
                       key={item.step}
                       type="button"
                       onClick={() => setActiveJourneyStep(idx)}
-                      className={`w-full text-left flex items-start gap-3.5 p-4 rounded-2xl border transition-all ${
+                      className={`w-full text-left flex items-start gap-3.5 p-4 rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 ${
                         active
-                          ? 'bg-cream-elevated border-brand ring-1 ring-brand/40 shadow-theme-md'
-                          : 'bg-cream border-stone hover:border-brand/55'
+                          ? 'bg-cream-elevated border-brand ring-1 ring-brand/40 shadow-theme-glow'
+                          : 'bg-cream border-stone hover:border-brand/55 hover:shadow-theme-md'
                       }`}
                     >
                       <span
@@ -832,7 +882,14 @@ export default function LandingPage() {
             </div>
 
             {/* Right: Interactive 3D Flip Pass */}
-            <div className="lg:col-span-5" style={{ perspective: 1400 }}>
+            <div className="lg:col-span-5 relative" style={{ perspective: 1400 }}>
+              <div
+                className="pointer-events-none absolute -inset-4 rounded-[36px] blur-2xl opacity-65"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(255,106,0,0.20) 0%, rgba(255,193,7,0.08) 50%, transparent 72%)',
+                }}
+              />
               <motion.div
                 animate={{ rotateY: passFlipped ? 180 : 0 }}
                 transition={{ type: 'spring', stiffness: 160, damping: 20 }}

@@ -220,7 +220,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {/* Main Content */}
       <div className="relative z-10 flex-1 md:ml-60 flex flex-col min-h-screen min-w-0">
-        <header className="sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md border-b border-stone px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-theme-sm">
+        <header className="sticky top-0 z-30 glass-surface border-x-0 border-t-0 px-3 sm:px-5 md:px-6 h-14 flex items-center justify-between gap-2 shadow-theme-sm">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"

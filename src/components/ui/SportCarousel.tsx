@@ -128,8 +128,9 @@ export function HeroSportCarousel({
       data-testid="hero-sport-carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="w-full max-w-full overflow-hidden rounded-[28px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-theme-lg text-charcoal"
+      className="relative w-full max-w-full overflow-hidden rounded-[28px] card-featured p-4 sm:p-5 text-charcoal"
     >
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
       {/* Minimal Carousel Header */}
       <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-stone">
         <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
@@ -598,8 +599,8 @@ export function SportsTrackCarousel({
                       }}
                       className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-shell-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
                         isSelected
-                          ? 'border-brand shadow-theme-accent ring-[3px] ring-brand/40 -translate-y-1.5'
-                          : 'border-stone hover:border-brand/70 shadow-theme-md hover:-translate-y-1'
+                          ? 'border-brand shadow-theme-glow-strong ring-[3px] ring-brand/40 -translate-y-1.5'
+                          : 'border-stone hover:border-brand/75 shadow-theme-md hover:shadow-theme-glow hover:-translate-y-1'
                       }`}
                     >
                       <img

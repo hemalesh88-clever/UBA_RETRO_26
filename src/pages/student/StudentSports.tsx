@@ -7,6 +7,7 @@ import {
   Sparkles,
   ArrowRight,
   UserCheck,
+  Users,
   Loader2,
   Lock,
 } from 'lucide-react';
@@ -194,10 +195,10 @@ export default function StudentSports() {
                   onClick={() => {
                     if (!isSelected) void handleChooseSport(sport);
                   }}
-                  className={`card p-0 overflow-hidden flex flex-col justify-between transition-all duration-150 ${
+                  className={`card p-0 overflow-hidden flex flex-col justify-between transition-all duration-200 ${
                     isSelected
-                      ? 'border-2 border-brand ring-2 ring-brand/30 shadow-theme-md'
-                      : 'border-stone hover:border-brand/60 hover:-translate-y-0.5 hover:shadow-theme-md active:scale-[0.98] cursor-pointer shadow-theme-sm'
+                      ? 'border-2 border-brand ring-2 ring-brand/30 shadow-theme-glow'
+                      : 'border-stone hover:border-brand/65 hover:-translate-y-0.5 hover:shadow-theme-glow active:scale-[0.98] cursor-pointer shadow-theme-sm'
                   }`}
                 >
                   <div>
@@ -225,8 +226,8 @@ export default function StudentSports() {
                             <CheckCircle className="w-2.5 h-2.5" /> Selected
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-white/95 text-[#1F1F1F] text-[9px] sm:text-[10px] font-bold">
-                            Individual
+                          <span className="px-2 py-0.5 rounded-lg bg-white/95 text-[#1F1F1F] text-[9px] sm:text-[10px] font-bold">
+                            {sport.participationModel === 'team' ? `Team · ${sport.teamCapacity}` : 'Individual'}
                           </span>
                         )}
                       </div>
@@ -243,11 +244,19 @@ export default function StudentSports() {
                           </h3>
                         </div>
                         <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-gold-ink flex-shrink-0">
-                          <UserCheck className="w-3 h-3" /> Solo
+                          {sport.participationModel === 'team' ? (
+                            <>
+                              <Users className="w-3 h-3" /> {sport.teamCapacity}
+                            </>
+                          ) : (
+                            <>
+                              <UserCheck className="w-3 h-3" /> Individual
+                            </>
+                          )}
                         </span>
                       </div>
                       <p className="text-[11px] sm:text-xs text-charcoal-muted line-clamp-2 leading-relaxed">
-                        {sport.description || 'Official campus championship event.'}
+                        {sport.description || 'Official RETRO festival event.'}
                       </p>
                       {sport.equipmentRequirements && (
                         <div className="mt-2 text-[10px] text-forest/85 bg-cream border border-stone rounded-lg px-2 py-1 line-clamp-1">

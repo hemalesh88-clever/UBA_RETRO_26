@@ -21,16 +21,16 @@ import ThemeToggle from '../ui/ThemeToggle';
 import toast from 'react-hot-toast';
 
 const SECTION_LINKS = [
-  { id: 'about', label: 'Overview' },
   { id: 'sports', label: 'Sports' },
-  { id: 'rewards', label: 'Benefits & Pass' },
+  { id: 'schedule', label: 'Programme' },
+  { id: 'rewards', label: 'Pass & Rules' },
 ] as const;
 
 const MOBILE_SECTION_LINKS = [
-  { id: 'about', label: 'Overview', icon: Compass },
+  { id: 'highlights', label: 'Highlights', icon: Compass },
   { id: 'sports', label: 'Sports', icon: Trophy },
-  { id: 'rewards', label: 'Benefits', icon: Award },
-  { id: 'schedule', label: 'Timeline', icon: CalendarClock },
+  { id: 'schedule', label: 'Programme', icon: CalendarClock },
+  { id: 'rewards', label: 'Pass', icon: Award },
 ] as const;
 
 export default function Navbar() {
@@ -123,13 +123,16 @@ export default function Navbar() {
         aria-label="Primary navigation"
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           solidBar
-            ? 'bg-cream-surface/95 backdrop-blur-xl border-b border-stone shadow-theme-md text-charcoal'
-            : 'bg-gradient-to-b from-[#0B0F14]/88 via-[#0B0F14]/45 to-transparent text-[#FFF4E8]'
+            ? 'glass-surface border-x-0 border-t-0 shadow-theme-md text-charcoal'
+            : 'bg-gradient-to-b from-[#0B0F14]/90 via-[#0B0F14]/50 to-transparent text-[#FFF4E8]'
         }`}
         initial={{ y: -80 }}
         animate={{ y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       >
+      {solidBar && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 luminous-divider opacity-80" />
+      )}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between h-16 md:h-[72px] gap-3">
           {/* Left: Brand Lockup */}
@@ -177,7 +180,7 @@ export default function Navbar() {
                     <motion.span
                       layoutId="navbar-active-underline"
                       transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-                      className="absolute inset-x-0 bottom-0 h-0.5 bg-brand rounded-full"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-gradient-to-r from-brand via-brand-light to-brand-amber rounded-full shadow-[0_0_8px_rgba(255,106,0,0.45)]"
                     />
                   )}
                 </button>
@@ -230,7 +233,8 @@ export default function Navbar() {
                 </Link>
                 <Link
                   to="/register"
-                  className="bg-brand hover:bg-brand-deep dark:hover:bg-brand-light dark:hover:text-[#0B0F14] active:scale-[0.98] text-white font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-full inline-flex items-center gap-1.5 shadow-theme-accent transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  style={{ backgroundImage: 'linear-gradient(135deg, #FF6A00 0%, #E65100 100%)' }}
+                  className="hover:brightness-110 hover:shadow-theme-glow-strong active:scale-[0.98] text-white font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-full inline-flex items-center gap-1.5 border border-brand-light/35 shadow-theme-accent transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                 >
                   <UserPlus className="w-4 h-4" />
                   Register
@@ -305,7 +309,7 @@ export default function Navbar() {
         <nav
           aria-label="Mobile section navigation"
           data-testid="landing-mobile-bottom-nav"
-          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-cream-surface/95 backdrop-blur-xl border-t border-stone pb-[env(safe-area-inset-bottom)] shadow-theme-lg"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-surface border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] shadow-theme-lg"
         >
           <div className="grid grid-cols-4 h-16 max-w-md mx-auto">
             {MOBILE_SECTION_LINKS.map((item) => {
