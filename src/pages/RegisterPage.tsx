@@ -676,7 +676,7 @@ export default function RegisterPage() {
                 type="button"
                 onClick={() => void handleGoogleSignIn()}
                 disabled={loading}
-                className="w-full bg-cream-surface hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+                className="w-full bg-cream-elevated hover:bg-brand-highlight border border-stone-dark hover:border-brand rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors shadow-theme-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 <GoogleIcon className="w-5 h-5" />
                 Continue with Google
@@ -704,20 +704,20 @@ export default function RegisterPage() {
                         <div
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-colors ${
                             i < step
-                              ? 'bg-success text-white'
+                              ? 'bg-[#22C55E] text-white'
                               : i === step
-                              ? 'bg-forest text-white ring-4 ring-gold/30'
-                              : 'bg-stone/70 text-charcoal-muted'
+                              ? 'bg-brand text-white ring-4 ring-brand/25'
+                              : 'bg-brand-highlight text-charcoal-muted'
                           }`}
                         >
                           {i < step ? '✓' : i + 1}
                         </div>
-                        <span className={`text-xs ${i === step ? 'text-forest font-semibold' : 'text-charcoal-muted'}`}>
+                        <span className={`text-xs ${i === step ? 'text-brand-ink font-semibold' : 'text-charcoal-muted'}`}>
                           {label}
                         </span>
                       </div>
                       {i < NEW_ACCOUNT_STEPS.length - 1 && (
-                        <div className={`flex-1 h-0.5 mx-3 rounded ${i < step ? 'bg-success' : 'bg-stone'}`} />
+                        <div className={`flex-1 h-0.5 mx-3 rounded ${i < step ? 'bg-[#22C55E]' : 'bg-stone'}`} />
                       )}
                     </React.Fragment>
                   ))}
@@ -729,7 +729,7 @@ export default function RegisterPage() {
                   key={isFirstTimeGoogleSetup ? 'google-complete' : `reg-step-${step}`}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="rounded-[34px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-xl shadow-charcoal/10"
+                  className="rounded-[34px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-theme-lg"
                 >
                   <form onSubmit={(e) => { e.preventDefault(); void handleSubmit(onSubmit, onInvalid)(e); }}>
                     {(isFirstTimeGoogleSetup || step === 0) && (

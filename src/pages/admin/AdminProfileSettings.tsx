@@ -134,7 +134,7 @@ export default function AdminProfileSettings() {
           <section className="lg:col-span-7 card border-gold/45 flex flex-col justify-between gap-6">
             <div className="space-y-6">
               <div className="flex items-center gap-4 pb-5 border-b border-stone">
-                <div className="w-16 h-16 rounded-full bg-forest text-gold flex items-center justify-center font-display text-2xl font-bold border-2 border-gold/55 shadow-md shadow-forest/15 flex-shrink-0">
+                <div className="w-16 h-16 rounded-full bg-brand text-white flex items-center justify-center font-display text-2xl font-bold border-2 border-brand-light/60 shadow-theme-accent flex-shrink-0">
                   {(user?.displayName || user?.email || 'A').charAt(0).toUpperCase()}
                 </div>
                 <div className="min-w-0 flex-1">

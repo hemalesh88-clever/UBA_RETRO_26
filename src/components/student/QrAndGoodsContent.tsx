@@ -165,7 +165,7 @@ export default function QrAndGoodsContent() {
     try {
       const { default: html2canvas } = await import('html2canvas');
       const canvas = await html2canvas(node, {
-        backgroundColor: '#FAF4E6',
+        backgroundColor: '#FFFFFF',
         scale: 2,
         useCORS: true,
       });
@@ -308,44 +308,44 @@ export default function QrAndGoodsContent() {
         <div className="space-y-3">
           <div
             ref={personalPassRef}
-            className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-forest/50 shadow-xl shadow-charcoal/15"
+            className="rounded-2xl overflow-hidden bg-cream-surface border-2 border-brand/45 shadow-theme-lg"
           >
-            <div className="bg-forest border-b border-gold/40 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-shell border-b border-brand-light/35 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
               <BrandLogos variant="pass" />
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="bg-gold text-forest-deep px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1">
+                <span className="bg-brand text-white px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider inline-flex items-center gap-1">
                   <Lock className="w-3 h-3" /> Non-Shareable
                 </span>
-                <div className="bg-cream text-forest border border-gold px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-success" />
+                <div className="bg-[#FFF4E8] text-[#1F1F1F] border border-brand-light px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" />
                   {studentProfile.goodsDelivered ? 'MEAL DELIVERED' : 'READY FOR PICKUP'}
                 </div>
               </div>
             </div>
 
-            <div className="bg-gradient-to-r from-forest to-[#215241] px-4 sm:px-5 py-2.5 text-cream border-b-2 border-gold flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-gradient-to-r from-[#111827] to-[#25160B] px-4 sm:px-5 py-2.5 text-[#FFF4E8] border-b-2 border-brand flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-gold">
+                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-brand-light">
                   {eventTitle} · Strictly Personal Use Only
                 </div>
                 <div className="font-display text-lg font-bold uppercase tracking-wide leading-tight">
                   Participant &amp; Meal Pass
                 </div>
               </div>
-              <span className="font-mono text-xs font-bold text-gold bg-black/25 px-2.5 py-1 rounded-lg border border-gold/35">
+              <span className="font-mono text-xs font-bold text-brand-light bg-black/30 px-2.5 py-1 rounded-lg border border-brand-light/35">
                 {formatStudentPassId(studentProfile.rollNumber, studentProfile.studentQrCredentialId)}
               </span>
             </div>
 
             <div className="p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row items-center gap-5">
-                <div className="p-3.5 bg-white rounded-2xl border border-stone shadow-sm flex-shrink-0">
+                <div className="p-3.5 bg-white rounded-2xl border border-stone shadow-theme-sm flex-shrink-0">
                   <QRCode
                     value={personalQrPayload}
                     size={160}
                     level="H"
                     bgColor="#FFFFFF"
-                    fgColor="#173F32"
+                    fgColor="#1F1F1F"
                   />
                 </div>
                 <div className="flex-1 min-w-0 text-center sm:text-left space-y-1.5">
@@ -509,7 +509,7 @@ export default function QrAndGoodsContent() {
           <div className="p-4 sm:p-5 rounded-2xl bg-cream border border-stone-dark space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-forest text-gold flex items-center justify-center flex-shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-brand text-white flex items-center justify-center flex-shrink-0 shadow-theme-accent">
                   <FileSignature className="w-4 h-4" />
                 </div>
                 <div>

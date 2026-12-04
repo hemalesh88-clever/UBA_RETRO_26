@@ -1,9 +1,38 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
+        brand: {
+          DEFAULT: 'rgb(var(--rgb-brand-primary) / <alpha-value>)',
+          hover: 'rgb(var(--rgb-brand-hover) / <alpha-value>)',
+          light: 'rgb(var(--rgb-brand-secondary) / <alpha-value>)',
+          deep: '#E65100',
+          rust: '#A43D00',
+          terracotta: '#D84315',
+          amber: '#FFC107',
+          gold: '#F6C453',
+          highlight: 'rgb(var(--rgb-highlight) / <alpha-value>)',
+          surfaceHover: 'rgb(var(--rgb-hover-surface) / <alpha-value>)',
+          ink: 'rgb(var(--rgb-brand-ink) / <alpha-value>)',
+        },
+        shell: {
+          DEFAULT: '#111827',
+          deep: '#0B0F14',
+          surface: '#151C26',
+          elevated: '#1C2633',
+          ink: '#FFF4E8',
+          muted: '#A8B2C1',
+        },
+        info: {
+          DEFAULT: 'rgb(var(--rgb-info) / <alpha-value>)',
+        },
+        error: {
+          DEFAULT: 'rgb(var(--rgb-error) / <alpha-value>)',
+        },
+        /* Theme-adaptive semantic mappings used across the application */
         forest: {
           DEFAULT: 'rgb(var(--rgb-forest) / <alpha-value>)',
           hover: 'rgb(var(--rgb-forest-hover) / <alpha-value>)',
@@ -42,15 +71,24 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['Oswald', 'Inter', 'sans-serif'],
       },
+      boxShadow: {
+        'theme-sm': 'var(--shadow-sm)',
+        'theme-md': 'var(--shadow-md)',
+        'theme-lg': 'var(--shadow-lg)',
+        'theme-accent': 'var(--shadow-accent)',
+      },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'hero-gradient': 'linear-gradient(135deg, #0F2B22 0%, #173F32 52%, #26352D 100%)',
+        'brand-gradient': 'linear-gradient(135deg, #FF6A00 0%, #FFA447 100%)',
+        'brand-deep-gradient': 'linear-gradient(135deg, #E65100 0%, #A43D00 100%)',
+        'surface-warm-gradient': 'linear-gradient(135deg, #FFF4E8 0%, #FFFFFF 100%)',
+        'hero-gradient': 'linear-gradient(135deg, #0B0F14 0%, #151C26 54%, #25160B 100%)',
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'spin-slow': 'spin 8s linear infinite',
-        'float': 'float 6s ease-in-out infinite',
-        'countdown': 'countdown 1s ease-in-out',
+        float: 'float 6s ease-in-out infinite',
+        countdown: 'countdown 1s ease-in-out',
       },
       keyframes: {
         float: {
@@ -61,4 +99,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

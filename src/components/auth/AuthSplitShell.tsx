@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, QrCode, ShieldCheck, UserCheck, Utensils } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
 import PortalStage3D from '../three/PortalStage3D';
+import ThemeToggle from '../ui/ThemeToggle';
 import { type SportData, useAppStore } from '../../store/appStore';
 import {
   getDisplayEventTitle,
@@ -54,31 +55,39 @@ export function AuthSplitLayout() {
           showCanvas={false}
         />
 
+        {/* Desktop floating top-right Theme Toggle */}
+        <div className="hidden lg:block fixed top-5 right-5 z-40">
+          <ThemeToggle />
+        </div>
+
         {/* Mobile/Tablet compact top logo banner (clicks redirect to landing page) */}
-        <div className="lg:hidden sticky top-0 z-30 bg-forest text-cream px-4 py-3 rounded-b-[28px] border-b border-gold/40 shadow-md flex items-center justify-between gap-3">
+        <div className="lg:hidden sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md text-charcoal px-4 py-3 rounded-b-[28px] border-b border-stone shadow-theme-md flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Return to Landing Page"
-            className="inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="inline-flex items-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <BrandLogos variant="navbar" showEventTitle={false} />
           </Link>
-          <Link
-            to="/"
-            className="text-xs font-medium text-cream/85 hover:text-gold inline-flex items-center gap-1 whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Home
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/"
+              className="text-xs font-semibold text-charcoal-muted hover:text-brand-ink inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1.5 rounded-xl hover:bg-brand-highlight transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Home
+            </Link>
+            <ThemeToggle className="w-10 h-10 min-w-[40px] min-h-[40px]" />
+          </div>
         </div>
 
         <div className="relative z-10 w-full min-h-[calc(100vh-64px)] lg:min-h-screen flex flex-col lg:block">
-          {/* Desktop 50% Forest Showcase Panel — glides x: 0% <-> 100% */}
+          {/* Desktop 50% Dark Obsidian Showcase Panel — glides x: 0% <-> 100% */}
           <motion.aside
             aria-label="Event showcase"
             initial={false}
             animate={{ x: isDesktop ? (isLogin ? '0%' : '100%') : '0%' }}
             transition={panelTransition}
-            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-forest"
+            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-shell-deep text-shell-ink"
           >
             <div className="relative w-full h-full flex overflow-hidden">
               <motion.img
@@ -90,7 +99,7 @@ export function AuthSplitLayout() {
                 transition={{ duration: 0.5 }}
                 className="absolute inset-0 w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-br from-forest/70 via-forest/48 to-forest/75" />
+              <div className="absolute inset-0 bg-gradient-to-br from-[#0B0F14]/82 via-[#151C26]/58 to-[#25160B]/85" />
 
               <div className="relative z-10 flex flex-col items-center justify-center text-center p-10 xl:p-12 w-full">
                 {/* Clickable brand logo -> Landing Page */}
@@ -98,9 +107,9 @@ export function AuthSplitLayout() {
                   to="/"
                   aria-label="Return to RETRO Landing Page"
                   title="Go to Home Page"
-                  className="inline-flex items-center justify-center p-2.5 mb-7 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                  className="inline-flex items-center justify-center p-2.5 mb-7 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                 >
-                  <BrandLogos variant="navbar" showEventTitle={false} />
+                  <BrandLogos variant="navbar" showEventTitle={false} textTone="light" />
                 </Link>
 
                 {/* Centered showcase copy */}
@@ -113,7 +122,7 @@ export function AuthSplitLayout() {
                     transition={{ duration: 0.28, ease: EASE_TWIN }}
                     className="max-w-md mx-auto flex flex-col items-center"
                   >
-                    <div className="text-gold text-xs font-bold uppercase tracking-[0.22em] mb-2">
+                    <div className="text-brand-light text-xs font-bold uppercase tracking-[0.22em] mb-2">
                       {isLogin
                         ? `${eventTitle} · Participant Portal`
                         : activeShowcaseSport
@@ -121,24 +130,24 @@ export function AuthSplitLayout() {
                         : `${eventTitle} · Registration`}
                     </div>
 
-                    <h2 className="font-display text-4xl xl:text-5xl font-bold text-cream uppercase leading-[0.96] mb-3">
+                    <h2 className="font-display text-4xl xl:text-5xl font-bold text-[#FFF4E8] uppercase leading-[0.96] mb-3">
                       {isLogin ? (
                         <>
-                          Your Arena <span className="text-gold">Awaits</span>
+                          Your Arena <span className="text-brand-light">Awaits</span>
                         </>
                       ) : activeShowcaseSport ? (
                         <>
                           {activeShowcaseSport.name}{' '}
-                          <span className="text-gold">Entry</span>
+                          <span className="text-brand-light">Entry</span>
                         </>
                       ) : (
                         <>
-                          Compete with <span className="text-gold">Pride</span>
+                          Compete with <span className="text-brand-light">Pride</span>
                         </>
                       )}
                     </h2>
 
-                    <p className="text-cream/85 text-sm leading-relaxed max-w-sm">
+                    <p className="text-[#FFF4E8]/85 text-sm leading-relaxed max-w-sm">
                       {isLogin
                         ? 'Access your personal dashboard, choose your sport & meal option, and open your Virtual QR E-Pass.'
                         : activeShowcaseSport
@@ -147,30 +156,30 @@ export function AuthSplitLayout() {
                     </p>
 
                     {activeShowcaseSport ? (
-                      <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-forest-deep/75 border border-gold/45 text-xs font-semibold text-cream">
-                        <UserCheck className="w-3.5 h-3.5 text-gold" />
+                      <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-shell-surface/85 border border-brand-light/45 text-xs font-semibold text-[#FFF4E8]">
+                        <UserCheck className="w-3.5 h-3.5 text-brand-light" />
                         <span>Individual Registration</span>
                       </div>
                     ) : (
                       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
-                          <UserCheck className="w-3.5 h-3.5 text-gold" /> Individual Entry
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
+                          <UserCheck className="w-3.5 h-3.5 text-brand-light" /> Individual Entry
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
-                          <Utensils className="w-3.5 h-3.5 text-gold" /> Veg &amp; Non-Veg Meal
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
+                          <Utensils className="w-3.5 h-3.5 text-brand-light" /> Veg &amp; Non-Veg Meal
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
-                          <QrCode className="w-3.5 h-3.5 text-gold" /> Virtual E-Pass
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
+                          <QrCode className="w-3.5 h-3.5 text-brand-light" /> Virtual E-Pass
                         </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-deep/75 border border-gold/35 text-[11px] font-semibold text-cream">
-                          <ShieldCheck className="w-3.5 h-3.5 text-gold" /> Any Email Domain
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
+                          <ShieldCheck className="w-3.5 h-3.5 text-brand-light" /> Any Email Domain
                         </span>
                       </div>
                     )}
                   </motion.div>
                 </AnimatePresence>
 
-                <div className="mt-8 pt-4 border-t border-white/15 text-xs text-cream/70">
+                <div className="mt-8 pt-4 border-t border-white/15 text-xs text-[#FFF4E8]/75">
                   {eventSettings?.clubInfo || 'RETRO Event Operations'}
                 </div>
               </div>

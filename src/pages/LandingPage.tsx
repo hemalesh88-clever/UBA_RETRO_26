@@ -60,12 +60,12 @@ const EASE_CURVE = [0.22, 1, 0.36, 1] as const;
 function CountdownUnit({ value, label }: { value: number; label: string }) {
   return (
     <div className="text-center flex-1 max-w-[78px]">
-      <div className="bg-forest/90 border border-gold/45 rounded-xl px-2 py-2 sm:px-3.5 sm:py-2.5 shadow-lg shadow-charcoal/30 backdrop-blur-sm">
-        <span className="font-display text-xl sm:text-3xl font-bold text-cream tabular-nums block leading-none">
+      <div className="bg-shell-surface/90 border border-brand-light/45 rounded-xl px-2 py-2 sm:px-3.5 sm:py-2.5 shadow-theme-md backdrop-blur-sm">
+        <span className="font-display text-xl sm:text-3xl font-bold text-[#FFF4E8] tabular-nums block leading-none">
           {String(value).padStart(2, '0')}
         </span>
       </div>
-      <div className="text-cream/80 text-[10px] uppercase tracking-[0.14em] mt-1 font-semibold">
+      <div className="text-[#FFF4E8]/80 text-[10px] uppercase tracking-[0.14em] mt-1 font-semibold">
         {label}
       </div>
     </div>
@@ -82,7 +82,7 @@ function Countdown({ target }: { target: string }) {
 
   if (time.expired) {
     return (
-      <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gold/20 border border-gold/50 text-gold font-display text-lg sm:text-xl font-bold uppercase tracking-wider">
+      <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand/20 border border-brand-light/50 text-brand-light font-display text-lg sm:text-xl font-bold uppercase tracking-wider">
         <Trophy className="w-5 h-5" /> Event Day Has Arrived
       </div>
     );
@@ -91,11 +91,11 @@ function Countdown({ target }: { target: string }) {
   return (
     <div className="flex items-start gap-1.5 sm:gap-2.5 max-w-sm">
       <CountdownUnit value={time.days} label="Days" />
-      <div className="text-gold text-lg sm:text-2xl font-bold mt-1.5">:</div>
+      <div className="text-brand-light text-lg sm:text-2xl font-bold mt-1.5">:</div>
       <CountdownUnit value={time.hours} label="Hours" />
-      <div className="text-gold text-lg sm:text-2xl font-bold mt-1.5">:</div>
+      <div className="text-brand-light text-lg sm:text-2xl font-bold mt-1.5">:</div>
       <CountdownUnit value={time.minutes} label="Mins" />
-      <div className="text-gold text-lg sm:text-2xl font-bold mt-1.5">:</div>
+      <div className="text-brand-light text-lg sm:text-2xl font-bold mt-1.5">:</div>
       <CountdownUnit value={time.seconds} label="Secs" />
     </div>
   );
@@ -258,15 +258,15 @@ export default function LandingPage() {
       {/* Live Top Scroll Progress Indicator */}
       <motion.div
         style={{ scaleX }}
-        className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-forest via-gold to-forest origin-left z-[60] pointer-events-none"
+        className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand origin-left z-[60] pointer-events-none"
       />
 
       <Navbar />
 
-      {/* ─── RESTRUCTURED ASYMMETRIC SPLIT INTERACTIVE HERO (Deep Forest Institutional Framing) ─── */}
+      {/* ─── ASYMMETRIC SPLIT INTERACTIVE HERO (Saravana Orange Heritage) ─── */}
       <section
         ref={heroSectionRef}
-        className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-24 sm:py-24 bg-forest"
+        className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-24 sm:py-24 bg-shell-deep text-[#FFF4E8]"
       >
         <div className="absolute inset-0 z-0">
           <AnimatePresence mode="wait">
@@ -277,14 +277,14 @@ export default function LandingPage() {
               decoding="async"
               fetchPriority="high"
               initial={prefersReducedMotion ? false : { opacity: 0.45, scale: 1.03 }}
-              animate={{ opacity: 0.72, scale: 1 }}
+              animate={{ opacity: 0.7, scale: 1 }}
               exit={prefersReducedMotion ? undefined : { opacity: 0.45 }}
               transition={{ duration: 0.45 }}
               className="w-full h-full object-cover object-center"
             />
           </AnimatePresence>
-          <div className="absolute inset-0 bg-gradient-to-b from-forest/65 via-forest/38 to-forest/72" />
-          <div className="absolute inset-0 bg-gradient-to-r from-forest/70 via-forest/38 to-forest/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0B0F14]/82 via-[#151C26]/48 to-[#0B0F14]/88" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/80 via-[#151C26]/42 to-[#25160B]/70" />
         </div>
 
         <HeroSpotlightLayer sectionRef={heroSectionRef} />
@@ -298,13 +298,13 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.38, ease: EASE_CURVE }}
-                className="text-xs font-bold uppercase tracking-[0.22em] text-gold mb-2.5"
+                className="text-xs font-bold uppercase tracking-[0.22em] text-brand-light mb-2.5"
               >
                 {eventSettings?.collegeName || 'Official Championship Platform'}
               </motion.p>
 
-              <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(14,40,31,0.7)]">
-                <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-cream">
+              <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]">
+                <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-[#FFF4E8]">
                   {heroTopWords.map((word, idx) => (
                     <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
                       <motion.span
@@ -319,7 +319,7 @@ export default function LandingPage() {
                   ))}
                 </span>
                 {heroBottomWords.length > 0 && (
-                  <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-gold">
+                  <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-brand-light">
                     {heroBottomWords.map((word, idx) => (
                       <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
                         <motion.span
@@ -344,7 +344,7 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, delay: 0.18, ease: EASE_CURVE }}
-                className="text-cream/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
+                className="text-[#FFF4E8]/90 text-sm sm:text-base md:text-lg mt-4 max-w-xl leading-relaxed"
               >
                 {eventSettings?.eventDescription ||
                   `Flagship sporting event featuring a ₹25L equipment pool, complimentary meals, and Virtual QR entry across ${activeSports.length} official sports.`}
@@ -360,7 +360,7 @@ export default function LandingPage() {
                   <MagneticWrap strength={4} className="min-w-0 shrink">
                     <Link
                       to="/register"
-                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl border border-gold shadow-lg shadow-charcoal/25 transition-all whitespace-nowrap max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream"
+                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-brand hover:bg-brand-deep active:scale-[0.98] text-white font-bold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl shadow-theme-accent transition-all whitespace-nowrap max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                     >
                       <span className="truncate">Register Now</span>
                       <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 flex-shrink-0" />
@@ -369,9 +369,9 @@ export default function LandingPage() {
                   <MagneticWrap strength={3} className="flex-shrink-0">
                     <Link
                       to="/login"
-                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-cream hover:bg-cream-elevated active:scale-[0.98] border border-stone text-forest font-semibold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl shadow-lg shadow-charcoal/20 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      className="inline-flex items-center gap-1 min-[360px]:gap-1.5 sm:gap-2 justify-center bg-white/95 hover:bg-white active:scale-[0.98] border border-white/60 text-[#1F1F1F] font-semibold text-[11.5px] min-[360px]:text-xs sm:text-sm md:text-base px-2.5 min-[360px]:px-3.5 sm:px-5 md:px-6 py-2.5 sm:py-3 min-h-[44px] rounded-2xl shadow-theme-md transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                     >
-                      Student Login
+                      Participant Login
                     </Link>
                   </MagneticWrap>
                 </div>
@@ -381,9 +381,9 @@ export default function LandingPage() {
                       href={whatsappLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-2.5 min-h-[40px] rounded-xl border border-cream/35 bg-forest/70 text-cream hover:bg-forest transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm px-4 py-2.5 min-h-[40px] rounded-xl border border-[#FFF4E8]/35 bg-shell/75 text-[#FFF4E8] hover:bg-shell transition-colors whitespace-nowrap"
                     >
-                      <MessageCircle className="w-4 h-4 text-gold" />
+                      <MessageCircle className="w-4 h-4 text-brand-light" />
                       WhatsApp
                     </a>
                   </MagneticWrap>
@@ -396,7 +396,7 @@ export default function LandingPage() {
                 transition={{ duration: 0.45, delay: 0.34, ease: EASE_CURVE }}
                 className="mt-7 pt-6 border-t border-white/15 max-w-md"
               >
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-gold mb-2.5">
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-light mb-2.5">
                   <Calendar className="w-3.5 h-3.5" />
                   Championship Kickoff · Dec 6, 2026
                 </div>
@@ -422,47 +422,47 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── SECTION 01: INTEGRATED FOREST HIGHLIGHTS & MOVING SPORTS TICKER ─── */}
+      {/* ─── SECTION 01: INTEGRATED HIGHLIGHTS & MOVING SPORTS TICKER ─── */}
       <section
         id="equipments"
-        className="relative overflow-hidden bg-forest-deep text-cream border-t border-gold/20 border-b border-gold/30"
+        className="relative overflow-hidden bg-shell-deep text-[#FFF4E8] border-y border-brand-light/25"
         style={{
           background:
-            'radial-gradient(ellipse at top, rgba(198,154,69,0.16), transparent 65%), linear-gradient(180deg, #0E281F 0%, #133529 100%)',
+            'radial-gradient(ellipse at top, rgba(255,106,0,0.16), transparent 65%), linear-gradient(180deg, #0B0F14 0%, #151C26 100%)',
         }}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <span className="font-display text-3xl sm:text-4xl font-bold text-gold leading-none tabular-nums">
+              <span className="font-display text-3xl sm:text-4xl font-bold text-brand-light leading-none tabular-nums">
                 <CountUpNumber target={25} prefix="₹" suffix="L" startFrom={1} />
               </span>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-cream uppercase tracking-wide">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#FFF4E8] uppercase tracking-wide">
                 Sports Equipment Pool
               </h2>
-              <span className="text-xs sm:text-sm text-cream/75">
+              <span className="text-xs sm:text-sm text-[#FFF4E8]/80">
                 Individual kit &amp; venue equipment allocation across all {activeSports.length} sports — <strong>some goods are in limited stock</strong>, so choose and lock your one-time pass carefully.
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-cream/85 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#FFF4E8]/85 flex-shrink-0">
               <span>
-                <strong className="text-gold font-semibold tabular-nums">
+                <strong className="text-brand-light font-semibold tabular-nums">
                   <CountUpNumber target={activeSports.length} startFrom={1} />
                 </strong>{' '}
                 Sports
               </span>
-              <span className="text-gold/50">•</span>
+              <span className="text-brand-light/50">•</span>
               <span>
-                <strong className="text-cream font-semibold">100% Individual</strong> Entry
+                <strong className="text-[#FFF4E8] font-semibold">100% Individual</strong> Entry
               </span>
-              <span className="text-gold/50">•</span>
+              <span className="text-brand-light/50">•</span>
               <span>
-                <strong className="text-gold font-semibold">Free</strong> Veg &amp; Non-Veg Meals
+                <strong className="text-brand-light font-semibold">Free</strong> Veg &amp; Non-Veg Meals
               </span>
               <a
                 href="#sports"
-                className="inline-flex items-center gap-1.5 text-gold hover:text-cream font-semibold transition-colors ml-1"
+                className="inline-flex items-center gap-1.5 text-brand-light hover:text-white font-semibold transition-colors ml-1"
               >
                 Explore <ArrowRight className="w-3.5 h-3.5" />
               </a>
@@ -496,9 +496,9 @@ export default function LandingPage() {
           {/* Unified Single Interactive Pillars & Specification Container */}
           <div
             data-testid="overview-pillars-container"
-            className="rounded-3xl bg-cream-surface overflow-hidden shadow-sm"
+            className="rounded-3xl bg-cream-surface border border-stone overflow-hidden shadow-theme-md"
           >
-            <div className="grid grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-stone">
               {highlightCards.map((card, idx) => {
                 const selected = activePillarIndex === idx;
                 return (
@@ -509,15 +509,15 @@ export default function LandingPage() {
                     aria-pressed={selected}
                     className={`w-full text-left p-3.5 sm:p-5 transition-colors flex flex-col justify-between ${
                       selected
-                        ? 'bg-cream-elevated'
-                        : 'bg-cream-surface hover:bg-cream'
+                        ? 'bg-brand-highlight border-b-2 border-brand'
+                        : 'bg-cream-surface hover:bg-brand-highlight/45'
                     }`}
                   >
                     <div>
                       <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center mb-2.5 sm:mb-3 ${card.accent}`}>
                         <card.icon className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
-                      <h3 className="text-forest font-display text-base sm:text-xl uppercase tracking-wide leading-tight mb-1">
+                      <h3 className="text-charcoal font-display text-base sm:text-xl uppercase tracking-wide leading-tight mb-1">
                         {card.title}
                       </h3>
                       <p className="text-charcoal-muted text-[11px] sm:text-sm leading-snug sm:leading-relaxed">
@@ -529,7 +529,7 @@ export default function LandingPage() {
               })}
             </div>
 
-            <div className="bg-cream-elevated">
+            <div className="bg-cream-elevated border-t border-stone">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={selectedPillar.title}
@@ -594,8 +594,8 @@ export default function LandingPage() {
                       type="button"
                       onClick={() => setActiveGuideTab(t.id)}
                       className={`px-2.5 sm:px-3.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold whitespace-nowrap flex-shrink-0 transition-colors ${selected
-                        ? 'bg-forest text-cream shadow-sm'
-                        : 'text-charcoal-muted hover:text-forest hover:bg-stone/35'
+                        ? 'bg-brand text-white shadow-theme-accent'
+                        : 'text-charcoal-muted hover:text-brand-ink hover:bg-brand-highlight'
                         }`}
                     >
                       {t.label}
@@ -732,7 +732,7 @@ export default function LandingPage() {
                         <motion.span
                           layoutId="arena-filter-pill"
                           transition={{ type: 'spring', bounce: 0.2, duration: 0.35 }}
-                          className="absolute inset-0 bg-forest rounded-lg"
+                          className="absolute inset-0 bg-brand rounded-lg shadow-theme-accent"
                         />
                       )}
                       <span className="relative z-10">
@@ -754,14 +754,14 @@ export default function LandingPage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.98 }}
                 transition={{ duration: 0.28, ease: EASE_CURVE }}
-                className="mb-7 p-5 sm:p-6 rounded-3xl bg-cream-elevated border-[3px] border-forest ring-4 ring-gold/30 shadow-2xl shadow-forest-deep/20"
+                className="mb-7 p-5 sm:p-6 rounded-3xl bg-cream-elevated border-2 border-brand ring-4 ring-brand/15 shadow-theme-lg"
               >
                 <div className="flex flex-col lg:flex-row gap-6 items-stretch">
                   <motion.div
                     initial={prefersReducedMotion ? false : { clipPath: 'inset(0 0 18% 0 round 16px)', opacity: 0.75 }}
                     animate={{ clipPath: 'inset(0 0 0% 0 round 16px)', opacity: 1 }}
                     transition={{ duration: 0.38, ease: EASE_CURVE }}
-                    className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-forest-deep flex-shrink-0 shadow-md"
+                    className="relative w-full lg:w-72 h-48 lg:h-auto min-h-[180px] rounded-2xl overflow-hidden border border-stone bg-shell-deep flex-shrink-0 shadow-theme-md"
                   >
                     <img
                       src={getSportImage(activeSport, 720)}
@@ -772,12 +772,12 @@ export default function LandingPage() {
                       }}
                       className="w-full h-full object-cover object-center"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/85 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/85 via-transparent to-transparent" />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-forest/95 border border-gold/40 text-cream text-[10px] font-bold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-full bg-shell/90 border border-brand-light/45 text-[#FFF4E8] text-[10px] font-bold uppercase tracking-wider">
                         {activeSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-gold text-forest-deep text-[10px] font-bold uppercase tracking-wider">
+                      <span className="px-2.5 py-0.5 rounded-full bg-brand text-white text-[10px] font-bold uppercase tracking-wider">
                         #{String(activeSport.displayOrder).padStart(2, '0')}
                       </span>
                     </div>
@@ -787,10 +787,10 @@ export default function LandingPage() {
                     <div>
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5 flex-wrap">
-                          <span className="w-9 h-9 rounded-xl bg-forest text-gold flex items-center justify-center flex-shrink-0 shadow-sm">
+                          <span className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center flex-shrink-0 shadow-theme-accent">
                             <SportIcon sportId={activeSport.id} className="w-5 h-5" />
                           </span>
-                          <h3 className="font-display text-3xl sm:text-4xl font-bold text-forest uppercase leading-none">
+                          <h3 className="font-display text-3xl sm:text-4xl font-bold text-charcoal uppercase leading-none">
                             {activeSport.name}
                           </h3>
                           <span className="badge badge-green text-xs">
@@ -801,7 +801,7 @@ export default function LandingPage() {
                           type="button"
                           onClick={() => selectSportForDetails(null)}
                           aria-label="Close sport details"
-                          className="w-9 h-9 rounded-full bg-cream hover:bg-forest hover:text-cream border border-stone text-forest flex items-center justify-center transition-colors flex-shrink-0"
+                          className="w-9 h-9 rounded-full bg-cream hover:bg-brand hover:text-white border border-stone text-charcoal flex items-center justify-center transition-colors flex-shrink-0"
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -911,15 +911,15 @@ export default function LandingPage() {
                       key={item.step}
                       type="button"
                       onClick={() => setActiveJourneyStep(idx)}
-                      className={`${idx === 2 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left flex items-start gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-colors ${active
-                        ? 'bg-cream-elevated border-forest ring-1 ring-gold/60 shadow-md'
-                        : 'bg-cream-surface border-stone hover:border-forest/50'
+                      className={`${idx === 2 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left flex items-start gap-2.5 sm:gap-4 p-3 sm:p-4 rounded-2xl border transition-all ${active
+                        ? 'bg-cream-elevated border-brand ring-1 ring-brand/40 shadow-theme-md'
+                        : 'bg-cream-surface border-stone hover:border-brand/55 hover:shadow-theme-sm'
                         }`}
                     >
                       <div
                         className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center font-display font-bold text-xs sm:text-sm flex-shrink-0 ${active
-                          ? 'bg-forest text-cream border-forest'
-                          : 'bg-cream text-gold-ink border-gold/45'
+                          ? 'bg-brand text-white border-brand shadow-theme-accent'
+                          : 'bg-brand-highlight text-brand-ink border-brand/30'
                           }`}
                       >
                         {item.step}
@@ -949,23 +949,23 @@ export default function LandingPage() {
                 >
                   {/* FRONT FACE */}
                   <div
-                    className="relative rounded-3xl border-2 border-gold/55 p-6 sm:p-7 overflow-hidden shadow-2xl shadow-charcoal/25 text-cream"
+                    className="relative rounded-3xl border-2 border-brand-light/50 p-6 sm:p-7 overflow-hidden shadow-theme-lg text-[#FFF4E8]"
                     style={{
                       backfaceVisibility: 'hidden',
                       background:
-                        'radial-gradient(circle at top right, rgba(198,154,69,0.22), transparent 52%), linear-gradient(155deg, #173F32 0%, #0F2B22 100%)',
+                        'radial-gradient(circle at top right, rgba(255,106,0,0.22), transparent 52%), linear-gradient(155deg, #151C26 0%, #0B0F14 100%)',
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-white/15">
                       <BrandLogos variant="pass" />
                       <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-1 rounded-lg bg-gold text-forest-deep text-[11px] font-bold">
+                        <span className="px-2.5 py-1 rounded-lg bg-brand text-white text-[11px] font-bold shadow-theme-accent">
                           Virtual E-Pass
                         </span>
                         <button
                           type="button"
                           onClick={() => setPassFlipped(true)}
-                          className="p-1.5 rounded-xl bg-white/10 hover:bg-gold/25 border border-white/20 text-cream hover:text-gold transition-colors"
+                          className="p-1.5 rounded-xl bg-white/10 hover:bg-brand/25 border border-white/20 text-[#FFF4E8] hover:text-brand-light transition-colors"
                           title="Flip Pass to Security Specs"
                           aria-label="Flip 3D Pass"
                         >
@@ -976,50 +976,50 @@ export default function LandingPage() {
 
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-gold">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-light">
                           {eventTitle} · Stage {journeySteps[activeJourneyStep]?.step || '01'}
                         </span>
-                        <span className="text-[11px] font-semibold text-cream/80">
+                        <span className="text-[11px] font-semibold text-[#FFF4E8]/80">
                           Individual Pass
                         </span>
                       </div>
-                      <h3 className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase leading-tight">
+                      <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase leading-tight">
                         {journeySteps[activeJourneyStep]?.title || 'Virtual QR E-Pass'}
                       </h3>
 
-                      <div className="mt-4 p-4 rounded-2xl bg-forest-deep/85 border border-white/15 flex items-center justify-between gap-4">
+                      <div className="mt-4 p-4 rounded-2xl bg-shell-deep/90 border border-white/15 flex items-center justify-between gap-4">
                         <div className="min-w-0">
-                          <div className="text-[10px] uppercase tracking-wider text-cream/75">
+                          <div className="text-[10px] uppercase tracking-wider text-[#FFF4E8]/75">
                             Athletics · Cricket · Badminton · 15 Sports
                           </div>
-                          <div className="text-cream font-display text-lg uppercase mt-0.5 truncate">
+                          <div className="text-[#FFF4E8] font-display text-lg uppercase mt-0.5 truncate">
                             Individual QR E-Pass
                           </div>
-                          <div className="inline-flex items-center gap-1.5 text-[11px] text-gold font-semibold mt-1">
+                          <div className="inline-flex items-center gap-1.5 text-[11px] text-brand-light font-semibold mt-1">
                             <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
                             <span>Generates Immediately With Meal Choice</span>
                           </div>
                         </div>
-                        <div className="w-14 h-14 rounded-xl bg-cream text-forest flex items-center justify-center flex-shrink-0 shadow-lg">
+                        <div className="w-14 h-14 rounded-xl bg-white text-[#FF6A00] flex items-center justify-center flex-shrink-0 shadow-theme-md">
                           <QrCode className="w-9 h-9" />
                         </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5 mt-3.5 text-xs">
-                        <div className="p-3 rounded-xl bg-forest-deep/70 border border-gold/30">
-                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Registration</div>
-                          <div className="text-gold font-semibold mt-0.5">Individual Login</div>
+                        <div className="p-3 rounded-xl bg-shell-deep/75 border border-brand-light/30">
+                          <div className="text-[10px] uppercase tracking-wider text-[#FFF4E8]/70">Registration</div>
+                          <div className="text-brand-light font-semibold mt-0.5">Individual Login</div>
                         </div>
-                        <div className="p-3 rounded-xl bg-forest-deep/70 border border-gold/30">
-                          <div className="text-[10px] uppercase tracking-wider text-cream/70">Meal Pass</div>
-                          <div className="text-cream font-semibold mt-0.5">Veg / Non-Veg</div>
+                        <div className="p-3 rounded-xl bg-shell-deep/75 border border-brand-light/30">
+                          <div className="text-[10px] uppercase tracking-wider text-[#FFF4E8]/70">Meal Pass</div>
+                          <div className="text-[#FFF4E8] font-semibold mt-0.5">Veg / Non-Veg</div>
                         </div>
                       </div>
 
                       <div className="mt-5">
                         <Link
                           to="/register"
-                          className="inline-flex items-center justify-center gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-sm w-full px-6 py-3 rounded-2xl border border-gold shadow-md transition-colors"
+                          className="inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-deep text-white font-bold text-sm w-full px-6 py-3 rounded-2xl shadow-theme-accent transition-colors"
                         >
                           Register Now <ArrowRight className="w-4 h-4" />
                         </Link>
@@ -1029,36 +1029,36 @@ export default function LandingPage() {
 
                   {/* BACK FACE */}
                   <div
-                    className="absolute inset-0 rounded-3xl border-2 border-gold/55 p-6 sm:p-7 overflow-hidden shadow-2xl shadow-charcoal/25 flex flex-col justify-between text-cream"
+                    className="absolute inset-0 rounded-3xl border-2 border-brand-light/50 p-6 sm:p-7 overflow-hidden shadow-theme-lg flex flex-col justify-between text-[#FFF4E8]"
                     style={{
                       backfaceVisibility: 'hidden',
                       transform: 'rotateY(180deg)',
                       background:
-                        'radial-gradient(circle at top left, rgba(198,154,69,0.2), transparent 55%), linear-gradient(155deg, #173F32 0%, #0F2B22 100%)',
+                        'radial-gradient(circle at top left, rgba(255,106,0,0.22), transparent 55%), linear-gradient(155deg, #151C26 0%, #0B0F14 100%)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/15">
-                      <div className="flex items-center gap-2 text-xs text-gold font-bold uppercase tracking-wider">
+                      <div className="flex items-center gap-2 text-xs text-brand-light font-bold uppercase tracking-wider">
                         <ShieldCheck className="w-4 h-4" /> Pass Details
                       </div>
                       <button
                         type="button"
                         onClick={() => setPassFlipped(false)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-cream transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs text-[#FFF4E8] transition-colors"
                       >
-                        <Rotate3d className="w-3.5 h-3.5 text-gold" /> Front
+                        <Rotate3d className="w-3.5 h-3.5 text-brand-light" /> Front
                       </button>
                     </div>
 
                     <div className="space-y-2.5 text-left my-auto py-3">
                       {[
-                        { label: 'Format', value: 'SHA-256 QR Token', tone: 'text-cream' },
-                        { label: 'Entry Type', value: 'Individual Student', tone: 'text-gold' },
-                        { label: 'Sport Change', value: 'Supported Anytime', tone: 'text-cream' },
-                        { label: 'Meal Pass', value: 'Veg / Non-Veg Included', tone: 'text-gold' },
+                        { label: 'Format', value: 'SHA-256 QR Token', tone: 'text-[#FFF4E8]' },
+                        { label: 'Entry Type', value: 'Individual Participant', tone: 'text-brand-light' },
+                        { label: 'Sport Change', value: 'Supported Anytime', tone: 'text-[#FFF4E8]' },
+                        { label: 'Meal Pass', value: 'Veg / Non-Veg Included', tone: 'text-brand-light' },
                       ].map((spec) => (
-                        <div key={spec.label} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-forest-deep/85 border border-white/15 text-xs">
-                          <span className="text-cream/75">{spec.label}</span>
+                        <div key={spec.label} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-shell-deep/85 border border-white/15 text-xs">
+                          <span className="text-[#FFF4E8]/75">{spec.label}</span>
                           <span className={`font-semibold ${spec.tone}`}>{spec.value}</span>
                         </div>
                       ))}
@@ -1066,9 +1066,9 @@ export default function LandingPage() {
 
                     <Link
                       to="/login"
-                      className="inline-flex items-center justify-center gap-2 border border-gold/60 bg-cream text-forest font-semibold text-sm w-full py-3 rounded-2xl hover:bg-cream-elevated transition-colors"
+                      className="inline-flex items-center justify-center gap-2 bg-white hover:bg-[#FFF4E8] text-[#1F1F1F] font-semibold text-sm w-full py-3 rounded-2xl shadow-theme-sm transition-colors"
                     >
-                      Student Login <ArrowRight className="w-4 h-4" />
+                      Participant Login <ArrowRight className="w-4 h-4" />
                     </Link>
                   </div>
                 </motion.div>
@@ -1211,15 +1211,15 @@ export default function LandingPage() {
                       onClick={() => setActiveScheduleIdx(idx)}
                       className={`${idx === 4 ? 'col-span-2 lg:col-span-1 flex-row' : 'flex-col lg:flex-row'} w-full text-left p-3 sm:p-4 rounded-2xl border-2 transition-all flex items-start gap-2.5 sm:gap-4 ${
                         selected
-                          ? 'bg-cream-elevated border-forest shadow-md ring-2 ring-gold/40'
-                          : 'bg-cream border-stone hover:border-forest/45'
+                          ? 'bg-cream-elevated border-brand shadow-theme-md ring-2 ring-brand/25'
+                          : 'bg-cream border-stone hover:border-brand/50 hover:shadow-theme-sm'
                       }`}
                     >
                       <span
                         className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-xs font-mono font-bold flex-shrink-0 ${
                           selected
-                            ? 'bg-forest text-cream'
-                            : 'bg-cream-elevated text-gold-ink border border-gold/40'
+                            ? 'bg-brand text-white'
+                            : 'bg-brand-highlight text-brand-ink border border-brand/30'
                         }`}
                       >
                         {slot.time}
@@ -1239,14 +1239,14 @@ export default function LandingPage() {
             </div>
 
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-forest text-cream p-6 sm:p-7 border-2 border-gold/45 shadow-xl">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-gold mb-2">
+              <div className="rounded-3xl bg-shell text-[#FFF4E8] p-6 sm:p-7 border border-brand-light/40 shadow-theme-lg">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-brand-light mb-2">
                   <Sparkles className="w-3.5 h-3.5" /> Fair Play &amp; Verification
                 </div>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide mb-4">
                   Official Participation Standards
                 </h3>
-                <ul className="space-y-3 text-xs sm:text-sm text-cream/90">
+                <ul className="space-y-3 text-xs sm:text-sm text-[#FFF4E8]/90">
                   {[
                     'Registered email and valid photo ID card required at venue check-in.',
                     'Each participant may register in one priority discipline for balanced fixtures.',
@@ -1255,7 +1255,7 @@ export default function LandingPage() {
                     `Referees’ decisions on tie-breakers and timeouts are final across all ${activeSports.length} categories.`,
                   ].map((rule) => (
                     <li key={rule} className="flex items-start gap-2.5">
-                      <CheckCircle2 className="w-4 h-4 text-gold flex-shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-brand-light flex-shrink-0 mt-0.5" />
                       <span>{rule}</span>
                     </li>
                   ))}
@@ -1264,15 +1264,15 @@ export default function LandingPage() {
                 <div className="mt-6 pt-5 border-t border-white/15 flex flex-nowrap items-center gap-2 sm:gap-3">
                   <Link
                     to="/register"
-                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl transition-colors flex-1 whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-brand hover:bg-brand-deep text-white font-bold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl shadow-theme-accent transition-colors flex-1 whitespace-nowrap"
                   >
                     Register Now <ArrowRight className="w-4 h-4 flex-shrink-0" />
                   </Link>
                   <Link
                     to="/login"
-                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-cream text-forest font-semibold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl hover:bg-cream-elevated transition-colors flex-1 whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-white text-[#1F1F1F] font-semibold text-xs sm:text-sm px-3.5 sm:px-5 py-3 min-h-[44px] rounded-2xl hover:bg-[#FFF4E8] transition-colors flex-1 whitespace-nowrap"
                   >
-                    Student Portal
+                    Participant Portal
                   </Link>
                 </div>
               </div>
@@ -1281,32 +1281,32 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* ─── COMPACT FOOTER (Institutional Forest Green with Golden Atmospheric Particles) ─── */}
-      <footer className="relative overflow-hidden bg-forest border-t border-gold/30 pt-6 pb-24 sm:pt-7 md:pb-7 text-cream">
+      {/* ─── COMPACT FOOTER (Dark Obsidian Shell with Saravana Orange Accent) ─── */}
+      <footer className="relative overflow-hidden bg-shell-deep border-t border-brand-light/25 pt-6 pb-24 sm:pt-7 md:pb-7 text-[#FFF4E8]">
         <motion.div
           {...scrollRevealProps(0)}
           className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6"
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <BrandLogos variant="sidebar" />
-              <span className="text-xs text-cream/80">
+              <BrandLogos variant="sidebar" textTone="light" />
+              <span className="text-xs text-[#FFF4E8]/80">
                 {eventSettings?.clubInfo || 'RETRO Event Operations'}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs text-cream/85">
-              <Link to="/register" className="hover:text-gold transition-colors">
+            <div className="flex flex-wrap items-center gap-4 text-xs text-[#FFF4E8]/85">
+              <Link to="/register" className="hover:text-brand-light transition-colors">
                 Register
               </Link>
-              <Link to="/login" className="hover:text-gold transition-colors">
+              <Link to="/login" className="hover:text-brand-light transition-colors">
                 Login
               </Link>
-              <a href="#sports" className="hover:text-gold transition-colors">
+              <a href="#sports" className="hover:text-brand-light transition-colors">
                 Sports
               </a>
               {eventSettings?.contactEmail && (
-                <a href={`mailto:${eventSettings.contactEmail}`} className="hover:text-gold transition-colors">
+                <a href={`mailto:${eventSettings.contactEmail}`} className="hover:text-brand-light transition-colors">
                   {eventSettings.contactEmail}
                 </a>
               )}
@@ -1315,7 +1315,7 @@ export default function LandingPage() {
                   href={whatsappLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gold hover:underline"
+                  className="text-brand-light hover:underline"
                 >
                   WhatsApp
                 </a>
@@ -1323,7 +1323,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="border-t border-white/15 mt-4 pt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-cream/75">
+          <div className="border-t border-white/15 mt-4 pt-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#FFF4E8]/75">
             <div>© 2026 {eventTitle} · All Rights Reserved</div>
             <div>Official Event Platform</div>
           </div>

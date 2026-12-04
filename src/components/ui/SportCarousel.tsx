@@ -126,15 +126,15 @@ export function HeroSportCarousel({
       data-testid="hero-sport-carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      className="w-full max-w-full overflow-hidden rounded-[28px] bg-[#E5D7B8] border border-[#C69A45]/45 p-4 sm:p-5 shadow-2xl shadow-forest-deep/55 text-charcoal"
+      className="w-full max-w-full overflow-hidden rounded-[28px] bg-cream-surface border border-stone p-4 sm:p-5 shadow-theme-lg text-charcoal"
     >
       {/* Minimal Carousel Header */}
-      <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-[#C4B28D]/80">
-        <div className="flex items-center gap-2 text-xs font-semibold text-forest">
-          <span className="font-mono text-[11px] font-bold text-forest bg-[#D8C59B]/85 border border-[#B89B62]/65 px-2.5 py-0.5 rounded-full tabular-nums">
+      <div className="flex items-center justify-between gap-2 pb-3 mb-3.5 border-b border-stone">
+        <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
+          <span className="font-mono text-[11px] font-bold text-brand-ink bg-brand-highlight border border-brand/30 px-2.5 py-0.5 rounded-full tabular-nums">
             {String(normalizedIndex + 1).padStart(2, '0')} / {String(safeLength).padStart(2, '0')}
           </span>
-          <span className="hidden sm:inline text-charcoal/80 font-medium">Two-finger swipe</span>
+          <span className="hidden sm:inline text-charcoal-muted font-medium">Two-finger swipe</span>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -143,7 +143,7 @@ export function HeroSportCarousel({
             data-sound="slide"
             onClick={() => goTo(normalizedIndex - 1, -1)}
             aria-label="Previous sport"
-            className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+            className="w-8 h-8 rounded-full bg-cream-elevated hover:bg-brand hover:text-white border border-stone-dark text-charcoal flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -152,7 +152,7 @@ export function HeroSportCarousel({
             data-sound="slide"
             onClick={() => goTo(normalizedIndex + 1, 1)}
             aria-label="Next sport"
-            className="w-8 h-8 rounded-full bg-[#EFE3C8] hover:bg-forest hover:text-cream border border-[#C2B08A] text-forest flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+            className="w-8 h-8 rounded-full bg-cream-elevated hover:bg-brand hover:text-white border border-stone-dark text-charcoal flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -179,7 +179,7 @@ export function HeroSportCarousel({
             goTo(normalizedIndex + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
           }
         }}
-        className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-[#C2B08A] bg-forest-deep select-none touch-pan-y"
+        className="relative h-52 sm:h-56 rounded-2xl overflow-hidden border border-stone bg-shell-deep select-none touch-pan-y shadow-theme-sm"
       >
         <AnimatePresence initial={false} custom={direction} mode="wait">
           <motion.div
@@ -214,14 +214,14 @@ export function HeroSportCarousel({
               }}
               className="w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/35 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/35 to-transparent" />
 
             <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <span className="px-2.5 py-0.5 rounded-full bg-forest/90 border border-gold/40 text-cream text-[10px] font-semibold uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-shell/90 border border-brand-light/45 text-[#FFF4E8] text-[10px] font-semibold uppercase tracking-wider">
                   {currentSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#EFE3C8]/95 border border-[#C2B08A] text-forest text-[10px] font-semibold uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-white/95 border border-brand-light/45 text-[#1F1F1F] text-[10px] font-semibold uppercase tracking-wider">
                   Individual
                 </span>
               </div>
@@ -232,11 +232,11 @@ export function HeroSportCarousel({
                 initial={prefersReducedMotion ? false : { y: 6, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ duration: 0.22 }}
-                className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase leading-none"
+                className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase leading-none"
               >
                 {currentSport.name}
               </motion.h3>
-              <p className="text-xs text-cream/85 mt-1 line-clamp-1">
+              <p className="text-xs text-[#FFF4E8]/85 mt-1 line-clamp-1">
                 {currentSport.description}
               </p>
             </div>
@@ -246,8 +246,8 @@ export function HeroSportCarousel({
 
       {/* Moving Animated Sport Name Carousel Rail */}
       <div className="relative mt-3.5 overflow-hidden">
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-4 sm:w-6 bg-gradient-to-r from-[#E5D7B8] to-transparent z-10" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-4 sm:w-6 bg-gradient-to-l from-[#E5D7B8] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-4 sm:w-6 bg-gradient-to-r from-cream-surface to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-4 sm:w-6 bg-gradient-to-l from-cream-surface to-transparent z-10" />
         <div className="flex flex-nowrap items-center justify-center gap-1 sm:gap-1.5 px-1 sm:px-2">
           {visibleNameIndices.map((idx, pos) => {
             const s = sports[idx];
@@ -266,8 +266,8 @@ export function HeroSportCarousel({
                   isOuterSlot ? 'hidden sm:inline-flex lg:hidden xl:inline-flex' : 'inline-flex'
                 } items-center justify-center px-2.5 sm:px-3 py-1.5 rounded-full border text-[11px] font-semibold leading-none whitespace-nowrap flex-shrink-0 transition-colors ${
                   isActive
-                    ? 'bg-forest border-forest text-cream shadow-sm'
-                    : 'bg-[#EFE3C8] border-[#C4B28D] text-charcoal/80 hover:text-forest hover:border-forest/50'
+                    ? 'bg-brand border-brand text-white shadow-theme-accent'
+                    : 'bg-brand-highlight border-stone text-charcoal hover:text-brand-ink hover:border-brand/50'
                 }`}
               >
                 {s.name}
@@ -278,17 +278,17 @@ export function HeroSportCarousel({
       </div>
 
       {/* Clean Action Footer */}
-      <div className="flex flex-nowrap items-center justify-between gap-2 mt-3.5 pt-3 border-t border-[#C4B28D]/80 text-[11px] sm:text-xs">
+      <div className="flex flex-nowrap items-center justify-between gap-2 mt-3.5 pt-3 border-t border-stone text-[11px] sm:text-xs">
         <button
           type="button"
           onClick={onBrowseAll}
-          className="text-forest hover:text-gold-ink font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
+          className="text-brand-ink hover:text-brand font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap flex-shrink-0"
         >
           All {safeLength} sports <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
         </button>
         <Link
           to="/register"
-          className="inline-flex items-center gap-1 text-forest font-bold hover:text-gold-ink transition-colors whitespace-nowrap min-w-0"
+          className="inline-flex items-center gap-1 text-brand-ink font-bold hover:text-brand transition-colors whitespace-nowrap min-w-0"
         >
           <span className="truncate">Register Now</span>
           <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
@@ -328,9 +328,9 @@ export function SportsNameMarquee({
       onMouseLeave={() => setHovered(false)}
       aria-label="Sports ticker"
     >
-      {/* Edge fade masks matching deep forest background */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#0E281F] to-transparent z-10" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#0E281F] to-transparent z-10" />
+      {/* Edge fade masks matching deep hero marquee band */}
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-[#0B0F14] to-transparent z-10" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-[#0B0F14] to-transparent z-10" />
 
       <motion.div
         animate={
@@ -357,8 +357,8 @@ export function SportsNameMarquee({
               onClick={() => onSelectSport(sport)}
               className={`group inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors border ${
                 isSelected
-                  ? 'bg-gold text-forest-deep border-gold shadow-sm'
-                  : 'bg-white/5 hover:bg-white/12 text-cream/90 border-white/12 hover:border-gold/50'
+                  ? 'bg-brand text-white border-brand shadow-theme-accent'
+                  : 'bg-white/5 hover:bg-white/12 text-[#FFF4E8]/90 border-white/15 hover:border-brand-light/60'
               }`}
             >
               <span className="font-display tracking-wide uppercase text-sm leading-none">
@@ -366,7 +366,7 @@ export function SportsNameMarquee({
               </span>
               <span
                 className={`text-[10px] font-medium ${
-                  isSelected ? 'text-forest-deep/80' : 'text-gold/90'
+                  isSelected ? 'text-white/85' : 'text-brand-light'
                 }`}
               >
                 {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
@@ -505,7 +505,7 @@ export function SportsTrackCarousel({
             onClick={() => stepBy(-1)}
             disabled={!canPrev}
             aria-label="Scroll sports left"
-            className="w-9 h-9 rounded-full bg-cream border border-stone text-forest hover:bg-forest hover:text-cream disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors shadow-sm"
+            className="w-9 h-9 rounded-full bg-cream-elevated border border-stone-dark text-charcoal hover:bg-brand hover:text-white hover:border-brand disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors shadow-theme-sm"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -515,7 +515,7 @@ export function SportsTrackCarousel({
             onClick={() => stepBy(1)}
             disabled={!canNext}
             aria-label="Scroll sports right"
-            className="w-9 h-9 rounded-full bg-cream border border-stone text-forest hover:bg-forest hover:text-cream disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors shadow-sm"
+            className="w-9 h-9 rounded-full bg-cream-elevated border border-stone-dark text-charcoal hover:bg-brand hover:text-white hover:border-brand disabled:opacity-35 disabled:pointer-events-none flex items-center justify-center transition-colors shadow-theme-sm"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -546,10 +546,10 @@ export function SportsTrackCarousel({
                       type="button"
                       data-sound="slide"
                       onClick={() => onSelectSport(sport)}
-                      className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-forest-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+                      className={`w-full text-left relative group rounded-2xl overflow-hidden aspect-[4/5] border-2 transition-all duration-300 bg-shell-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
                         isSelected
-                          ? 'border-forest shadow-2xl shadow-forest-deep/35 ring-[3px] ring-gold -translate-y-1.5'
-                          : 'border-stone hover:border-forest shadow-md'
+                          ? 'border-brand shadow-theme-accent ring-[3px] ring-brand/40 -translate-y-1.5'
+                          : 'border-stone hover:border-brand/70 shadow-theme-md hover:-translate-y-1'
                       }`}
                     >
                       <img
@@ -564,22 +564,22 @@ export function SportsTrackCarousel({
                         }}
                         className="w-full h-full object-cover object-center md:group-hover:scale-105 transition-transform duration-300 pointer-events-none"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/95 via-forest-deep/30 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/30 to-transparent pointer-events-none" />
                       <div className="absolute top-3 left-3 right-3 flex flex-nowrap items-center justify-between gap-1.5 pointer-events-none">
-                        <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-forest/95 border border-gold/40 text-[10px] sm:text-[11px] font-semibold text-cream whitespace-nowrap flex-shrink-0">
-                          <UserCheck className="w-3 h-3 text-gold flex-shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-lg bg-shell/90 border border-brand-light/45 text-[10px] sm:text-[11px] font-semibold text-[#FFF4E8] whitespace-nowrap flex-shrink-0">
+                          <UserCheck className="w-3 h-3 text-brand-light flex-shrink-0" />
                           Individual
                         </span>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-cream/90 border border-stone text-[9px] uppercase tracking-wider text-forest font-semibold whitespace-nowrap flex-shrink-0">
-                          <SportIcon sportId={sport.id} className="w-3 h-3 text-gold-ink flex-shrink-0" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/95 border border-stone text-[9px] uppercase tracking-wider text-[#1F1F1F] font-semibold whitespace-nowrap flex-shrink-0">
+                          <SportIcon sportId={sport.id} className="w-3 h-3 text-[#C84700] flex-shrink-0" />
                           {sport.category === 'indoor' ? 'Indoor' : 'Outdoor'}
                         </span>
                       </div>
                       <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 pointer-events-none">
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-cream uppercase tracking-wide leading-tight whitespace-nowrap truncate">
+                        <h3 className="font-display text-lg sm:text-xl font-bold text-[#FFF4E8] uppercase tracking-wide leading-tight whitespace-nowrap truncate">
                           {sport.name}
                         </h3>
-                        <p className="text-cream/80 text-xs mt-1 line-clamp-2 min-h-[2rem] leading-4">
+                        <p className="text-[#FFF4E8]/80 text-xs mt-1 line-clamp-2 min-h-[2rem] leading-4">
                           {sport.description}
                         </p>
                       </div>

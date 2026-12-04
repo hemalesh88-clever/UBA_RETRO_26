@@ -14,12 +14,12 @@ export default function AccessDenied() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="card w-full text-center border-terracotta/35"
+            className="card w-full text-center border-[#EF4444]/35 shadow-theme-lg"
           >
-            <div className="w-16 h-16 bg-terracotta/12 border border-terracotta/30 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-sm">
-              <ShieldAlert className="w-8 h-8 text-terracotta" />
+            <div className="w-16 h-16 bg-[#EF4444]/12 border border-[#EF4444]/30 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-theme-sm">
+              <ShieldAlert className="w-8 h-8 text-[#EF4444]" />
             </div>
-            <h1 className="font-display text-3xl font-bold text-forest uppercase mb-2">
+            <h1 className="font-display text-3xl font-bold text-charcoal uppercase mb-2">
               Access Denied
             </h1>
             <p className="text-charcoal-muted text-sm mb-6">

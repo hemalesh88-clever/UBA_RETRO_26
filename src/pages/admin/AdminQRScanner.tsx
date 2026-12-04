@@ -585,7 +585,7 @@ export default function AdminQRScanner() {
           {/* Left Column: Live Camera Scanner + Manual Input */}
           <div className="lg:col-span-7 space-y-6">
             <div className="card p-4 sm:p-5">
-              <div className="relative bg-forest-deep rounded-2xl overflow-hidden border border-forest/30 aspect-square sm:aspect-[4/3] max-h-[420px] w-full">
+              <div className="relative bg-shell-deep rounded-2xl overflow-hidden border border-brand/35 aspect-square sm:aspect-[4/3] max-h-[420px] w-full shadow-theme-md">
                 <video
                   ref={videoRef}
                   autoPlay
@@ -595,28 +595,28 @@ export default function AdminQRScanner() {
                 />
 
                 {!cameraActive && status !== 'processing' && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-forest/90 p-6 text-center overflow-hidden">
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-shell-deep/92 p-6 text-center overflow-hidden">
                     <div className="relative z-10 flex flex-col items-center">
                       {status === 'starting' ? (
                         <>
-                          <Loader2 className="w-11 h-11 text-gold animate-spin mb-3" />
-                          <div className="text-cream font-semibold">Starting Camera...</div>
-                          <p className="text-cream/75 text-xs mt-1">Allow camera permission if prompted</p>
+                          <Loader2 className="w-11 h-11 text-brand-light animate-spin mb-3" />
+                          <div className="text-[#FFF4E8] font-semibold">Starting Camera...</div>
+                          <p className="text-[#FFF4E8]/75 text-xs mt-1">Allow camera permission if prompted</p>
                         </>
                       ) : status === 'error' && cameraError ? (
                         <>
-                          <AlertCircle className="w-12 h-12 text-gold mb-3" />
-                          <div className="text-gold font-semibold mb-1.5">Camera Unavailable</div>
-                          <p className="text-cream/80 text-sm max-w-sm">{cameraError}</p>
+                          <AlertCircle className="w-12 h-12 text-brand-light mb-3" />
+                          <div className="text-brand-light font-semibold mb-1.5">Camera Unavailable</div>
+                          <p className="text-[#FFF4E8]/80 text-sm max-w-sm">{cameraError}</p>
                         </>
                       ) : (
                         <>
-                          <div className="w-20 h-20 rounded-2xl bg-gold/15 border border-gold/40 flex items-center justify-center mb-4 shadow-lg shadow-forest-deep/40">
-                            <QrCode className="w-10 h-10 text-gold" />
+                          <div className="w-20 h-20 rounded-2xl bg-brand/15 border border-brand-light/40 flex items-center justify-center mb-4 shadow-theme-accent">
+                            <QrCode className="w-10 h-10 text-brand-light" />
                           </div>
-                          <div className="text-cream font-semibold mb-1.5">Camera Ready</div>
-                          <p className="text-cream/75 text-xs max-w-xs">
-                            Start the live camera to scan an individual Student Virtual E-Pass QR
+                          <div className="text-[#FFF4E8] font-semibold mb-1.5">Camera Ready</div>
+                          <p className="text-[#FFF4E8]/75 text-xs max-w-xs">
+                            Start the live camera to scan an individual Participant Virtual E-Pass QR
                           </p>
                         </>
                       )}
@@ -627,12 +627,12 @@ export default function AdminQRScanner() {
                 {cameraActive && status === 'scanning' && (
                   <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-10">
                     <div className="relative w-56 h-56 sm:w-64 sm:h-64">
-                      <div className="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-gold rounded-tl-xl" />
-                      <div className="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-gold rounded-tr-xl" />
-                      <div className="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-gold rounded-bl-xl" />
-                      <div className="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-gold rounded-br-xl" />
+                      <div className="absolute top-0 left-0 w-9 h-9 border-t-4 border-l-4 border-brand rounded-tl-xl" />
+                      <div className="absolute top-0 right-0 w-9 h-9 border-t-4 border-r-4 border-brand rounded-tr-xl" />
+                      <div className="absolute bottom-0 left-0 w-9 h-9 border-b-4 border-l-4 border-brand rounded-bl-xl" />
+                      <div className="absolute bottom-0 right-0 w-9 h-9 border-b-4 border-r-4 border-brand rounded-br-xl" />
                       <motion.div
-                        className="absolute inset-x-3 h-0.5 bg-gradient-to-r from-transparent via-gold to-transparent"
+                        className="absolute inset-x-3 h-0.5 bg-gradient-to-r from-transparent via-brand to-transparent"
                         animate={{ top: ['10%', '90%', '10%'] }}
                         transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
                       />
@@ -641,9 +641,9 @@ export default function AdminQRScanner() {
                 )}
 
                 {status === 'processing' && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-forest-deep/85 backdrop-blur-sm">
-                    <Loader2 className="w-11 h-11 text-gold animate-spin mb-3" />
-                    <div className="text-cream font-semibold">Verifying E-Pass...</div>
+                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-shell-deep/85 backdrop-blur-sm">
+                    <Loader2 className="w-11 h-11 text-brand-light animate-spin mb-3" />
+                    <div className="text-[#FFF4E8] font-semibold">Verifying E-Pass...</div>
                   </div>
                 )}
               </div>
@@ -839,9 +839,9 @@ export default function AdminQRScanner() {
                         )}
 
                         <div className="rounded-xl bg-cream border border-stone overflow-hidden">
-                          <div className="px-3.5 py-2 bg-forest text-cream text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
+                          <div className="px-3.5 py-2 bg-shell text-[#FFF4E8] text-[11px] font-bold uppercase tracking-wider flex items-center justify-between">
                             <span>Participant Identity</span>
-                            <span className="text-gold font-mono">{result.student.rollNumber}</span>
+                            <span className="text-brand-light font-mono">{result.student.rollNumber}</span>
                           </div>
                           <div className="divide-y divide-stone/70 text-xs">
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -897,7 +897,7 @@ export default function AdminQRScanner() {
                                 >
                                   <span className="font-semibold text-charcoal truncate">{item.name}</span>
                                   <div className="flex items-center gap-2">
-                                    <span className="px-2.5 py-0.5 rounded bg-forest text-cream text-[11px] font-bold">
+                                    <span className="px-2.5 py-0.5 rounded bg-brand text-white text-[11px] font-bold">
                                       {item.variant || 'Veg'}
                                     </span>
                                     <span className="font-mono font-bold text-forest">
@@ -918,7 +918,7 @@ export default function AdminQRScanner() {
                             className={`w-full py-2.5 text-xs font-bold rounded-xl border transition-colors flex items-center justify-center gap-2 ${
                               result.goodsDelivered
                                 ? 'bg-success/15 border-success/40 text-success cursor-default'
-                                : 'bg-gold hover:bg-[#d6ab56] text-forest-deep border-gold shadow-sm'
+                                : 'bg-brand hover:bg-brand-deep text-white shadow-theme-accent'
                             }`}
                           >
                             {deliveringGoods ? (

@@ -25,22 +25,22 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
       role="status"
       aria-live="polite"
       aria-label={message}
-      className="fixed inset-0 w-full min-h-[100dvh] bg-forest-deep flex items-center justify-center z-50 px-4 py-6 overflow-hidden"
+      className="fixed inset-0 w-full min-h-[100dvh] bg-[#0B0F14] flex items-center justify-center z-50 px-4 py-6 overflow-hidden"
     >
-      {/* Full-bleed golden & deep forest radial atmosphere */}
+      {/* Full-bleed Saravana Orange & deep slate atmospheric radial glow */}
       <div
         aria-hidden="true"
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at 50% 48%, rgba(245, 235, 213, 0.20) 0%, rgba(198, 154, 69, 0.14) 26%, rgba(23, 63, 50, 0.55) 55%, #0F2B22 85%)',
+            'radial-gradient(circle at 50% 48%, rgba(255, 164, 71, 0.22) 0%, rgba(255, 106, 0, 0.14) 26%, rgba(21, 28, 38, 0.65) 56%, #0B0F14 86%)',
         }}
       />
 
-      {/* Responsive Golden Sunburst Rays + RETRO Emblem */}
+      {/* Responsive Sunburst Rays + RETRO Emblem */}
       <div className="relative z-10 flex flex-col items-center text-center max-w-xs sm:max-w-sm w-full">
         <div className="relative flex items-center justify-center w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 mb-5">
-          {/* Rotating soft conic sunburst aura */}
+          {/* Rotating soft conic orange-amber aura */}
           <motion.div
             aria-hidden="true"
             animate={prefersReducedMotion ? undefined : { rotate: 360 }}
@@ -48,7 +48,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
             className="absolute inset-0 rounded-full opacity-80 blur-[1px] pointer-events-none"
             style={{
               background:
-                'conic-gradient(from 0deg, transparent 0deg, rgba(255,220,110,0.42) 14deg, transparent 30deg, rgba(255,176,0,0.34) 48deg, transparent 66deg, rgba(255,232,145,0.45) 86deg, transparent 108deg, rgba(255,176,0,0.30) 132deg, transparent 154deg, rgba(255,220,110,0.42) 180deg, transparent 204deg, rgba(255,176,0,0.35) 228deg, transparent 252deg, rgba(255,232,145,0.44) 276deg, transparent 300deg, rgba(255,176,0,0.32) 326deg, transparent 360deg)',
+                'conic-gradient(from 0deg, transparent 0deg, rgba(255,164,71,0.44) 14deg, transparent 30deg, rgba(255,106,0,0.36) 48deg, transparent 66deg, rgba(246,196,83,0.45) 86deg, transparent 108deg, rgba(255,106,0,0.32) 132deg, transparent 154deg, rgba(255,164,71,0.44) 180deg, transparent 204deg, rgba(255,106,0,0.36) 228deg, transparent 252deg, rgba(246,196,83,0.44) 276deg, transparent 300deg, rgba(255,106,0,0.34) 326deg, transparent 360deg)',
               WebkitMaskImage:
                 'radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0.55) 60%, transparent 74%)',
               maskImage:
@@ -56,7 +56,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
             }}
           />
 
-          {/* Breathing golden halo */}
+          {/* Breathing Saravana Orange halo */}
           <motion.div
             aria-hidden="true"
             animate={
@@ -68,7 +68,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
             className="absolute w-32 h-32 sm:w-36 sm:h-36 rounded-full pointer-events-none"
             style={{
               background:
-                'radial-gradient(circle, rgba(255,236,153,0.65) 0%, rgba(255,180,32,0.28) 58%, transparent 75%)',
+                'radial-gradient(circle, rgba(255,164,71,0.62) 0%, rgba(255,106,0,0.30) 58%, transparent 75%)',
             }}
           />
 
@@ -83,7 +83,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
                 cy="70"
                 r="62"
                 fill="none"
-                stroke="rgba(198,154,69,0.22)"
+                stroke="rgba(255,164,71,0.22)"
                 strokeWidth="1.5"
               />
               {!prefersReducedMotion && (
@@ -92,7 +92,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
                   cy="70"
                   r="62"
                   fill="none"
-                  stroke="#C69A45"
+                  stroke="#FF6A00"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeDasharray="78 312"
@@ -108,7 +108,7 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
             initial={prefersReducedMotion ? false : { scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="relative rounded-full p-1 bg-forest-deep/80 ring-2 ring-gold/60 shadow-[0_0_48px_rgba(198,154,69,0.38)]"
+            className="relative rounded-full p-1 bg-[#111827]/90 ring-2 ring-[#FFA447]/65 shadow-[0_0_48px_rgba(255,106,0,0.38)]"
           >
             <RetroLogo
               size={128}
@@ -117,14 +117,14 @@ export default function LoadingScreen({ message = 'Loading RETRO Portal' }: Load
           </motion.div>
         </div>
 
-        <div className="font-display text-2xl sm:text-3xl font-bold tracking-[0.22em] text-cream uppercase mb-1">
+        <div className="font-display text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[#FFF4E8] uppercase mb-1">
           RETRO
         </div>
-        <div className="text-[11px] text-cream/75 tracking-[0.16em] uppercase mb-3">
+        <div className="text-[11px] text-[#FFA447] tracking-[0.16em] uppercase mb-3">
           Official Event Platform
         </div>
 
-        <p className="text-xs text-cream/85 font-medium tracking-wide">{message}</p>
+        <p className="text-xs text-[#FFF4E8]/85 font-medium tracking-wide">{message}</p>
       </div>
     </div>
   );

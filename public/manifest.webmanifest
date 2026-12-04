@@ -4,8 +4,8 @@
   "description": "RETRO — Independent Event Registration, Sports & Goods Pass, and Virtual QR Verification Platform.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#173F32",
-  "theme_color": "#173F32",
+  "background_color": "#FFF4E8",
+  "theme_color": "#FF6A00",
   "icons": [
     {
       "src": "/logos/retro-logo.png",

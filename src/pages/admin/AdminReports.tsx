@@ -593,8 +593,8 @@ export default function AdminReports() {
                 key={lvl.key}
                 className={`rounded-2xl border p-4 transition-all flex flex-col justify-between gap-3 ${
                   isCurrent
-                    ? 'bg-forest text-cream border-forest shadow-lg shadow-forest/15 ring-2 ring-gold/60'
-                    : 'bg-cream-surface border-stone hover:border-forest/50'
+                    ? 'bg-shell text-[#FFF4E8] border-brand shadow-theme-lg ring-2 ring-brand/40'
+                    : 'bg-cream-surface border-stone hover:border-brand/50'
                 }`}
               >
                 <button
@@ -605,23 +605,23 @@ export default function AdminReports() {
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span
                       className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
-                        isCurrent ? 'bg-gold text-forest-deep' : 'bg-forest/10 text-forest'
+                        isCurrent ? 'bg-brand text-white' : 'bg-brand-highlight text-brand-ink'
                       }`}
                     >
                       <Layers className="w-3 h-3" /> {lvl.badge}
                     </span>
                     <span
                       className={`text-xs font-mono font-bold ${
-                        isCurrent ? 'text-gold' : 'text-charcoal-muted'
+                        isCurrent ? 'text-brand-light' : 'text-charcoal-muted'
                       }`}
                     >
                       {loading ? '—' : `${lvlRowCount} rows`}
                     </span>
                   </div>
-                  <div className={`font-display text-lg uppercase font-bold ${isCurrent ? 'text-cream' : 'text-forest'}`}>
+                  <div className={`font-display text-lg uppercase font-bold ${isCurrent ? 'text-[#FFF4E8]' : 'text-charcoal'}`}>
                     {lvl.title}
                   </div>
-                  <div className={`text-xs mt-0.5 ${isCurrent ? 'text-cream/80' : 'text-charcoal-muted'}`}>
+                  <div className={`text-xs mt-0.5 ${isCurrent ? 'text-[#FFF4E8]/80' : 'text-charcoal-muted'}`}>
                     {lvl.subtitle}
                   </div>
                 </button>
@@ -638,12 +638,10 @@ export default function AdminReports() {
                         onClick={() => runDownload(fmt, defaultReportForLevel)}
                         className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold uppercase inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-45 ${
                           fmt === 'pdf'
-                            ? isCurrent
-                              ? 'bg-gold text-forest-deep hover:bg-[#d6ab56]'
-                              : 'bg-forest text-cream hover:bg-forest-hover'
+                            ? 'bg-brand text-white hover:bg-brand-deep'
                             : isCurrent
-                            ? 'bg-white/10 text-cream hover:bg-white/20 border border-white/15'
-                            : 'bg-cream border border-stone-dark text-forest hover:bg-stone/35'
+                            ? 'bg-white/10 text-[#FFF4E8] hover:bg-white/20 border border-white/15'
+                            : 'bg-cream border border-stone-dark text-charcoal hover:bg-brand-highlight'
                         }`}
                       >
                         {busy ? (

@@ -260,12 +260,12 @@ export default function LoginPage() {
 
   return (
     <div className="rounded-[34px]">
-      <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-xl shadow-charcoal/10">
+      <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-theme-lg">
         <div className="mb-4 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest/10 border border-forest/20 text-[10px] font-bold uppercase tracking-widest text-forest mb-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-gold-ink" /> {eventTitle} Portal Sign-In
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-highlight border border-brand/30 text-[10px] font-bold uppercase tracking-widest text-brand-ink mb-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-brand" /> {eventTitle} Portal Sign-In
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal uppercase leading-tight">
             Sign In
           </h1>
           <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
@@ -274,9 +274,9 @@ export default function LoginPage() {
         </div>
 
         {!isLoading && !profileFetchError && user && !isAdmin && !studentProfile && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-gold/15 border border-gold/45 space-y-2.5">
+          <div className="mb-4 p-3.5 rounded-2xl bg-brand-highlight border border-brand/35 space-y-2.5">
             <div className="text-xs text-charcoal leading-relaxed">
-              Signed in as <strong className="text-forest break-all">{user.email}</strong>. No profile is saved in the database for this email yet.
+              Signed in as <strong className="text-brand-ink break-all">{user.email}</strong>. No profile is saved in the database for this email yet.
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -360,7 +360,7 @@ export default function LoginPage() {
           type="button"
           onClick={() => void handleGoogleLogin()}
           disabled={loading}
-          className="w-full bg-cream-elevated hover:bg-stone/35 border border-stone-dark hover:border-forest rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors disabled:opacity-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest"
+          className="w-full bg-cream-elevated hover:bg-brand-highlight border border-stone-dark hover:border-brand rounded-2xl px-4 py-3 text-charcoal text-sm font-semibold flex items-center justify-center gap-3 transition-colors disabled:opacity-50 shadow-theme-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           <GoogleIcon className="w-5 h-5" />
           Continue with Google

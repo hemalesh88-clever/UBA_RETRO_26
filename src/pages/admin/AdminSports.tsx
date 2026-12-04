@@ -725,8 +725,8 @@ export default function AdminSports() {
                 onClick={() => setCategoryFilter(f.id)}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                   categoryFilter === f.id
-                    ? 'bg-forest text-white shadow-sm'
-                    : 'bg-cream border border-stone text-charcoal-muted hover:text-forest'
+                    ? 'bg-brand text-white shadow-theme-accent'
+                    : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink'
                 }`}
               >
                 {f.label}
@@ -767,7 +767,7 @@ export default function AdminSports() {
                   }`}
                 >
                 <div>
-                  <div className="relative h-24 sm:h-32 bg-forest-deep">
+                  <div className="relative h-24 sm:h-32 bg-shell-deep">
                     <img
                       src={getSportImage(sport, 480)}
                       alt={sport.name}
@@ -777,15 +777,15 @@ export default function AdminSports() {
                       }}
                       className="w-full h-full object-cover object-center"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/25 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/25 to-transparent" />
                     <div className="absolute top-2 left-2 right-2 flex flex-wrap items-center gap-1">
-                      <span className="px-1.5 py-0.5 rounded bg-forest/90 border border-gold/40 text-[10px] text-cream font-mono">
+                      <span className="px-1.5 py-0.5 rounded bg-shell/90 border border-brand-light/40 text-[10px] text-[#FFF4E8] font-mono">
                         #{sport.displayOrder}
                       </span>
-                      <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-forest-deep/85 border border-white/20 text-[9px] text-cream uppercase tracking-wider font-semibold">
+                      <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-shell-deep/85 border border-white/20 text-[9px] text-[#FFF4E8] uppercase tracking-wider font-semibold">
                         {getSportCategoryLabel(sport.category).replace(' Sports', '')}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-cream text-forest border border-gold/50' : 'bg-terracotta text-white'}`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-white/95 text-[#1F1F1F] border border-brand-light/50' : 'bg-[#EF4444] text-white'}`}>
                         {sport.active ? 'Active' : 'Off'}
                       </span>
                     </div>

@@ -33,7 +33,7 @@ export default function IntroOverlay() {
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: prefersReducedMotion ? 1 : 1.02 }}
           transition={{ duration: prefersReducedMotion ? 0.25 : 0.42, ease: EASE_CINEMA }}
-          className="fixed inset-0 z-[100] w-[100vw] h-[100vh] min-h-[100dvh] bg-[#11120F] flex flex-col items-center justify-center overflow-hidden select-none"
+          className="fixed inset-0 z-[100] w-[100vw] h-[100vh] min-h-[100dvh] bg-[#0B0F14] flex flex-col items-center justify-center overflow-hidden select-none"
           style={{
             paddingTop: 'max(16px, env(safe-area-inset-top))',
             paddingRight: 'max(16px, env(safe-area-inset-right))',
@@ -50,7 +50,7 @@ export default function IntroOverlay() {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(circle at 50% 47%, rgba(245, 198, 106, 0.22) 0%, rgba(198, 154, 69, 0.14) 24%, rgba(27, 26, 22, 0.85) 54%, #11120F 84%)',
+                'radial-gradient(circle at 50% 47%, rgba(255, 106, 0, 0.24) 0%, rgba(255, 164, 71, 0.14) 24%, rgba(17, 24, 39, 0.85) 54%, #0B0F14 84%)',
             }}
           />
 
@@ -60,7 +60,7 @@ export default function IntroOverlay() {
             className="pointer-events-none absolute inset-0 opacity-[0.06]"
             style={{
               backgroundImage:
-                'radial-gradient(rgba(255, 229, 160, 0.5) 1px, transparent 0)',
+                'radial-gradient(rgba(255, 164, 71, 0.48) 1px, transparent 0)',
               backgroundSize: '24px 24px',
             }}
           />
@@ -93,13 +93,13 @@ export default function IntroOverlay() {
               className="mt-1 sm:mt-2 text-center px-3"
             >
               <div
-                className="font-display font-bold uppercase tracking-[0.26em] text-[#FFF9E9] leading-tight"
+                className="font-display font-bold uppercase tracking-[0.26em] text-[#FFF4E8] leading-tight"
                 style={{ fontSize: 'clamp(1.15rem, 3.1vmin, 2.25rem)' }}
               >
                 RETRO
               </div>
               <div
-                className="text-[#FFE5A0]/80 font-medium tracking-[0.18em] uppercase mt-0.5"
+                className="text-[#FFA447]/90 font-medium tracking-[0.18em] uppercase mt-0.5"
                 style={{ fontSize: 'clamp(0.6rem, 1.2vmin, 0.88rem)' }}
               >
                 Sports · Meal &amp; Goods Pass · Virtual QR

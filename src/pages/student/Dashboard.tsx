@@ -66,12 +66,12 @@ function DashboardCountdown({ target }: { target: string }) {
         ].map((u) => (
           <div
             key={u.lbl}
-            className="text-center min-w-0 bg-gradient-to-b from-forest to-forest-deep rounded-xl px-1.5 sm:px-2 py-2 border border-gold/35 shadow-sm"
+            className="text-center min-w-0 bg-shell-surface/90 rounded-xl px-1.5 sm:px-2 py-2 border border-brand-light/40 shadow-theme-sm"
           >
-            <div className="font-display text-lg sm:text-2xl font-bold text-cream tabular-nums leading-none">
+            <div className="font-display text-lg sm:text-2xl font-bold text-[#FFF4E8] tabular-nums leading-none">
               {String(u.val).padStart(2, '0')}
             </div>
-            <div className="text-[9px] text-gold font-bold tracking-widest mt-1">{u.lbl}</div>
+            <div className="text-[9px] text-brand-light font-bold tracking-widest mt-1">{u.lbl}</div>
           </div>
         ))}
       </div>
@@ -205,7 +205,7 @@ export default function StudentDashboard() {
         <button
           type="button"
           onClick={() => openSportChooser()}
-          className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl border border-gold shadow-lg shadow-black/20 transition-all"
+          className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep active:scale-[0.98] text-white font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-all"
         >
           <Dumbbell className="w-4 h-4" /> Choose Priority Sport
         </button>
@@ -214,7 +214,7 @@ export default function StudentDashboard() {
     return (
       <Link
         to="/profile"
-        className="inline-flex items-center gap-2 bg-gold hover:bg-[#d6ab56] active:scale-[0.98] text-forest-deep font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl border border-gold shadow-lg shadow-black/20 transition-all"
+        className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep active:scale-[0.98] text-white font-bold text-xs sm:text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-all"
       >
         <QrCode className="w-4 h-4" /> {hasEPass ? 'Open Virtual E-Pass' : 'Choose Meal & Generate QR'}
       </Link>
@@ -229,9 +229,9 @@ export default function StudentDashboard() {
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
-          className="relative rounded-2xl overflow-hidden border border-gold/45 bg-gradient-to-br from-forest via-forest-light/30 to-forest shadow-xl shadow-forest/15"
+          className="relative rounded-2xl overflow-hidden border border-brand-light/40 bg-shell-deep shadow-theme-lg text-[#FFF4E8]"
         >
-          <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80" />
+          <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent opacity-90" />
           {(sportData || studentProfile?.selectedSport) && (
             <img
               src={getSportImage(sportData || { id: studentProfile?.selectedSport }, 960)}
@@ -247,27 +247,27 @@ export default function StudentDashboard() {
               className="absolute inset-0 w-full h-full object-cover object-center opacity-45"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-forest/78 via-forest/58 to-forest/68" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/85 via-[#151C26]/65 to-[#25160B]/75" />
 
           <div className="relative z-10 p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
             <div className="min-w-0 flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-gold/45 rounded-full px-3 py-1 backdrop-blur-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-gold" />
-                  <span className="text-gold text-[11px] font-bold uppercase tracking-wider">
-                    {eventTitle} · Student Portal
+                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/45 rounded-full px-3 py-1 backdrop-blur-sm">
+                  <Sparkles className="w-3.5 h-3.5 text-brand-light" />
+                  <span className="text-brand-light text-[11px] font-bold uppercase tracking-wider">
+                    {eventTitle} · Participant Portal
                   </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 bg-forest-deep/70 border border-white/15 rounded-full px-3 py-1 text-[11px] font-medium text-cream/90">
+                <span className="inline-flex items-center gap-1.5 bg-shell-deep/75 border border-white/15 rounded-full px-3 py-1 text-[11px] font-medium text-[#FFF4E8]/90">
                   {formatStudentAcademic(studentProfile)}
                 </span>
               </div>
 
               <div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-cream uppercase tracking-tight leading-none">
-                  Welcome, <span className="text-gold">{studentProfile?.name}</span>
+                <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#FFF4E8] uppercase tracking-tight leading-none">
+                  Welcome, <span className="text-brand-light">{studentProfile?.name}</span>
                 </h1>
-                <p className="text-cream/85 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
+                <p className="text-[#FFF4E8]/85 text-xs sm:text-sm mt-2 max-w-xl leading-relaxed">
                   {sportData
                     ? `Active Priority Sport: ${sportData.name} (Individual Registration). Choose your Veg or Non-Veg Meal and view your Virtual QR E-Pass below.`
                     : 'Choose your official sport below, select Veg or Non-Veg meal, and generate your Virtual QR E-Pass.'}
@@ -278,9 +278,9 @@ export default function StudentDashboard() {
                 {renderHeroPrimaryAction()}
                 <Link
                   to="/sports"
-                  className="inline-flex items-center gap-2 border border-gold/55 bg-white/10 hover:bg-white/18 text-cream font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-2 border border-brand-light/55 bg-white/10 hover:bg-white/18 text-[#FFF4E8] font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-colors"
                 >
-                  Explore Sports <ArrowRight className="w-4 h-4 text-gold" />
+                  Explore Sports <ArrowRight className="w-4 h-4 text-brand-light" />
                 </Link>
               </div>
             </div>
@@ -416,8 +416,8 @@ export default function StudentDashboard() {
                   onClick={() => setSportCategoryFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     sportCategoryFilter === tab.id
-                      ? 'bg-forest text-cream shadow-sm'
-                      : 'bg-cream border border-stone text-charcoal-muted hover:text-forest'
+                      ? 'bg-brand text-white shadow-theme-accent'
+                      : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink'
                   }`}
                 >
                   {tab.label}
@@ -445,14 +445,14 @@ export default function StudentDashboard() {
                   onClick={() => {
                     if (!isSelected) void handleQuickSelectSport(sport);
                   }}
-                  className={`rounded-2xl bg-cream border overflow-hidden flex flex-col justify-between transition-all duration-150 ${
+                  className={`rounded-2xl bg-cream-surface border overflow-hidden flex flex-col justify-between transition-all duration-150 ${
                     isSelected
-                      ? 'border-2 border-forest ring-2 ring-gold/45 shadow-sm'
-                      : 'border-stone hover:border-forest/60 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.98] cursor-pointer'
+                      ? 'border-2 border-brand ring-2 ring-brand/30 shadow-theme-md'
+                      : 'border-stone hover:border-brand/60 hover:-translate-y-0.5 hover:shadow-theme-md active:scale-[0.98] cursor-pointer'
                   }`}
                 >
                   <div>
-                    <div className="relative h-24 sm:h-28 bg-forest-deep overflow-hidden">
+                    <div className="relative h-24 sm:h-28 bg-shell-deep overflow-hidden">
                       <img
                         src={getSportImage(sport, 360)}
                         alt={sport.name}
@@ -464,17 +464,17 @@ export default function StudentDashboard() {
                         }}
                         className="w-full h-full object-cover object-center opacity-85"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/25 to-transparent" />
                       <div className="absolute top-1.5 left-1.5">
-                        <span className="px-1.5 py-0.5 rounded bg-forest/90 text-[9px] font-semibold uppercase text-cream border border-gold/35">
+                        <span className="px-1.5 py-0.5 rounded bg-shell/90 text-[9px] font-semibold uppercase text-[#FFF4E8] border border-brand-light/40">
                           {getSportCategoryLabel(sport.category).replace(' Sports', '')}
                         </span>
                       </div>
                       <div className="absolute top-1.5 right-1.5">
                         {isSelected ? (
-                          <span className="badge badge-green text-[9px] bg-cream-surface">Selected</span>
+                          <span className="badge badge-green text-[9px] bg-white/95">Selected</span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded-full bg-cream-surface/95 text-forest text-[9px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded-full bg-white/95 text-[#1F1F1F] text-[9px] font-bold">
                             Individual
                           </span>
                         )}
@@ -664,22 +664,22 @@ export default function StudentDashboard() {
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-5 bg-forest text-cream border border-gold/45 rounded-2xl hover:bg-forest-hover transition-all group shadow-md"
+              className="flex items-center justify-between p-5 bg-shell text-[#FFF4E8] border border-brand-light/40 rounded-2xl hover:bg-shell-surface transition-all group shadow-theme-md"
             >
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white/10 border border-gold/40 rounded-xl flex items-center justify-center flex-shrink-0">
-                  <MessageCircle className="w-6 h-6 text-gold" />
+                <div className="w-12 h-12 bg-white/10 border border-brand-light/40 rounded-xl flex items-center justify-center flex-shrink-0">
+                  <MessageCircle className="w-6 h-6 text-brand-light" />
                 </div>
                 <div>
-                  <div className="font-display text-lg font-bold text-cream uppercase tracking-wide">
+                  <div className="font-display text-lg font-bold text-[#FFF4E8] uppercase tracking-wide">
                     JOIN OFFICIAL WHATSAPP GROUP
                   </div>
-                  <div className="text-cream/80 text-sm">
+                  <div className="text-[#FFF4E8]/80 text-sm">
                     Receive official schedules, reporting times, and event announcements directly from RETRO coordinators.
                   </div>
                 </div>
               </div>
-              <ChevronRight className="w-5 h-5 text-gold group-hover:translate-x-1 transition-transform flex-shrink-0" />
+              <ChevronRight className="w-5 h-5 text-brand-light group-hover:translate-x-1 transition-transform flex-shrink-0" />
             </a>
           ) : (
             <div className="flex items-center justify-between p-5 bg-cream-surface border border-stone rounded-2xl">

@@ -178,14 +178,14 @@ export async function exportReportPDF(
   const cellPadY = 1.9;
 
   const drawFirstPageHeader = (): number => {
-    // Printable Earth & Heritage RETRO header (light cream surface, circular RETRO emblem, Antique Gold rule)
-    doc.setFillColor(250, 244, 230); // #FAF4E6 Heritage Cream surface
+    // Printable Saravana Orange Heritage header (warm cream surface, Saravana Orange spine & underline)
+    doc.setFillColor(255, 244, 232); // #FFF4E8 Cream
     doc.rect(marginX, topMargin, printableWidth, 24, 'F');
-    doc.setDrawColor(216, 208, 188); // #D8D0BC Stone Beige border
+    doc.setDrawColor(241, 220, 203); // #F1DCCB Border
     doc.rect(marginX, topMargin, printableWidth, 24, 'S');
-    doc.setFillColor(23, 63, 50); // #173F32 Forest Green left spine
+    doc.setFillColor(255, 106, 0); // #FF6A00 Saravana Orange left spine
     doc.rect(marginX, topMargin, 2.4, 24, 'F');
-    doc.setFillColor(198, 154, 69); // #C69A45 Antique Gold underline
+    doc.setFillColor(230, 81, 0); // #E65100 Deep Orange underline
     doc.rect(marginX, topMargin + 24, printableWidth, 1.0, 'F');
 
     let textLeftX = marginX + 5.5;
@@ -196,7 +196,7 @@ export async function exportReportPDF(
       textLeftX = marginX + 5.5 + logoW + 4.5;
     }
 
-    doc.setTextColor(133, 97, 27); // #85611B Accessible Antique Bronze
+    doc.setTextColor(230, 81, 0); // #E65100 Deep Orange
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(
@@ -205,25 +205,25 @@ export async function exportReportPDF(
       topMargin + 7.2
     );
 
-    doc.setTextColor(23, 63, 50); // #173F32 Forest Green heading
+    doc.setTextColor(31, 31, 31); // #1F1F1F Charcoal heading
     doc.setFontSize(13.5);
     doc.text(meta.title, textLeftX, topMargin + 14.5);
 
-    doc.setTextColor(74, 93, 82); // #4A5D52 Muted Charcoal Green
+    doc.setTextColor(100, 116, 139); // #64748B Slate
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     const subText = meta.subtitle || 'Official Individual Event Administration Report';
     doc.text(subText, textLeftX, topMargin + 20.2);
 
     // Right-aligned metadata
-    doc.setTextColor(38, 53, 45); // #26352D Charcoal Green
+    doc.setTextColor(31, 31, 31); // #1F1F1F Charcoal
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(`Records: ${rows.length}`, pageWidth - marginX - 4, topMargin + 12, {
       align: 'right',
     });
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(74, 93, 82);
+    doc.setTextColor(100, 116, 139);
     doc.setFontSize(7.5);
     doc.text(`Generated: ${generatedLabel}`, pageWidth - marginX - 4, topMargin + 19, {
       align: 'right',
@@ -231,10 +231,10 @@ export async function exportReportPDF(
 
     let nextY = topMargin + 28.5;
     if (meta.filterSummary) {
-      doc.setFillColor(245, 235, 213); // #F5EBD5 Heritage Cream
-      doc.setDrawColor(216, 208, 188);
+      doc.setFillColor(255, 232, 214); // #FFE8D6 Subtle highlight
+      doc.setDrawColor(241, 220, 203);
       doc.rect(marginX, nextY, printableWidth, 7, 'FD');
-      doc.setTextColor(38, 53, 45);
+      doc.setTextColor(31, 31, 31);
       doc.setFontSize(7.8);
       doc.text(meta.filterSummary, marginX + 3, nextY + 4.7);
       nextY += 9.5;
@@ -244,14 +244,14 @@ export async function exportReportPDF(
   };
 
   const drawContinuationHeader = (): number => {
-    doc.setTextColor(23, 63, 50);
+    doc.setTextColor(230, 81, 0);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.text(`RETRO — ${meta.title}`, marginX, topMargin + 3.5);
-    doc.setTextColor(74, 93, 82);
+    doc.setTextColor(100, 116, 139);
     doc.setFont('helvetica', 'normal');
     doc.text(generatedLabel, pageWidth - marginX, topMargin + 3.5, { align: 'right' });
-    doc.setDrawColor(198, 154, 69);
+    doc.setDrawColor(255, 106, 0);
     doc.line(marginX, topMargin + 5.5, pageWidth - marginX, topMargin + 5.5);
     return topMargin + 8.5;
   };
@@ -266,10 +266,10 @@ export async function exportReportPDF(
     const maxLines = Math.max(1, ...wrappedHeaders.map((lines) => lines.length));
     const headerHeight = maxLines * (headerFontSize * 0.42) + cellPadY * 2;
 
-    doc.setFillColor(239, 231, 212); // Neutral Stone/Parchment table header
-    doc.setDrawColor(23, 63, 50);
+    doc.setFillColor(255, 232, 214); // #FFE8D6 Saravana Warm Highlight header
+    doc.setDrawColor(230, 81, 0);
     doc.rect(marginX, y, printableWidth, headerHeight, 'F');
-    doc.setTextColor(23, 63, 50); // Dark Forest Green header text
+    doc.setTextColor(230, 81, 0); // #E65100 Deep Orange header text
 
     let x = marginX;
     wrappedHeaders.forEach((lines, idx) => {
@@ -283,7 +283,7 @@ export async function exportReportPDF(
       x += colWidths[idx];
     });
 
-    doc.setDrawColor(23, 63, 50);
+    doc.setDrawColor(255, 106, 0);
     doc.line(marginX, y + headerHeight, marginX + printableWidth, y + headerHeight);
 
     return y + headerHeight;
@@ -317,18 +317,18 @@ export async function exportReportPDF(
     }
 
     if (rowIndex % 2 === 1) {
-      doc.setFillColor(250, 246, 236); // Subtle Heritage Cream stripe
+      doc.setFillColor(255, 249, 242); // Subtle warm cream stripe
       doc.rect(marginX, cursorY, printableWidth, rowHeight, 'F');
     }
 
-    doc.setDrawColor(216, 208, 188); // Stone Beige border
+    doc.setDrawColor(241, 220, 203); // #F1DCCB Border
     doc.rect(marginX, cursorY, printableWidth, rowHeight, 'S');
 
     let x = marginX;
-    doc.setTextColor(38, 53, 45); // Charcoal Green body text
+    doc.setTextColor(31, 31, 31); // #1F1F1F Charcoal body text
     wrappedCells.forEach((lines, colIdx) => {
       if (colIdx > 0) {
-        doc.setDrawColor(228, 221, 206);
+        doc.setDrawColor(245, 228, 214);
         doc.line(x, cursorY, x, cursorY + rowHeight);
       }
       lines.forEach((line, lineIdx) => {
@@ -355,11 +355,11 @@ export async function exportReportPDF(
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
-    doc.setDrawColor(216, 208, 188);
+    doc.setDrawColor(241, 220, 203);
     doc.line(marginX, pageHeight - 10.5, pageWidth - marginX, pageHeight - 10.5);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
-    doc.setTextColor(74, 93, 82);
+    doc.setTextColor(100, 116, 139);
     doc.text(
       'RETRO Official Event Report',
       marginX,

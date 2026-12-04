@@ -182,7 +182,7 @@ export function HeroSpotlightLayer({ sectionRef }: HeroSpotlightLayerProps) {
         const x = ((clientX - rect.left) / rect.width) * 100;
         const y = ((clientY - rect.top) / rect.height) * 100;
         spot.style.opacity = '1';
-        spot.style.background = `radial-gradient(520px circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(198, 154, 69, 0.16), rgba(245, 235, 213, 0.05) 36%, transparent 70%)`;
+        spot.style.background = `radial-gradient(520px circle at ${x.toFixed(1)}% ${y.toFixed(1)}%, rgba(255, 106, 0, 0.16), rgba(255, 164, 71, 0.06) 36%, transparent 70%)`;
       });
     };
 
@@ -242,7 +242,7 @@ export function FloatingHeroAccents({ sectionRef }: { sectionRef: React.RefObjec
       {/* Top-right subtle championship crest arc */}
       <svg
         viewBox="0 0 120 120"
-        className="hero-float-slow hidden sm:block absolute top-20 right-[6%] w-20 h-20 lg:w-28 lg:h-28 text-gold/20"
+        className="hero-float-slow hidden sm:block absolute top-20 right-[6%] w-20 h-20 lg:w-28 lg:h-28 text-brand-light/25"
         fill="none"
       >
         <circle cx="60" cy="60" r="46" stroke="currentColor" strokeWidth="1" strokeDasharray="5 7" />
@@ -253,17 +253,17 @@ export function FloatingHeroAccents({ sectionRef }: { sectionRef: React.RefObjec
       {/* Bottom-left subtle heritage pitch arc */}
       <svg
         viewBox="0 0 140 90"
-        className="hero-float-delayed hidden md:block absolute bottom-10 left-[3%] w-24 h-16 lg:w-32 lg:h-20 text-cream/15"
+        className="hero-float-delayed hidden md:block absolute bottom-10 left-[3%] w-24 h-16 lg:w-32 lg:h-20 text-shell-ink/15"
         fill="none"
       >
         <path d="M12 72C34 26 106 26 128 72" stroke="currentColor" strokeWidth="1.1" strokeDasharray="4 6" />
-        <circle cx="70" cy="40" r="10" stroke="#C69A45" strokeOpacity="0.35" strokeWidth="1.2" />
+        <circle cx="70" cy="40" r="10" stroke="#FF6A00" strokeOpacity="0.38" strokeWidth="1.2" />
       </svg>
 
       {/* Mid-right subtle badminton/court diamond */}
       <svg
         viewBox="0 0 80 80"
-        className="hero-float-slow hidden xl:block absolute bottom-20 right-[4%] w-16 h-16 text-gold/20"
+        className="hero-float-slow hidden xl:block absolute bottom-20 right-[4%] w-16 h-16 text-brand-light/25"
         fill="none"
       >
         <rect
@@ -296,7 +296,7 @@ export function SportCategorySvg({
   sportId = '',
   category = 'outdoor',
   teamCapacity = 2,
-  className = 'w-5 h-5 text-gold',
+  className = 'w-5 h-5 text-brand-light',
 }: SportCategorySvgProps) {
   const prefersReducedMotion = useReducedMotion();
   const key = `${sportId}-${category}-${teamCapacity}`;

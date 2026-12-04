@@ -61,13 +61,13 @@ export default function StudentEPassCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="relative overflow-hidden rounded-2xl bg-cream-surface text-charcoal border-2 border-forest/45 shadow-xl shadow-charcoal/15"
+      className="relative overflow-hidden rounded-2xl bg-cream-surface text-charcoal border border-brand/40 shadow-theme-lg"
     >
       {/* Unified Header: Event Name + Pass Label + Status */}
-      <div className="bg-forest border-b border-gold/40 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div className="bg-shell border-b border-brand-light/35 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <BrandLogos variant="pass" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-gold inline-flex items-center gap-1.5 bg-white/10 border border-gold/40 px-2.5 py-1 rounded-full">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/40 px-2.5 py-1 rounded-full">
             <CreditCard className="w-3 h-3" /> Virtual E-Pass · Non-Shareable
           </span>
         </div>
@@ -75,10 +75,10 @@ export default function StudentEPassCard({
         <span
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${
             !hasEPass
-              ? 'bg-cream/90 border-stone text-charcoal'
+              ? 'bg-[#FFF4E8] border-brand-light/40 text-[#1F1F1F]'
               : student.goodsDelivered
-                ? 'bg-success text-white border-success'
-                : 'bg-cream text-forest border-gold shadow-sm'
+                ? 'bg-[#22C55E] text-white border-[#22C55E]'
+                : 'bg-[#FFF4E8] text-[#1F1F1F] border-brand-light shadow-sm'
           }`}
         >
           {!hasEPass ? (
@@ -108,7 +108,7 @@ export default function StudentEPassCard({
                 size={120}
                 level="H"
                 bgColor="#FFFFFF"
-                fgColor="#173F32"
+                fgColor="#1F1F1F"
               />
             </div>
           ) : (
@@ -129,7 +129,7 @@ export default function StudentEPassCard({
         {/* Participant Identity & Chosen Sport */}
         <div className="lg:col-span-5 space-y-3 min-w-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-11 h-11 rounded-2xl bg-forest text-gold border-2 border-gold/60 font-display text-xl font-bold flex items-center justify-center flex-shrink-0 shadow-sm">
+            <div className="w-11 h-11 rounded-2xl bg-brand text-white border-2 border-brand-light/60 font-display text-xl font-bold flex items-center justify-center flex-shrink-0 shadow-theme-accent">
               {(student.name || 'S').charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">

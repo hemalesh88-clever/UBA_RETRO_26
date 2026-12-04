@@ -94,9 +94,9 @@ export default function AdminDashboard() {
 
   const mealDistributionChart = useMemo(() => {
     return [
-      { name: 'Veg Meal', value: stats.vegCount, color: '#1F6B43' },
-      { name: 'Non-Veg Meal', value: stats.nonVegCount, color: '#173F32' },
-      { name: 'Pending QR', value: stats.pendingCount, color: '#C69A45' },
+      { name: 'Veg Meal', value: stats.vegCount, color: '#22C55E' },
+      { name: 'Non-Veg Meal', value: stats.nonVegCount, color: '#FF6A00' },
+      { name: 'Pending QR', value: stats.pendingCount, color: '#FFC107' },
     ].filter((d) => d.value > 0);
   }, [stats]);
 
@@ -114,34 +114,34 @@ export default function AdminDashboard() {
   return (
     <AdminLayout>
       <div className="space-y-6">
-        {/* Institutional Operations Banner */}
+        {/* Operations Banner */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-forest text-cream border border-gold/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg shadow-charcoal/15"
+          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-theme-lg"
         >
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold mb-1.5">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
               <Sparkles className="w-3.5 h-3.5" />
               {isOfficial ? 'Official Title Published' : 'Temporary Identity Active'} · {eventTitle}
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
               Admin Overview
             </h1>
-            <p className="text-cream/80 text-sm mt-1">
-              Live individual student registrations, Veg/Non-Veg meal orders, and Virtual E-Pass QR status.
+            <p className="text-[#FFF4E8]/80 text-sm mt-1">
+              Live individual participant registrations, Veg/Non-Veg meal orders, and Virtual E-Pass QR status.
             </p>
           </div>
           <div className="relative z-10 flex flex-wrap gap-3 flex-shrink-0">
             <Link
               to="/admin/scanner"
-              className="inline-flex items-center gap-2 bg-cream hover:bg-cream-elevated text-forest font-semibold text-sm py-2.5 px-5 rounded-xl border border-gold/55 shadow-sm transition-colors"
+              className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep text-white font-semibold text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-colors"
             >
               <QrCode className="w-4 h-4" /> Open QR Scanner
             </Link>
             <Link
               to="/admin/settings"
-              className="inline-flex items-center gap-2 border border-gold/60 bg-white/10 hover:bg-white/20 text-cream font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 border border-brand-light/55 bg-white/10 hover:bg-white/20 text-[#FFF4E8] font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors"
             >
               Configure Event <ArrowRight className="w-4 h-4" />
             </Link>

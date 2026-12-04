@@ -57,7 +57,7 @@ export default function BackToTop({
           whileHover={prefersReducedMotion ? undefined : { scale: 1.06 }}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.94 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className={`fixed right-4 md:right-6 z-20 w-12 h-12 rounded-full bg-forest text-cream hover:bg-forest-hover shadow-lg shadow-charcoal/25 flex items-center justify-center transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+          className={`fixed right-4 md:right-6 z-20 w-12 h-12 rounded-full bg-brand text-white hover:bg-brand-deep dark:hover:bg-brand-light dark:hover:text-[#0B0F14] shadow-theme-accent flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
             hasMobileBottomNav ? 'bottom-20 md:bottom-6' : 'bottom-5 md:bottom-6'
           }`}
         >
@@ -72,7 +72,7 @@ export default function BackToTop({
               cy="24"
               r="21"
               fill="none"
-              stroke="rgba(198, 154, 69, 0.28)"
+              stroke="rgba(255, 255, 255, 0.28)"
               strokeWidth="2.5"
             />
             <motion.circle
@@ -80,7 +80,7 @@ export default function BackToTop({
               cy="24"
               r="21"
               fill="none"
-              stroke="#C69A45"
+              stroke="#FFF4E8"
               strokeWidth="2.5"
               strokeLinecap="round"
               style={{ pathLength: smoothProgress }}

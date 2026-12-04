@@ -350,7 +350,7 @@ export default function AdminStudents() {
                         type="button"
                         onClick={() => openStudentModal(s)}
                         aria-label={`Edit ${s.name}`}
-                        className="w-7 h-7 rounded-full border border-stone-dark text-forest hover:bg-forest hover:text-cream inline-flex items-center justify-center flex-shrink-0 transition-colors"
+                        className="w-7 h-7 rounded-full border border-stone-dark text-brand-ink hover:bg-brand hover:text-white hover:border-brand inline-flex items-center justify-center flex-shrink-0 transition-colors"
                       >
                         <Edit2 className="w-3 h-3" />
                       </button>

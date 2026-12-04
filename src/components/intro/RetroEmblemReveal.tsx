@@ -38,7 +38,7 @@ export default function RetroEmblemReveal({
           width: 'clamp(160px, 34vmin, 380px)',
           height: 'clamp(160px, 34vmin, 380px)',
           background:
-            'radial-gradient(circle, rgba(255,249,233,0.92) 0%, rgba(255,229,160,0.52) 45%, rgba(245,198,106,0.24) 64%, transparent 78%)',
+            'radial-gradient(circle, rgba(255,244,232,0.92) 0%, rgba(255,164,71,0.52) 45%, rgba(255,106,0,0.24) 64%, transparent 78%)',
         }}
       />
 
@@ -48,7 +48,7 @@ export default function RetroEmblemReveal({
         initial={prefersReducedMotion ? { opacity: 1 } : { scale: 0.74, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: prefersReducedMotion ? 0.22 : 0.45, ease: EASE_CINEMA }}
-        className="relative z-10 aspect-square rounded-full overflow-hidden ring-2 ring-[#F5C66A]/75 shadow-[0_0_72px_rgba(245,198,106,0.55)] flex-shrink-0"
+        className="relative z-10 aspect-square rounded-full overflow-hidden ring-2 ring-[#FFA447]/80 shadow-[0_0_72px_rgba(255,106,0,0.52)] flex-shrink-0"
         style={{
           width: 'clamp(132px, 26vmin, 296px)',
           height: 'clamp(132px, 26vmin, 296px)',

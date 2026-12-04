@@ -60,11 +60,11 @@ export default function EnergyRing({ prefersReducedMotion }: EnergyRingProps) {
               />
             </filter>
             <radialGradient id={glowGradId} cx="50%" cy="50%" r="50%">
-              <stop offset="56%" stopColor="#FFF9E9" stopOpacity="0" />
-              <stop offset="72%" stopColor="#FFE5A0" stopOpacity="0.92" />
-              <stop offset="82%" stopColor="#F5C66A" stopOpacity="0.65" />
-              <stop offset="94%" stopColor="#C69A45" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#C69A45" stopOpacity="0" />
+              <stop offset="56%" stopColor="#FFF4E8" stopOpacity="0" />
+              <stop offset="72%" stopColor="#FFA447" stopOpacity="0.92" />
+              <stop offset="82%" stopColor="#FF6A00" stopOpacity="0.68" />
+              <stop offset="94%" stopColor="#E65100" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#E65100" stopOpacity="0" />
             </radialGradient>
           </defs>
 
@@ -85,7 +85,7 @@ export default function EnergyRing({ prefersReducedMotion }: EnergyRingProps) {
             cy="160"
             r="102"
             fill="none"
-            stroke="#FFE5A0"
+            stroke="#FFA447"
             strokeWidth="5"
             strokeOpacity="0.9"
             filter={`url(#${filterId})`}
@@ -97,7 +97,7 @@ export default function EnergyRing({ prefersReducedMotion }: EnergyRingProps) {
             cy="160"
             r="112"
             fill="none"
-            stroke="#FFF9E9"
+            stroke="#FFF4E8"
             strokeWidth="2.2"
             strokeDasharray="6 18 14 26 4 22"
             strokeLinecap="round"
@@ -112,7 +112,7 @@ export default function EnergyRing({ prefersReducedMotion }: EnergyRingProps) {
         initial={{ scale: 0.52, opacity: 0 }}
         animate={{ scale: [0.52, 0.96], opacity: [0, 0.72, 0] }}
         transition={{ duration: 1.15, delay: 0.78, ease: EASE_CINEMA }}
-        className="absolute inset-[4%] rounded-full border border-[#FFE5A0]/70 shadow-[0_0_24px_rgba(245,198,106,0.45)]"
+        className="absolute inset-[4%] rounded-full border border-[#FFA447]/70 shadow-[0_0_24px_rgba(255,106,0,0.45)]"
       />
     </div>
   );

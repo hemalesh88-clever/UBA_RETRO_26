@@ -120,7 +120,7 @@ function ChangeSportModalForm({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-charcoal/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden"
     >
       <motion.div
         role="dialog"
@@ -131,7 +131,7 @@ function ChangeSportModalForm({
         exit={{ y: 24, scale: 0.98, opacity: 0 }}
         transition={{ duration: 0.18, ease: 'easeOut' }}
         onClick={(e) => e.stopPropagation()}
-        className="bg-cream-surface border border-stone w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[90dvh] sm:max-h-[86vh] overflow-hidden"
+        className="bg-cream-surface border border-stone w-full sm:max-w-2xl rounded-t-3xl sm:rounded-2xl shadow-theme-lg flex flex-col max-h-[90dvh] sm:max-h-[86vh] overflow-hidden"
       >
         {/* Pinned Header */}
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-stone flex items-center justify-between gap-3 flex-shrink-0 bg-cream-surface">
@@ -197,10 +197,10 @@ function ChangeSportModalForm({
                             type="button"
                             disabled={isQrLocked}
                             onClick={() => handleSelectSport(sport)}
-                            className={`text-left relative rounded-xl overflow-hidden border-2 transition-all active:scale-[0.97] aspect-[16/10] bg-forest-deep disabled:opacity-60 ${
+                            className={`text-left relative rounded-xl overflow-hidden border-2 transition-all active:scale-[0.97] aspect-[16/10] bg-shell-deep disabled:opacity-60 ${
                               isActive
-                                ? 'border-forest shadow-md ring-2 ring-gold/70'
-                                : 'border-stone hover:border-forest/50'
+                                ? 'border-brand shadow-theme-accent ring-2 ring-brand/40'
+                                : 'border-stone hover:border-brand/55'
                             }`}
                           >
                             <img
@@ -213,19 +213,19 @@ function ChangeSportModalForm({
                               }}
                               className="w-full h-full object-cover object-center"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/90 via-forest-deep/25 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14]/90 via-[#0B0F14]/25 to-transparent" />
                             <div className="absolute bottom-2 left-2.5 right-2.5">
                               <div className="text-white text-xs font-bold leading-tight truncate flex items-center gap-1.5">
-                                <SportIcon sportId={sport.id} className="w-3.5 h-3.5 text-gold flex-shrink-0" />
+                                <SportIcon sportId={sport.id} className="w-3.5 h-3.5 text-brand-light flex-shrink-0" />
                                 <span className="truncate">{sport.name}</span>
                               </div>
-                              <div className="text-gold text-[11px] font-medium flex items-center gap-1 mt-0.5">
+                              <div className="text-brand-light text-[11px] font-medium flex items-center gap-1 mt-0.5">
                                 <UserCheck className="w-3 h-3" />
                                 Individual
                               </div>
                             </div>
                             {isActive && (
-                              <div className="absolute top-2 right-2 w-5 h-5 bg-forest border border-gold rounded-full flex items-center justify-center shadow-sm">
+                              <div className="absolute top-2 right-2 w-5 h-5 bg-brand border border-white rounded-full flex items-center justify-center shadow-theme-accent">
                                 <Check className="w-3.5 h-3.5 text-white" />
                               </div>
                             )}

@@ -38,7 +38,7 @@ export default function GoldenRays({ prefersReducedMotion }: GoldenRaysProps) {
           width: 'clamp(220px, 64vmin, 720px)',
           height: 'clamp(220px, 64vmin, 720px)',
           background:
-            'radial-gradient(circle, rgba(255,249,233,0.85) 0%, rgba(255,229,160,0.52) 26%, rgba(245,198,106,0.28) 48%, rgba(198,154,69,0.12) 66%, transparent 78%)',
+            'radial-gradient(circle, rgba(255,244,232,0.85) 0%, rgba(255,164,71,0.52) 26%, rgba(255,106,0,0.28) 48%, rgba(230,81,0,0.12) 66%, transparent 78%)',
         }}
       />
 
@@ -65,7 +65,7 @@ export default function GoldenRays({ prefersReducedMotion }: GoldenRaysProps) {
           width: 'clamp(260px, 84vmin, 980px)',
           height: 'clamp(260px, 84vmin, 980px)',
           background:
-            'conic-gradient(from 0deg, transparent 0deg, rgba(255,249,233,0.72) 7deg, transparent 15deg, rgba(245,198,106,0.55) 26deg, transparent 38deg, rgba(255,229,160,0.78) 52deg, transparent 64deg, rgba(198,154,69,0.48) 78deg, transparent 92deg, rgba(255,249,233,0.75) 108deg, transparent 122deg, rgba(245,198,106,0.52) 138deg, transparent 154deg, rgba(255,229,160,0.72) 172deg, transparent 188deg, rgba(198,154,69,0.48) 204deg, transparent 220deg, rgba(255,249,233,0.74) 238deg, transparent 254deg, rgba(245,198,106,0.52) 272deg, transparent 288deg, rgba(255,229,160,0.76) 306deg, transparent 322deg, rgba(198,154,69,0.5) 338deg, transparent 360deg)',
+            'conic-gradient(from 0deg, transparent 0deg, rgba(255,244,232,0.72) 7deg, transparent 15deg, rgba(255,164,71,0.55) 26deg, transparent 38deg, rgba(255,193,7,0.68) 52deg, transparent 64deg, rgba(255,106,0,0.48) 78deg, transparent 92deg, rgba(255,244,232,0.75) 108deg, transparent 122deg, rgba(255,164,71,0.52) 138deg, transparent 154deg, rgba(255,193,7,0.66) 172deg, transparent 188deg, rgba(255,106,0,0.48) 204deg, transparent 220deg, rgba(255,244,232,0.74) 238deg, transparent 254deg, rgba(255,164,71,0.52) 272deg, transparent 288deg, rgba(255,193,7,0.68) 306deg, transparent 322deg, rgba(255,106,0,0.5) 338deg, transparent 360deg)',
           WebkitMaskImage:
             'radial-gradient(circle, rgba(0,0,0,1) 24%, rgba(0,0,0,0.65) 48%, rgba(0,0,0,0.18) 66%, transparent 78%)',
           maskImage:

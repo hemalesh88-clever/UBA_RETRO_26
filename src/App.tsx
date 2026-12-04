@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { WifiOff } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
   claimSingleSession,
@@ -344,6 +345,27 @@ export default function App() {
         </div>
       )}
       <IntroOverlay />
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 3600,
+          style: {
+            background: 'var(--color-surface-elevated)',
+            color: 'var(--color-text-primary)',
+            border: '1px solid var(--color-border)',
+            boxShadow: 'var(--shadow-lg)',
+            borderRadius: '14px',
+            fontSize: '13px',
+            fontWeight: 600,
+          },
+          success: {
+            iconTheme: { primary: '#22C55E', secondary: '#FFFFFF' },
+          },
+          error: {
+            iconTheme: { primary: '#EF4444', secondary: '#FFFFFF' },
+          },
+        }}
+      />
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           {/* Public — instant render without auth blocking */}

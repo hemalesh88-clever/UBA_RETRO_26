@@ -101,28 +101,28 @@ export default function StudentSports() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-5 sm:p-6 bg-forest text-cream border border-gold/40 shadow-lg shadow-charcoal/15 flex flex-col md:flex-row md:items-center justify-between gap-4"
+          className="relative overflow-hidden rounded-2xl p-5 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/40 shadow-theme-lg flex flex-col md:flex-row md:items-center justify-between gap-4"
         >
           <div className="relative z-10 min-w-0">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gold mb-1.5">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
               <Sparkles className="w-3.5 h-3.5" /> Interactive Sports Catalog
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-cream uppercase">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
               Discover &amp; Choose Your Sport
             </h1>
-            <p className="text-cream/80 text-xs sm:text-sm mt-1 max-w-2xl">
+            <p className="text-[#FFF4E8]/80 text-xs sm:text-sm mt-1 max-w-2xl">
               Explore all {activeSports.length} official events, pick your priority sport, and customize your Meal &amp; Virtual QR E-Pass in My Profile.
             </p>
           </div>
 
           <div className="relative z-10 flex flex-wrap items-center gap-2.5 flex-shrink-0">
             {currentSportId ? (
-              <div className="px-4 py-2 rounded-xl bg-white/10 border border-gold/45 text-xs font-semibold text-cream flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-gold" />
-                <span>Selected: <strong className="text-gold">{getSportName(currentSportId, sports)}</strong></span>
+              <div className="px-4 py-2 rounded-xl bg-white/10 border border-brand-light/45 text-xs font-semibold text-[#FFF4E8] flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-brand-light" />
+                <span>Selected: <strong className="text-brand-light">{getSportName(currentSportId, sports)}</strong></span>
               </div>
             ) : (
-              <div className="px-4 py-2 rounded-xl bg-gold/20 border border-gold/55 text-xs font-semibold text-gold flex items-center gap-2">
+              <div className="px-4 py-2 rounded-xl bg-brand/20 border border-brand-light/55 text-xs font-semibold text-brand-light flex items-center gap-2">
                 <Dumbbell className="w-4 h-4" />
                 <span>No Sport Selected Yet</span>
               </div>
@@ -130,7 +130,7 @@ export default function StudentSports() {
             {currentSportId && (
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-1.5 bg-gold hover:bg-[#d6ab56] text-forest-deep font-bold text-xs py-2.5 px-4 rounded-xl shadow-sm transition-colors"
+                className="inline-flex items-center gap-1.5 bg-brand hover:bg-brand-deep text-white font-bold text-xs py-2.5 px-4 rounded-xl shadow-theme-accent transition-colors"
               >
                 Open E-Pass &amp; Meal <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -155,8 +155,8 @@ export default function StudentSports() {
                   onClick={() => setCategoryFilter(tab.id)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
                     categoryFilter === tab.id
-                      ? 'bg-forest text-cream shadow-sm'
-                      : 'bg-cream border border-stone text-charcoal-muted hover:text-forest hover:border-forest/45'
+                      ? 'bg-brand text-white shadow-theme-accent'
+                      : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink hover:border-brand/45'
                   }`}
                 >
                   {tab.label}
@@ -196,12 +196,12 @@ export default function StudentSports() {
                   }}
                   className={`card p-0 overflow-hidden flex flex-col justify-between transition-all duration-150 ${
                     isSelected
-                      ? 'border-2 border-forest ring-2 ring-gold/45 shadow-md shadow-forest/10'
-                      : 'border-stone hover:border-forest/60 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.98] cursor-pointer shadow-sm'
+                      ? 'border-2 border-brand ring-2 ring-brand/30 shadow-theme-md'
+                      : 'border-stone hover:border-brand/60 hover:-translate-y-0.5 hover:shadow-theme-md active:scale-[0.98] cursor-pointer shadow-theme-sm'
                   }`}
                 >
                   <div>
-                    <div className="relative h-28 sm:h-36 bg-forest-deep overflow-hidden">
+                    <div className="relative h-28 sm:h-36 bg-shell-deep overflow-hidden">
                       <img
                         src={getSportImage(sport, 480)}
                         alt={sport.name}
@@ -213,19 +213,19 @@ export default function StudentSports() {
                         }}
                         className="w-full h-full object-cover object-center opacity-85"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-forest-deep via-forest-deep/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F14] via-[#0B0F14]/25 to-transparent" />
                       <div className="absolute top-2 left-2">
-                        <span className="px-2 py-0.5 rounded bg-forest/95 border border-gold/40 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-cream">
+                        <span className="px-2 py-0.5 rounded bg-shell/90 border border-brand-light/40 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-[#FFF4E8]">
                           {getSportCategoryLabel(sport.category).replace(' Sports', '')}
                         </span>
                       </div>
                       <div className="absolute top-2 right-2">
                         {isSelected ? (
-                          <span className="badge badge-green text-[9px] sm:text-[10px] bg-cream-surface">
+                          <span className="badge badge-green text-[9px] sm:text-[10px] bg-white/95">
                             <CheckCircle className="w-2.5 h-2.5" /> Selected
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full bg-cream-surface/95 text-forest text-[9px] sm:text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-white/95 text-[#1F1F1F] text-[9px] sm:text-[10px] font-bold">
                             Individual
                           </span>
                         )}

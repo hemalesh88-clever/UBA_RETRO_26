@@ -39,51 +39,51 @@ export default function StudentProfilePage() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-forest text-cream border border-gold/45 shadow-xl shadow-forest/20"
+          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/40 shadow-theme-lg"
         >
-          <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-gold to-transparent opacity-80" />
+          <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-brand to-transparent opacity-90" />
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="flex items-center gap-4 min-w-0">
               {user?.photoURL ? (
                 <img
                   src={user.photoURL}
-                  alt={studentProfile?.name || 'Student'}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-gold shadow-md flex-shrink-0"
+                  alt={studentProfile?.name || 'Participant'}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-brand-light shadow-theme-md flex-shrink-0"
                 />
               ) : (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-forest-deep text-gold border-2 border-gold flex items-center justify-center font-display text-3xl font-bold shadow-md flex-shrink-0">
-                  {(studentProfile?.name || user?.email || 'S').charAt(0).toUpperCase()}
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-shell-deep text-brand-light border-2 border-brand-light flex items-center justify-center font-display text-3xl font-bold shadow-theme-md flex-shrink-0">
+                  {(studentProfile?.name || user?.email || 'P').charAt(0).toUpperCase()}
                 </div>
               )}
 
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-gold/45 rounded-full px-3 py-0.5 mb-2">
-                  <Sparkles className="w-3 h-3 text-gold" />
-                  <span className="text-gold text-[10px] font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/45 rounded-full px-3 py-0.5 mb-2">
+                  <Sparkles className="w-3 h-3 text-brand-light" />
+                  <span className="text-brand-light text-[10px] font-bold uppercase tracking-wider">
                     Personalised Participant Profile
                   </span>
                 </div>
-                <h1 className="font-display text-2xl sm:text-4xl font-bold text-cream uppercase truncate">
+                <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#FFF4E8] uppercase truncate">
                   {studentProfile?.name || user?.displayName || 'Participant'}
                 </h1>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-cream/85 mt-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#FFF4E8]/85 mt-1 min-w-0">
                   <span className="inline-flex items-center gap-1 min-w-0 break-all">
-                    <Mail className="w-3.5 h-3.5 text-gold flex-shrink-0" /> {studentProfile?.email || user?.email}
+                    <Mail className="w-3.5 h-3.5 text-brand-light flex-shrink-0" /> {studentProfile?.email || user?.email}
                   </span>
                   <span className="inline-flex items-center gap-1 flex-shrink-0">
-                    <Phone className="w-3.5 h-3.5 text-gold flex-shrink-0" /> {studentProfile?.mobile || '—'}
+                    <Phone className="w-3.5 h-3.5 text-brand-light flex-shrink-0" /> {studentProfile?.mobile || '—'}
                   </span>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
-              <span className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-cream inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-gold" />
-                Status: <strong className="uppercase text-gold">{studentProfile?.status || 'active'}</strong>
+              <span className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-[#FFF4E8] inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-brand-light" />
+                Status: <strong className="uppercase text-brand-light">{studentProfile?.status || 'active'}</strong>
               </span>
-              <span className="px-3.5 py-2 rounded-xl bg-gold text-forest-deep font-bold text-xs sm:text-sm shadow-sm inline-flex items-center gap-1.5">
+              <span className="px-3.5 py-2 rounded-xl bg-brand text-white font-bold text-xs sm:text-sm shadow-theme-accent inline-flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4" /> Individual Registration
               </span>
             </div>

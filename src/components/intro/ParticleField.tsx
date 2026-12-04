@@ -211,8 +211,8 @@ export default function ParticleField({
               }}
               className={`absolute rounded-full ${
                 p.tone === 'bright'
-                  ? 'bg-[#FFF9E9] shadow-[0_0_10px_rgba(255,229,160,0.9)]'
-                  : 'bg-[#F5C66A] shadow-[0_0_10px_rgba(198,154,69,0.85)]'
+                  ? 'bg-[#FFF4E8] shadow-[0_0_10px_rgba(255,164,71,0.9)]'
+                  : 'bg-[#FF6A00] shadow-[0_0_10px_rgba(255,106,0,0.85)]'
               }`}
               style={{
                 width: p.sizeClamp,

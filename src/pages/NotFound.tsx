@@ -14,12 +14,12 @@ export default function NotFound() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="card w-full text-center border-stone"
+            className="card w-full text-center border-stone shadow-theme-lg"
           >
-            <div className="w-16 h-16 bg-gold/15 border border-gold/40 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-sm">
-              <AlertTriangle className="w-8 h-8 text-gold-ink" />
+            <div className="w-16 h-16 bg-brand-highlight border border-brand/35 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-theme-sm">
+              <AlertTriangle className="w-8 h-8 text-brand" />
             </div>
-            <div className="font-display text-6xl font-bold text-forest mb-2">
+            <div className="font-display text-6xl font-bold text-brand uppercase mb-2">
               404
             </div>
             <h1 className="font-display text-2xl font-bold text-charcoal uppercase mb-2">
