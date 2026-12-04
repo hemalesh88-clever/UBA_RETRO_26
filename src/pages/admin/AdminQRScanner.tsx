@@ -543,7 +543,7 @@ export default function AdminQRScanner() {
                 <span className="text-sm sm:text-base font-semibold text-charcoal">
                   Meals Delivered
                 </span>
-                <span className="badge badge-green text-xs">{mealStats.pct}% Served</span>
+                <span className="text-xs font-semibold text-success">{mealStats.pct}% Served</span>
               </div>
               <p className="text-xs text-charcoal-muted mt-1">
                 {loadingStudents
@@ -846,13 +846,11 @@ export default function AdminQRScanner() {
                           </div>
                           {result.valid && (
                             <span
-                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
-                                result.goodsDelivered
-                                  ? 'bg-gold/15 text-gold-ink border-gold/40'
-                                  : 'bg-success/15 text-success border-success/35'
+                              className={`text-[11px] font-bold uppercase ${
+                                result.goodsDelivered ? 'text-gold-ink' : 'text-success'
                               }`}
                             >
-                              {result.goodsDelivered ? 'Meal Delivered' : 'Cross-Match OK'}
+                              · {result.goodsDelivered ? 'Meal Delivered' : 'Cross-Match OK'}
                             </span>
                           )}
                         </div>
@@ -1128,8 +1126,8 @@ export default function AdminQRScanner() {
                         </div>
                       </div>
                       <span
-                        className={`badge flex-shrink-0 ${
-                          st.goodsDelivered ? 'badge-green' : 'badge-gold'
+                        className={`text-[11px] font-semibold flex-shrink-0 ${
+                          st.goodsDelivered ? 'text-success' : 'text-gold-ink'
                         }`}
                       >
                         {st.goodsDelivered
@@ -1170,12 +1168,12 @@ export default function AdminQRScanner() {
                         </div>
                       </div>
                       <span
-                        className={`badge ${
+                        className={`text-[11px] font-bold uppercase flex-shrink-0 ${
                           item.valid
-                            ? 'badge-green'
+                            ? 'text-success'
                             : item.statusType === 'revoked'
-                            ? 'badge-gold'
-                            : 'badge-terracotta'
+                            ? 'text-gold-ink'
+                            : 'text-terracotta-dark'
                         }`}
                       >
                         {item.statusType}

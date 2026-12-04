@@ -22,6 +22,10 @@ import adminTeamsSrc from '../pages/admin/AdminTeams.tsx?raw';
 import adminDashboardSrc from '../pages/admin/AdminDashboard.tsx?raw';
 import adminScannerSrc from '../pages/admin/AdminQRScanner.tsx?raw';
 import adminSettingsSrc from '../pages/admin/AdminSettings.tsx?raw';
+import adminProfileSettingsSrc from '../pages/admin/AdminProfileSettings.tsx?raw';
+import studentLayoutSrcRaw from '../components/layout/StudentLayout.tsx?raw';
+import studentSettingsSrc from '../pages/student/StudentSettings.tsx?raw';
+import adminLayoutSrcRaw from '../components/layout/AdminLayout.tsx?raw';
 import { buildStudentQrPayload } from '../utils/helpers';
 
 describe('RETRO Production Refinement & Consistency Guardrails', () => {
@@ -117,6 +121,15 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(adminStudentsSrc).toContain('loadError');
     expect(adminTeamsSrc).toContain('loadError');
     expect(adminSettingsSrc).toContain('loadError');
+
+    // Clean restructured layouts without unwanted status pills or duplicate settings bloat
+    expect(studentLayoutSrcRaw).not.toContain('Active Account');
+    expect(studentLayoutSrcRaw).not.toContain('badge badge-gold');
+    expect(adminLayoutSrcRaw).not.toContain('Access Level');
+    expect(studentSettingsSrc).not.toContain('Single Active Browser Session');
+    expect(studentSettingsSrc).not.toContain('Unavailable');
+    expect(adminProfileSettingsSrc).not.toContain('Strict Admin Allowlist Active');
+    expect(adminProfileSettingsSrc).not.toContain('Session Policy');
 
     // Canonical QR payload omits legacy class/department/roll leakage
     const qrPayloadJson = buildStudentQrPayload({

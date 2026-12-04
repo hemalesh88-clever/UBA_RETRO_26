@@ -643,7 +643,7 @@ export default function AdminReports() {
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${
                         isCurrent ? 'bg-brand text-white' : 'bg-brand-highlight text-brand-ink'
                       }`}
                     >
@@ -839,7 +839,7 @@ export default function AdminReports() {
                     key={attr}
                     type="button"
                     onClick={() => toggleAttribute(attr)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
                       picked
                         ? 'bg-forest/10 border-forest/45 text-forest font-semibold'
                         : 'bg-cream border-stone text-charcoal-muted hover:border-stone-dark'
@@ -859,8 +859,9 @@ export default function AdminReports() {
           <div className="p-4 border-b border-stone flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="text-sm font-semibold text-forest flex items-center gap-2">
-                <span className="badge badge-gold text-[10px]">{currentLevelMeta.badge}</span>
-                {activeReportMeta.label} ({reportData.length} rows)
+                <span className="text-xs font-bold uppercase text-gold-ink">{currentLevelMeta.badge}</span>
+                <span>·</span>
+                <span>{activeReportMeta.label} ({reportData.length} rows)</span>
               </div>
               <div className="text-xs text-charcoal-muted mt-0.5">
                 {selectedAttributes.length} attributes selected · Page {safePage} of {totalPages}

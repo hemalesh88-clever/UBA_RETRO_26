@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   X,
-  Shield,
   Medal,
   UserCircle2,
   type LucideIcon,
@@ -302,16 +301,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                       </div>
                     </div>
 
-                    <div className="py-2.5 text-xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-charcoal-muted">Access Level</span>
-                        <span className="badge badge-gold text-[10px] inline-flex items-center gap-1">
-                          <Shield className="w-3 h-3" /> Authorized Admin
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pt-2.5 border-t border-stone flex flex-col gap-1.5">
+                    <div className="pt-2.5 flex flex-col gap-1.5">
                       <Link
                         to="/admin/profile"
                         onClick={() => {

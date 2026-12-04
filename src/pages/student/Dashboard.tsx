@@ -42,7 +42,6 @@ import {
 } from '../../utils/helpers';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
-import { formatGoodsSummary } from '../../data/officialGoods';
 
 function DashboardCountdown({ target, dateLabel }: { target: string; dateLabel?: string }) {
   const [countdown, setCountdown] = useState(() => getTimeUntil(target));
@@ -276,8 +275,6 @@ export default function StudentDashboard() {
   ];
   const completedCount = journeySteps.filter((s) => s.done).length;
   const journeyPct = Math.round((completedCount / journeySteps.length) * 100);
-
-  const extraEntries = Object.entries(studentProfile?.extraFields || {}).filter(([, val]) => val);
 
   const renderHeroPrimaryAction = () => {
     if (!studentProfile?.selectedSport) {
@@ -632,7 +629,7 @@ export default function StudentDashboard() {
                   key={tab.id}
                   type="button"
                   onClick={() => setSportCategoryFilter(tab.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     sportCategoryFilter === tab.id
                       ? 'bg-brand text-white shadow-theme-accent'
                       : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink'
@@ -690,10 +687,12 @@ export default function StudentDashboard() {
                       </div>
                       <div className="absolute top-1.5 right-1.5">
                         {isSelected ? (
-                          <span className="badge badge-green text-[9px] bg-white/95">Selected</span>
+                          <span className="px-2 py-0.5 rounded-md bg-success text-white text-[9px] font-bold">
+                            Selected
+                          </span>
                         ) : (
-                          <span className="px-1.5 py-0.5 rounded-full bg-white/95 text-[#1F1F1F] text-[9px] font-bold">
-                            Individual
+                          <span className="px-2 py-0.5 rounded-md bg-white/95 text-[#1F1F1F] text-[9px] font-bold">
+                            {sport.participationModel === 'team' ? `Team · ${sport.teamCapacity}` : 'Individual'}
                           </span>
                         )}
                       </div>
@@ -746,142 +745,6 @@ export default function StudentDashboard() {
           </div>
         </div>
 
-        {/* Participant Identity & Individual Order Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} className="card h-full shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-forest font-display text-xl uppercase tracking-wide flex items-center gap-2">
-                <span className="w-2 h-2 bg-forest rounded-full" />
-                Participant Profile
-              </h2>
-              <span className="badge badge-green">{studentProfile?.status || 'active'}</span>
-            </div>
-            <div className="space-y-2.5">
-              {[
-                { label: 'Full Name', value: studentProfile?.name },
-                { label: 'Email Address', value: studentProfile?.email },
-                { label: 'Phone Number', value: studentProfile?.mobile || 'Not added yet' },
-                { label: 'Selected Sport', value: sportData?.name || 'Not Selected' },
-                {
-                  label: 'Registered On',
-                  value: studentProfile?.registrationDate ? formatDate(studentProfile.registrationDate) : '—',
-                },
-              ].map((row) => (
-                <div key={row.label} className="flex justify-between items-center py-2 border-b border-stone/70 gap-4 text-sm">
-                  <span className="text-charcoal-muted flex-shrink-0">{row.label}</span>
-                  <span className="text-charcoal font-medium text-right truncate">{row.value || '—'}</span>
-                </div>
-              ))}
-              <div className="pt-1 flex flex-wrap justify-end gap-2">
-                {!editingDetails && !needsPhoneSetup && (
-                  <button
-                    type="button"
-                    onClick={() => setEditingDetails(true)}
-                    className="btn-ghost text-xs py-1.5 px-3 min-h-[36px] border border-stone"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" /> Edit Name &amp; Phone
-                  </button>
-                )}
-                {!hasEPass && (
-                  <button
-                    type="button"
-                    onClick={() => openSportChooser()}
-                    className="btn-secondary text-xs py-1.5 px-3 min-h-[36px]"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" /> {studentProfile?.selectedSport ? 'Change Sport' : 'Select Sport'}
-                  </button>
-                )}
-              </div>
-              {studentProfile?.purchasedGoods && studentProfile.purchasedGoods.length > 0 && (
-                <div className="flex justify-between items-center py-2 border-b border-stone/70 gap-4 text-sm">
-                  <span className="text-charcoal-muted flex-shrink-0">Meal Order</span>
-                  <span className="text-forest font-semibold text-right truncate">
-                    {formatGoodsSummary(studentProfile.purchasedGoods)}
-                  </span>
-                </div>
-              )}
-              {extraEntries.map(([key, val]) => (
-                <div key={key} className="flex justify-between items-center py-2 border-b border-stone/70 gap-4 text-sm">
-                  <span className="text-charcoal-muted capitalize flex-shrink-0">{key.replace(/_/g, ' ')}</span>
-                  <span className="text-charcoal font-medium text-right truncate">{val}</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Individual Participation & Meal Card */}
-          <motion.div initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} className="card h-full shadow-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-forest font-display text-xl uppercase tracking-wide flex items-center gap-2">
-                  <span className="w-2 h-2 bg-gold rounded-full" />
-                  Event &amp; Meal Status
-                </h2>
-                <Link to="/profile" className="text-xs text-forest hover:text-gold-ink font-semibold">
-                  Open E-Pass →
-                </Link>
-              </div>
-
-              {sportData ? (
-                <div className="space-y-4">
-                  <div className="p-4 bg-cream rounded-xl border border-stone space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-2xl font-bold text-forest uppercase truncate">
-                        {sportData.name}
-                      </span>
-                      <span className="badge badge-green">Individual</span>
-                    </div>
-                    <p className="text-xs text-charcoal-muted leading-relaxed">
-                      {sportData.description || 'Official RETRO individual participant entry.'}
-                    </p>
-                    {sportData.equipmentRequirements && (
-                      <div className="text-xs bg-cream-surface border border-stone rounded-lg px-3 py-2 text-forest">
-                        <strong>Kit Note:</strong> {sportData.equipmentRequirements}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="p-4 bg-cream rounded-xl border border-stone flex items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[11px] uppercase tracking-wider text-charcoal-muted font-semibold">
-                        Meal Preference
-                      </div>
-                      <div className="font-display text-lg font-bold text-forest mt-0.5">
-                        {selectedMeal ? `${selectedMeal} Meal` : 'Not Selected Yet'}
-                      </div>
-                    </div>
-                    <span className={`badge ${hasEPass ? 'badge-green' : 'badge-gold'}`}>
-                      {hasEPass ? (studentProfile?.goodsDelivered ? 'Delivered' : 'QR Active') : 'Pending QR'}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-6 bg-cream border border-dashed border-stone-dark rounded-xl text-center">
-                  <Clock className="w-9 h-9 text-gold-ink mx-auto mb-2.5" />
-                  <div className="text-forest font-semibold">Choose Your Priority Sport</div>
-                  <p className="text-charcoal-muted text-xs mt-1">
-                    Select one event sport above, pick your Veg or Non-Veg Meal, and generate your Virtual QR E-Pass.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => openSportChooser()}
-                    className="btn-primary text-xs py-2.5 px-5 mt-4 inline-flex"
-                  >
-                    <Dumbbell className="w-4 h-4" /> Select Priority Sport
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="pt-4">
-              <Link to="/profile" className="btn-primary w-full text-sm py-3">
-                <QrCode className="w-4 h-4" />
-                {hasEPass ? 'View Full Virtual E-Pass' : 'Choose Meal & Generate QR'}
-              </Link>
-            </div>
-          </motion.div>
-        </div>
-
         {/* Official WhatsApp Group CTA */}
         <div>
           {whatsappLink ? (
@@ -921,7 +784,7 @@ export default function StudentDashboard() {
                   </div>
                 </div>
               </div>
-              <span className="badge badge-stone">Pending Link</span>
+              <span className="text-xs font-medium text-charcoal-muted whitespace-nowrap">Coming soon</span>
             </div>
           )}
         </div>

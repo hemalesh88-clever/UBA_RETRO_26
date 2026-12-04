@@ -140,11 +140,11 @@ export default function AdminSettings() {
               <Sparkles className="w-5 h-5 text-gold-ink" />
               <h2 className="text-forest font-display text-xl uppercase">Event Title Configuration</h2>
             </div>
-            <div className="flex items-center gap-2 text-xs bg-cream border border-stone px-3 py-1.5 rounded-full">
-              <span className="text-charcoal-muted">Live Header Preview:</span>
+            <div className="flex items-center gap-2 text-xs bg-cream border border-stone px-3 py-1.5 rounded-xl">
+              <span className="text-charcoal-muted">Preview:</span>
               <span className="text-forest font-bold uppercase">{previewTitle}</span>
-              <span className={`badge ${isOfficial ? 'badge-green' : 'badge-gold'} text-[10px]`}>
-                {isOfficial ? 'Official' : 'Temporary'}
+              <span className={`font-semibold ${isOfficial ? 'text-success' : 'text-gold-ink'}`}>
+                ({isOfficial ? 'Official' : 'Temporary'})
               </span>
             </div>
           </div>

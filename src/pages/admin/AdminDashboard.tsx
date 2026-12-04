@@ -325,8 +325,8 @@ export default function AdminDashboard() {
                     <td className="table-cell font-mono font-bold text-forest">
                       {row.expectedUnits}
                     </td>
-                    <td className="table-cell font-mono text-xs">
-                      <span className="badge badge-green">{row.distributedUnits}</span>
+                    <td className="table-cell font-mono text-xs font-semibold text-success">
+                      {row.distributedUnits}
                     </td>
                   </tr>
                 ))}
@@ -377,7 +377,7 @@ export default function AdminDashboard() {
                         </td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
                         <td className="table-cell">
-                          <span className={`badge ${s.studentQrCredentialId ? 'badge-green' : 'badge-stone'}`}>
+                          <span className={`text-xs font-semibold ${s.studentQrCredentialId ? 'text-success' : 'text-charcoal-muted'}`}>
                             {s.purchasedGoods?.length
                               ? formatGoodsSummary(s.purchasedGoods)
                               : 'Pending'}
@@ -431,7 +431,7 @@ export default function AdminDashboard() {
                             {s.purchasedGoods?.[0]?.variant || 'Veg'}
                           </td>
                           <td className="table-cell">
-                            <span className={`badge ${s.goodsDelivered ? 'badge-green' : 'badge-gold'}`}>
+                            <span className={`text-xs font-semibold ${s.goodsDelivered ? 'text-success' : 'text-gold-ink'}`}>
                               {s.goodsDelivered ? 'Delivered' : 'Ready'}
                             </span>
                           </td>
@@ -467,7 +467,7 @@ export default function AdminDashboard() {
                 <div key={entry.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="badge badge-forest text-[10px]">{entry.action}</span>
+                      <span className="font-mono text-[11px] font-bold text-brand-ink">{entry.action}</span>
                       <span className="font-mono text-charcoal-muted truncate">{entry.target}</span>
                     </div>
                     <div className="text-charcoal mt-1 truncate">{entry.summary}</div>

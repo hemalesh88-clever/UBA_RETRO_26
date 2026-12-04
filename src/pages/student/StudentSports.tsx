@@ -154,7 +154,7 @@ export default function StudentSports() {
                   key={tab.id}
                   type="button"
                   onClick={() => setCategoryFilter(tab.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                     categoryFilter === tab.id
                       ? 'bg-brand text-white shadow-theme-accent'
                       : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink hover:border-brand/45'
@@ -222,11 +222,11 @@ export default function StudentSports() {
                       </div>
                       <div className="absolute top-2 right-2">
                         {isSelected ? (
-                          <span className="badge badge-green text-[9px] sm:text-[10px] bg-white/95">
+                          <span className="px-2 py-0.5 rounded-md bg-success text-white text-[9px] sm:text-[10px] font-bold inline-flex items-center gap-1">
                             <CheckCircle className="w-2.5 h-2.5" /> Selected
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-lg bg-white/95 text-[#1F1F1F] text-[9px] sm:text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-md bg-white/95 text-[#1F1F1F] text-[9px] sm:text-[10px] font-bold">
                             {sport.participationModel === 'team' ? `Team · ${sport.teamCapacity}` : 'Individual'}
                           </span>
                         )}

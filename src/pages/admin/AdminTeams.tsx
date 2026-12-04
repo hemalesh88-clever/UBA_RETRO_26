@@ -698,7 +698,7 @@ export default function AdminTeams() {
                           <div className="text-sm font-semibold text-charcoal flex items-center gap-2">
                             <span className="truncate">{m.name}</span>
                             {m.uid === selectedTeam.leaderId && (
-                              <span className="badge badge-gold text-[10px]">
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gold-ink">
                                 <Crown className="w-3 h-3" /> Leader
                               </span>
                             )}

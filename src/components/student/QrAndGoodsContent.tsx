@@ -145,8 +145,8 @@ export default function QrAndGoodsContent() {
           </h2>
         </div>
         {hasPersonalQr && (
-          <span className="badge badge-green text-[11px] inline-flex items-center gap-1">
-            <Lock className="w-3 h-3" /> One-Time Locked · Non-Shareable
+          <span className="text-xs font-semibold text-success inline-flex items-center gap-1.5">
+            <Lock className="w-3.5 h-3.5" /> One-Time Locked · Non-Shareable
           </span>
         )}
       </div>
@@ -402,7 +402,7 @@ export default function QrAndGoodsContent() {
               <span className="text-xs font-bold uppercase tracking-wider text-forest flex items-center gap-1.5">
                 <Utensils className="w-3.5 h-3.5 text-gold-ink" /> Step 2 · Meal Option (Qty 1 · Fixed)
               </span>
-              <span className="badge badge-gold text-[10px]">Limited Stock · Pick Carefully</span>
+              <span className="text-[11px] font-semibold text-gold-ink">Limited Stock · Pick Carefully</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3">

@@ -569,8 +569,8 @@ export default function SquadHub() {
                   </div>
                 </div>
                 {mySport && (
-                  <span className="badge badge-gold text-[10px]">
-                    {isIndividualSport ? 'Individual Track' : `${mySport.teamCapacity} Players Required`}
+                  <span className="text-xs font-semibold text-gold-ink flex-shrink-0">
+                    {isIndividualSport ? 'Individual Track' : `${mySport.teamCapacity} Players / Team`}
                   </span>
                 )}
               </div>

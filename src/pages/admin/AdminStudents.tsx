@@ -383,11 +383,11 @@ export default function AdminStudents() {
                   <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-stone text-[10px]">
                     <span className="font-mono text-charcoal-muted truncate">{s.mobile || 'No phone'}</span>
                     {s.studentQrCredentialId ? (
-                      <span className="badge badge-green text-[9px] truncate max-w-[92px]">
+                      <span className="font-semibold text-success truncate max-w-[92px]">
                         {s.purchasedGoods?.[0]?.variant || 'QR Active'}
                       </span>
                     ) : (
-                      <span className="badge badge-stone text-[9px]">Pending</span>
+                      <span className="text-charcoal-muted">Pending</span>
                     )}
                   </div>
                 </div>
@@ -443,11 +443,11 @@ export default function AdminStudents() {
                               </div>
                             </div>
                           ) : (
-                            <span className="badge badge-stone">Pending QR</span>
+                            <span className="text-xs text-charcoal-muted">Pending QR</span>
                           )}
                         </td>
                         <td className="table-cell">
-                          <span className={`badge ${s.status === 'active' ? 'badge-green' : 'badge-terracotta'}`}>
+                          <span className={`text-xs font-semibold capitalize ${s.status === 'active' ? 'text-success' : 'text-terracotta-dark'}`}>
                             {s.status}
                           </span>
                         </td>

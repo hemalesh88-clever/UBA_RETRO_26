@@ -639,7 +639,7 @@ export default function AdminSports() {
                           <button
                             type="button"
                             onClick={() => toggleDisciplineOpen(idx)}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
                               disc.registrationOpen
                                 ? 'bg-success/15 text-success border border-success/30'
                                 : 'bg-stone/60 text-charcoal-muted'
@@ -757,7 +757,7 @@ export default function AdminSports() {
                 key={f.id}
                 type="button"
                 onClick={() => setCategoryFilter(f.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
                   categoryFilter === f.id
                     ? 'bg-brand text-white shadow-theme-accent'
                     : 'bg-cream border border-stone text-charcoal-muted hover:text-brand-ink'
@@ -819,7 +819,7 @@ export default function AdminSports() {
                       <span className="hidden sm:inline-block px-1.5 py-0.5 rounded bg-shell-deep/85 border border-white/20 text-[9px] text-[#FFF4E8] uppercase tracking-wider font-semibold">
                         {getSportCategoryLabel(sport.category).replace(' Sports', '')}
                       </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-white/95 text-[#1F1F1F] border border-brand-light/50' : 'bg-[#EF4444] text-white'}`}>
+                      <span className={`px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider ${sport.active ? 'bg-white/95 text-[#1F1F1F] border border-brand-light/50' : 'bg-[#EF4444] text-white'}`}>
                         {sport.active ? 'Active' : 'Off'}
                       </span>
                     </div>

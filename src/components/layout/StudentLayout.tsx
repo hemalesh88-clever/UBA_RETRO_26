@@ -12,7 +12,6 @@ import {
   UserPlus,
   Users,
   UserCircle2,
-  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import { signOut } from 'firebase/auth';
@@ -304,20 +303,16 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     </div>
 
                     <div className="py-2.5 space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-3">
                         <span className="text-charcoal-muted">Phone</span>
-                        <span className="font-semibold text-charcoal truncate">
+                        <span className="font-semibold text-charcoal tabular-nums truncate">
                           {studentProfile?.mobile || 'Not added'}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-3">
                         <span className="text-charcoal-muted">Sport</span>
-                        <span className="badge badge-gold text-[10px]">{sportLabel}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-charcoal-muted">Status</span>
-                        <span className="badge badge-green text-[10px] inline-flex items-center gap-1">
-                          <ShieldCheck className="w-3 h-3" /> Active Account
+                        <span className="font-semibold text-forest truncate">
+                          {sportLabel}
                         </span>
                       </div>
                     </div>

@@ -4,22 +4,17 @@ import { sendEmailVerification, sendPasswordResetEmail, signOut } from 'firebase
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
-import {
-  formatDate,
-  getSportName,
-} from '../../utils/helpers';
+import { getSportName } from '../../utils/helpers';
 import StudentLayout from '../../components/layout/StudentLayout';
 import {
-  UserCircle2,
-  ShieldCheck,
   Bell,
   KeyRound,
   LogOut,
   MailCheck,
-  Smartphone,
-  Dumbbell,
   Loader2,
   CheckCircle,
+  ArrowRight,
+  Dumbbell,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -35,18 +30,12 @@ export default function StudentSettings() {
 
   const providers = user?.providerData?.map((p) => p.providerId) || [];
   const usesPassword = providers.includes('password');
-  const providerLabel =
-    providers.length > 0
-      ? providers
-          .map((p) => (p === 'google.com' ? 'Google OAuth' : p === 'password' ? 'Email & Password' : p))
-          .join(', ')
-      : 'Participant Account';
+  const displayName = studentProfile?.name || user?.displayName || 'Participant';
+  const emailAddress = studentProfile?.email || user?.email || '—';
+  const sportLabel = getSportName(studentProfile?.selectedSport, sports);
 
   const handleEnableNotifications = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      toast.error('Notifications are not supported in this browser.');
-      return;
-    }
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
     try {
       const res = await Notification.requestPermission();
       setBrowserAlertPerm(res);
@@ -95,163 +84,142 @@ export default function StudentSettings() {
 
   return (
     <StudentLayout>
-      <div className="space-y-6 w-full max-w-6xl mx-auto">
+      <div className="space-y-6 w-full max-w-3xl mx-auto">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-            Account &amp; Portal Settings
+            Settings
           </h1>
           <p className="text-charcoal-muted text-sm mt-0.5">
-            Review your verified participant credentials, alert preferences, and active session controls.
+            Manage your security options, alerts, and account session.
           </p>
         </div>
 
-        {/* Full-bleed Participant Identity Hero Card */}
-        <div className="card border-stone p-5 sm:p-6 shadow-md">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-stone">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="w-14 h-14 rounded-2xl bg-forest text-gold flex items-center justify-center font-display text-2xl font-bold border-2 border-gold/60 shadow-md flex-shrink-0">
-                {(studentProfile?.name || user?.displayName || user?.email || 'S')
-                  .charAt(0)
-                  .toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-xl font-bold text-forest uppercase truncate">
-                    {studentProfile?.name || user?.displayName || 'Registered Participant'}
-                  </h2>
-                  <span className="badge badge-green text-[10px]">
-                    <ShieldCheck className="w-3 h-3" /> {studentProfile?.status || 'active'}
-                  </span>
-                </div>
-                <div className="text-sm text-charcoal-muted truncate">
-                  {studentProfile?.email || user?.email}
-                </div>
+        {/* Clean Single Identity Bar */}
+        <div className="card border-stone p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-12 h-12 rounded-xl bg-brand text-white flex items-center justify-center font-display text-xl font-bold flex-shrink-0 shadow-theme-accent">
+              {displayName.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-display text-xl font-bold text-forest uppercase truncate">
+                {displayName}
+              </h2>
+              <div className="text-xs sm:text-sm text-charcoal-muted truncate">
+                {emailAddress}
               </div>
             </div>
+          </div>
 
-            <Link
-              to="/sports"
-              className="btn-secondary text-xs py-2 px-4 self-start sm:self-center flex-shrink-0"
-            >
-              <Dumbbell className="w-3.5 h-3.5" />
-              {getSportName(studentProfile?.selectedSport, sports)}
+          <Link
+            to="/profile"
+            className="text-xs font-semibold text-forest hover:text-brand-ink inline-flex items-center gap-1 self-start sm:self-center whitespace-nowrap transition-colors"
+          >
+            Edit Profile &amp; Pass <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        {/* Unified Settings Action Rows */}
+        <div className="card border-stone p-0 overflow-hidden divide-y divide-stone">
+          <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <Dumbbell className="w-4 h-4 text-brand mt-0.5 flex-shrink-0" />
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-charcoal">Selected Sport</div>
+                <div className="text-xs text-charcoal-muted truncate">{sportLabel}</div>
+              </div>
+            </div>
+            <Link to="/sports" className="btn-secondary text-xs py-2 px-3.5 min-h-[36px]">
+              Change Sport
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-5">
-            {[
-              { label: 'Full Name', value: studentProfile?.name || '—' },
-              { label: 'Email Address', value: studentProfile?.email || user?.email || '—' },
-              { label: 'Phone Number', value: studentProfile?.mobile || 'Not added yet' },
-              {
-                label: 'Registered On',
-                value: studentProfile?.registrationDate
-                  ? formatDate(studentProfile.registrationDate)
-                  : '—',
-              },
-            ].map((item) => (
-              <div key={item.label} className="p-3.5 rounded-xl bg-cream border border-stone">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-charcoal-muted mb-1">
-                  {item.label}
-                </div>
-                <div className="text-sm font-semibold text-forest truncate">{item.value}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Operational Cards Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Authentication & Security */}
-          <div className="card border-stone space-y-4">
-            <h2 className="text-forest font-display text-xl uppercase flex items-center gap-2">
-              <UserCircle2 className="w-5 h-5 text-forest" /> Sign-In &amp; Security
-            </h2>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-cream border border-stone">
-                <span className="text-charcoal-muted flex items-center gap-2">
-                  <MailCheck className="w-4 h-4 text-forest" /> Sign-In Provider
-                </span>
-                <span className="font-semibold text-forest">{providerLabel}</span>
-              </div>
-              <div className="flex items-center justify-between p-3 rounded-xl bg-cream border border-stone">
-                <span className="text-charcoal-muted flex items-center gap-2">
-                  <Smartphone className="w-4 h-4 text-forest" /> Session Mode
-                </span>
-                <span className="text-xs font-semibold text-success">Single Active Browser Session</span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              {user && !user.emailVerified && (
-                <button
-                  type="button"
-                  onClick={handleSendVerifyEmail}
-                  disabled={sendingVerify}
-                  className="btn-secondary text-xs py-2 px-4"
-                >
-                  {sendingVerify ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MailCheck className="w-3.5 h-3.5" />}
-                  Verify Inbox Email
-                </button>
-              )}
-              {usesPassword && (
-                <button
-                  type="button"
-                  onClick={handlePasswordReset}
-                  disabled={sendingReset}
-                  className="btn-secondary text-xs py-2 px-4"
-                >
-                  {sendingReset ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <KeyRound className="w-3.5 h-3.5" />}
-                  Reset Password
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Alerts & Session Action */}
-          <div className="card border-stone flex flex-col justify-between gap-4">
-            <div className="space-y-4">
-              <h2 className="text-forest font-display text-xl uppercase flex items-center gap-2">
-                <Bell className="w-5 h-5 text-gold-ink" /> Live Alerts &amp; Session
-              </h2>
-              <div className="p-3.5 rounded-xl bg-cream border border-stone flex items-center justify-between gap-3">
+          {user && !user.emailVerified && (
+            <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <MailCheck className="w-4 h-4 text-gold-ink mt-0.5 flex-shrink-0" />
                 <div>
-                  <div className="text-sm font-semibold text-forest">Browser Notifications</div>
+                  <div className="text-sm font-semibold text-charcoal">Email Verification</div>
                   <div className="text-xs text-charcoal-muted">
-                    Instant alerts for Virtual QR E-Pass issuance &amp; Veg/Non-Veg Meal handover.
+                    Verify your inbox email for account recovery.
                   </div>
                 </div>
-                {browserAlertPerm === 'granted' ? (
-                  <span className="badge badge-green text-[10px] flex-shrink-0">
-                    <CheckCircle className="w-3 h-3" /> Enabled
-                  </span>
-                ) : browserAlertPerm === 'default' ? (
-                  <button
-                    type="button"
-                    onClick={handleEnableNotifications}
-                    className="btn-secondary text-xs py-2 px-3 flex-shrink-0"
-                  >
-                    Enable
-                  </button>
-                ) : (
-                  <span className="badge badge-stone text-[10px] flex-shrink-0">Unavailable</span>
-                )}
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-stone flex items-center justify-between gap-3">
-              <div className="text-xs text-charcoal-muted">
-                Closing the tab ends your active session automatically.
               </div>
               <button
                 type="button"
-                onClick={handleLogout}
-                className="btn-destructive text-xs py-2 px-4 flex-shrink-0"
+                onClick={handleSendVerifyEmail}
+                disabled={sendingVerify}
+                className="btn-secondary text-xs py-2 px-3.5 min-h-[36px]"
               >
-                <LogOut className="w-3.5 h-3.5" /> Sign Out
+                {sendingVerify ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Verify Email'}
               </button>
             </div>
+          )}
+
+          {usesPassword && (
+            <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <KeyRound className="w-4 h-4 text-forest mt-0.5 flex-shrink-0" />
+                <div>
+                  <div className="text-sm font-semibold text-charcoal">Password</div>
+                  <div className="text-xs text-charcoal-muted">
+                    Send a password reset link to {emailAddress}.
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handlePasswordReset}
+                disabled={sendingReset}
+                className="btn-secondary text-xs py-2 px-3.5 min-h-[36px]"
+              >
+                {sendingReset ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Reset Password'}
+              </button>
+            </div>
+          )}
+
+          {browserAlertPerm !== 'unsupported' && (
+            <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <Bell className="w-4 h-4 text-gold-ink mt-0.5 flex-shrink-0" />
+                <div>
+                  <div className="text-sm font-semibold text-charcoal">Browser Notifications</div>
+                  <div className="text-xs text-charcoal-muted">
+                    Receive updates when your E-Pass or squad status changes.
+                  </div>
+                </div>
+              </div>
+              {browserAlertPerm === 'granted' ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
+                  <CheckCircle className="w-4 h-4" /> Enabled
+                </span>
+              ) : browserAlertPerm === 'default' ? (
+                <button
+                  type="button"
+                  onClick={handleEnableNotifications}
+                  className="btn-secondary text-xs py-2 px-3.5 min-h-[36px]"
+                >
+                  Enable Alerts
+                </button>
+              ) : (
+                <span className="text-xs text-charcoal-muted">Blocked in browser</span>
+              )}
+            </div>
+          )}
+
+          <div className="p-4 sm:px-5 flex flex-wrap items-center justify-between gap-3 bg-cream/60">
+            <div>
+              <div className="text-sm font-semibold text-charcoal">Session</div>
+              <div className="text-xs text-charcoal-muted">
+                Sign out from this browser session.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn-destructive text-xs py-2 px-4 min-h-[38px]"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Sign Out
+            </button>
           </div>
         </div>
       </div>

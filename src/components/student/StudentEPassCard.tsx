@@ -75,17 +75,17 @@ export default function StudentEPassCard({
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border ${
+          className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
             !hasEPass
-              ? 'bg-[#FFF4E8] border-brand-light/40 text-[#1F1F1F]'
+              ? 'text-brand-light'
               : student.goodsDelivered
-                ? 'bg-[#22C55E] text-white border-[#22C55E]'
-                : 'bg-[#FFF4E8] text-[#1F1F1F] border-brand-light shadow-sm'
+                ? 'text-[#22C55E]'
+                : 'text-[#FFF4E8]'
           }`}
         >
           {!hasEPass ? (
             <>
-              <Sparkles className="w-3 h-3 text-gold-ink" /> Pass Pending
+              <Sparkles className="w-3.5 h-3.5 text-brand-light" /> Pass Pending
             </>
           ) : student.goodsDelivered ? (
             <>
@@ -93,7 +93,7 @@ export default function StudentEPassCard({
             </>
           ) : (
             <>
-              <CheckCircle2 className="w-3 h-3 text-success" /> Active E-Pass
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#22C55E]" /> Active E-Pass
             </>
           )}
         </span>
@@ -187,7 +187,7 @@ export default function StudentEPassCard({
               <Utensils className="w-3.5 h-3.5 text-gold-ink" /> Allocation &amp; Order
             </span>
             {hasEPass && (
-              <span className="badge badge-green text-[10px]">Confirmed</span>
+              <span className="text-[11px] font-bold text-success">Confirmed</span>
             )}
           </div>
 
