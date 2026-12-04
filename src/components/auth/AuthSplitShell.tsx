@@ -3,7 +3,6 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, QrCode, ShieldCheck, UserCheck, Utensils } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
-import PortalStage3D from '../three/PortalStage3D';
 import ThemeToggle from '../ui/ThemeToggle';
 import { type SportData, useAppStore } from '../../store/appStore';
 import {
@@ -50,11 +49,6 @@ export function AuthSplitLayout() {
   return (
     <AuthShowcaseContext.Provider value={{ selectedSport, setSelectedSport }}>
       <div className="min-h-screen w-full bg-cream relative overflow-x-clip">
-        <PortalStage3D
-          accent={activeShowcaseSport?.teamCapacity === 1 ? 'emerald' : 'orange'}
-          showCanvas={false}
-        />
-
         {/* Desktop floating top-right Theme Toggle */}
         <div className="hidden lg:block fixed top-5 right-5 z-40">
           <ThemeToggle />

@@ -2,12 +2,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, AlertTriangle } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
-import PortalStage3D from '../components/three/PortalStage3D';
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-cream flex flex-col relative overflow-hidden">
-      <PortalStage3D accent="orange" />
       <Navbar />
       <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-24">
         <div className="max-w-md w-full rounded-2xl">

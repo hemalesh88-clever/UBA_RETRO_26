@@ -1,131 +1,28 @@
-import { useEffect } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
-import RetroLogo from './RetroLogo';
-import { playLoadingScreenSound } from '../../lib/loadingAudio';
+import RetroLogo, { RetroWordmark } from './RetroLogo';
 
 interface LoadingScreenProps {
   message?: string;
 }
 
 /**
- * Full-viewport golden sunburst loading screen presenting the authoritative RETRO emblem
- * natively in GPU-composited SVG/CSS so it fills any screen (320px–1920px+) cleanly.
+ * Clean circular-seal route/auth loading screen matching the RETRO medallion aesthetic.
  */
-export default function LoadingScreen({ message = 'Loading RETRO Portal' }: LoadingScreenProps) {
-  const prefersReducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    if (!prefersReducedMotion) {
-      playLoadingScreenSound();
-    }
-  }, [prefersReducedMotion]);
-
+export default function LoadingScreen({ message = 'Loading RETRO' }: LoadingScreenProps) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label={message}
-      className="fixed inset-0 w-full min-h-[100dvh] bg-[#0B0F14] flex items-center justify-center z-50 px-4 py-6 overflow-hidden"
+      className="fixed inset-0 w-full min-h-[100dvh] bg-[#1F1F1F] dark:bg-[#0B0F14] flex flex-col items-center justify-center z-50 px-4 py-6"
     >
-      {/* Full-bleed Saravana Orange & deep slate atmospheric radial glow */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 50% 48%, rgba(255, 164, 71, 0.22) 0%, rgba(255, 106, 0, 0.14) 26%, rgba(21, 28, 38, 0.65) 56%, #0B0F14 86%)',
-        }}
-      />
-
-      {/* Responsive Sunburst Rays + RETRO Emblem */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-xs sm:max-w-sm w-full">
-        <div className="relative flex items-center justify-center w-44 h-44 sm:w-52 sm:h-52 md:w-56 md:h-56 mb-5">
-          {/* Rotating soft conic orange-amber aura */}
-          <motion.div
-            aria-hidden="true"
-            animate={prefersReducedMotion ? undefined : { rotate: 360 }}
-            transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
-            className="absolute inset-0 rounded-full opacity-80 blur-[1px] pointer-events-none"
-            style={{
-              background:
-                'conic-gradient(from 0deg, transparent 0deg, rgba(255,164,71,0.44) 14deg, transparent 30deg, rgba(255,106,0,0.36) 48deg, transparent 66deg, rgba(246,196,83,0.45) 86deg, transparent 108deg, rgba(255,106,0,0.32) 132deg, transparent 154deg, rgba(255,164,71,0.44) 180deg, transparent 204deg, rgba(255,106,0,0.36) 228deg, transparent 252deg, rgba(246,196,83,0.44) 276deg, transparent 300deg, rgba(255,106,0,0.34) 326deg, transparent 360deg)',
-              WebkitMaskImage:
-                'radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0.55) 60%, transparent 74%)',
-              maskImage:
-                'radial-gradient(circle, rgba(0,0,0,1) 36%, rgba(0,0,0,0.55) 60%, transparent 74%)',
-            }}
-          />
-
-          {/* Breathing Saravana Orange halo */}
-          <motion.div
-            aria-hidden="true"
-            animate={
-              prefersReducedMotion
-                ? undefined
-                : { scale: [0.96, 1.06, 0.96], opacity: [0.55, 0.85, 0.55] }
-            }
-            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute w-32 h-32 sm:w-36 sm:h-36 rounded-full pointer-events-none"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,164,71,0.62) 0%, rgba(255,106,0,0.30) 58%, transparent 75%)',
-            }}
-          />
-
-          {/* Precision outer orbit ring */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 140 140"
-            className="absolute inset-2 w-[calc(100%-16px)] h-[calc(100%-16px)] pointer-events-none"
-          >
-              <circle
-                cx="70"
-                cy="70"
-                r="62"
-                fill="none"
-                stroke="rgba(255,164,71,0.22)"
-                strokeWidth="1.5"
-              />
-              {!prefersReducedMotion && (
-                <motion.circle
-                  cx="70"
-                  cy="70"
-                  r="62"
-                  fill="none"
-                  stroke="#FF6A00"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeDasharray="78 312"
-                  style={{ originX: '70px', originY: '70px' }}
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
-                />
-              )}
-          </svg>
-
-          {/* Authoritative RETRO Emblem */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="relative rounded-full p-1 bg-[#111827]/90 ring-2 ring-[#FFA447]/65 shadow-[0_0_48px_rgba(255,106,0,0.38)]"
-          >
-            <RetroLogo
-              size={128}
-              className="w-28 h-28 sm:w-32 sm:h-32 rounded-full"
-            />
-          </motion.div>
+      <div className="relative flex items-center justify-center mb-5">
+        <div className="absolute -inset-3 rounded-full bg-[#FF6A00]/20 blur-xl pointer-events-none" />
+        <div className="relative rounded-full border-2 border-[#FF6A00] bg-[#151C26] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
+          <RetroLogo size={120} decorative className="w-24 h-24 sm:w-28 sm:h-28 rounded-full" />
         </div>
-
-        <div className="font-display text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[#FFF4E8] uppercase mb-1">
-          RETRO
-        </div>
-        <div className="text-[11px] text-[#FFA447] tracking-[0.16em] uppercase mb-3">
-          Official Event Platform
-        </div>
-
-        <p className="text-xs text-[#FFF4E8]/85 font-medium tracking-wide">{message}</p>
       </div>
+      <RetroWordmark className="h-8 sm:h-9 w-auto mb-2.5" alt="RETRO" />
+      <p className="text-xs text-[#FFF4E8]/80 font-medium tracking-wide">{message}</p>
     </div>
   );
 }

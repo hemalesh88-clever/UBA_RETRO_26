@@ -17,7 +17,6 @@ import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
 import { useAppStore } from '../../store/appStore';
 import BrandLogos from '../ui/BrandLogos';
-import { MagneticWrap } from '../ui/MotionPrimitives';
 import ThemeToggle from '../ui/ThemeToggle';
 import toast from 'react-hot-toast';
 
@@ -186,8 +185,10 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Right: Auth / Portal Actions & Theme Toggle on the right */}
+          {/* Right: Theme Toggle BEFORE Auth / Portal Actions */}
           <div className="hidden md:flex items-center justify-end gap-2 lg:gap-2.5 md:justify-self-end flex-shrink-0">
+            <ThemeToggle tone={solidBar ? 'auto' : 'dark-surface'} className="w-10 h-10 min-w-[40px] min-h-[40px]" />
+
             {user ? (
               <>
                 <Link
@@ -216,43 +217,39 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <MagneticWrap strength={3}>
-                  <Link
-                    to="/login"
-                    className={`active:scale-[0.98] font-semibold text-xs lg:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                      solidBar
-                        ? 'border border-stone-dark bg-cream-elevated hover:bg-brand-highlight hover:border-brand text-charcoal'
-                        : 'border-2 border-[#FFF4E8]/75 bg-[#0B0F14]/55 hover:bg-white/15 text-[#FFF4E8]'
-                    }`}
-                  >
-                    <LogIn className="w-4 h-4" />
-                    Login
-                  </Link>
-                </MagneticWrap>
-                <MagneticWrap strength={3}>
-                  <Link
-                    to="/register"
-                    className="bg-brand hover:bg-brand-deep dark:hover:bg-brand-light dark:hover:text-[#0B0F14] active:scale-[0.98] text-white font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-full inline-flex items-center gap-1.5 shadow-theme-accent transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    Register
-                  </Link>
-                </MagneticWrap>
+                <Link
+                  to="/login"
+                  className={`active:scale-[0.98] font-semibold text-xs lg:text-sm py-2 px-4 rounded-full inline-flex items-center gap-1.5 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    solidBar
+                      ? 'border border-stone-dark bg-cream-elevated hover:bg-brand-highlight hover:border-brand text-charcoal'
+                      : 'border-2 border-[#FFF4E8]/75 bg-[#0B0F14]/55 hover:bg-white/15 text-[#FFF4E8]'
+                  }`}
+                >
+                  <LogIn className="w-4 h-4" />
+                  Login
+                </Link>
+                <Link
+                  to="/register"
+                  className="bg-brand hover:bg-brand-deep dark:hover:bg-brand-light dark:hover:text-[#0B0F14] active:scale-[0.98] text-white font-bold text-xs lg:text-sm py-2 px-4 lg:px-5 rounded-full inline-flex items-center gap-1.5 shadow-theme-accent transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Register
+                </Link>
               </>
             )}
-
-            <ThemeToggle tone={solidBar ? 'auto' : 'dark-surface'} className="w-10 h-10 min-w-[40px] min-h-[40px]" />
           </div>
 
-          {/* Mobile Right Circular Controls + Theme Toggle */}
+          {/* Mobile Right Theme Toggle BEFORE Circular Controls */}
           <div className="md:hidden flex items-center gap-1.5 flex-shrink-0">
+            <ThemeToggle tone={solidBar ? 'auto' : 'dark-surface'} className="w-10 h-10 min-w-[40px] min-h-[40px]" />
+
             {user ? (
               <>
                 <Link
                   to={isAdmin ? '/admin' : '/dashboard'}
                   aria-label={isAdmin ? 'Admin Console' : 'Student Dashboard'}
                   title={isAdmin ? 'Admin Console' : 'Student Dashboard'}
-                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     solidBar
                       ? 'border-brand/55 bg-brand-highlight hover:bg-brand-surfaceHover text-brand-ink'
                       : 'border-brand-light/60 bg-white/10 hover:bg-white/20 text-brand-light'
@@ -265,7 +262,7 @@ export default function Navbar() {
                   onClick={handleLogout}
                   aria-label="Sign Out"
                   title="Sign Out"
-                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     solidBar
                       ? 'border-stone-dark bg-cream-elevated hover:bg-brand-highlight text-charcoal'
                       : 'border-[#FFF4E8]/35 bg-[#0B0F14]/45 hover:bg-white/15 text-[#FFF4E8]'
@@ -280,7 +277,7 @@ export default function Navbar() {
                   to="/login"
                   aria-label="Participant Login"
                   title="Participant Login"
-                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                  className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     solidBar
                       ? 'border-stone-dark bg-cream-elevated hover:bg-brand-highlight text-charcoal'
                       : 'border-2 border-[#FFF4E8]/75 bg-[#0B0F14]/55 hover:bg-white/15 text-[#FFF4E8]'
@@ -292,14 +289,12 @@ export default function Navbar() {
                   to="/register"
                   aria-label="Register"
                   title="Register"
-                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-brand hover:bg-brand-deep active:scale-[0.97] text-white shadow-theme-accent transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  className="w-10 h-10 inline-flex items-center justify-center rounded-full bg-brand hover:bg-brand-deep active:scale-[0.97] text-white shadow-theme-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                 >
                   <UserPlus className="w-[18px] h-[18px]" />
                 </Link>
               </>
             )}
-
-            <ThemeToggle tone={solidBar ? 'auto' : 'dark-surface'} className="w-10 h-10 min-w-[40px] min-h-[40px]" />
           </div>
         </div>
       </div>

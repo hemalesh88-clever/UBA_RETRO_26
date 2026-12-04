@@ -22,10 +22,9 @@ import { useAppStore } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { formatStudentAcademic, getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
-import RetroLogo from '../ui/RetroLogo';
+import RetroLogo, { RetroWordmark } from '../ui/RetroLogo';
 import BackToTop from '../ui/BackToTop';
 import ThemeToggle from '../ui/ThemeToggle';
-import PortalStage3D from '../three/PortalStage3D';
 
 interface NavItem {
   path: string;
@@ -181,10 +180,6 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
       >
         Skip to main content
       </a>
-      <PortalStage3D
-        accent={studentProfile?.studentQrCredentialId ? 'emerald' : 'amber'}
-        showCanvas={false}
-      />
 
       {/* Desktop Fixed Sidebar — Theme-Aware Heritage Surface */}
       <aside className="hidden md:flex flex-col w-60 bg-cream-surface text-charcoal border-r border-stone fixed inset-y-0 left-0 z-30 shadow-theme-lg">
@@ -253,11 +248,13 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
               className="inline-flex items-center gap-2 min-w-0 min-h-[40px] px-2 -ml-1 rounded-xl hover:bg-brand-highlight/70 active:scale-[0.97] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               <RetroLogo
-                size={30}
+                size={28}
+                decorative
                 className="w-7 h-7 rounded-full shadow-sm"
               />
-              <span className="font-display font-bold text-sm sm:text-base tracking-wide text-charcoal uppercase truncate">
-                {eventTitle} <span className="text-brand-ink">· Participant</span>
+              <RetroWordmark className="h-5 sm:h-6 w-auto" alt={eventTitle} />
+              <span className="hidden min-[380px]:inline font-display font-bold text-xs sm:text-sm tracking-wide text-brand-ink uppercase whitespace-nowrap">
+                · Participant
               </span>
             </Link>
           </div>

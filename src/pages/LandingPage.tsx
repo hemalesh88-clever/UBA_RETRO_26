@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AnimatePresence,
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
 import BrandLogos from '../components/ui/BrandLogos';
+import { RetroWordmark } from '../components/ui/RetroLogo';
 import BackToTop from '../components/ui/BackToTop';
 import SportIcon from '../components/ui/SportIcon';
 import StructuredSearchInput from '../components/ui/StructuredSearchInput';
@@ -38,8 +39,6 @@ import {
 } from '../components/ui/SportCarousel';
 import {
   CountUpNumber,
-  FloatingHeroAccents,
-  HeroSpotlightLayer,
   MagneticWrap,
 } from '../components/ui/MotionPrimitives';
 import { useAppStore, type SportData } from '../store/appStore';
@@ -106,7 +105,6 @@ function Countdown({ target }: { target: string }) {
 export default function LandingPage() {
   const { eventSettings, sports } = useAppStore();
   const prefersReducedMotion = useReducedMotion();
-  const heroSectionRef = useRef<HTMLElement>(null);
 
   const [activeSport, setActiveSport] = useState<SportData | null>(null);
   const [heroSport, setHeroSport] = useState<SportData | null>(null);
@@ -134,8 +132,6 @@ export default function LandingPage() {
 
   const countdownTarget = eventSettings?.countdownTarget?.trim() || '';
   const eventTitle = RETRO_OFFICIAL_IDENTITY.primaryBrand;
-  const heroTopWords = [RETRO_OFFICIAL_IDENTITY.primaryBrand];
-  const heroBottomWords: string[] = [];
   const whatsappLink = sanitizeExternalUrl(eventSettings?.whatsappLink);
 
   const activeSports = useMemo(() => getPublicActiveSports(sports), [sports]);
@@ -266,7 +262,6 @@ export default function LandingPage() {
 
       {/* ─── ASYMMETRIC SPLIT INTERACTIVE HERO (Saravana Orange Heritage) ─── */}
       <section
-        ref={heroSectionRef}
         className="relative min-h-[92vh] lg:min-h-screen flex items-center overflow-hidden pt-20 pb-24 sm:py-24 bg-shell-deep text-[#FFF4E8]"
       >
         <div className="absolute inset-0 z-0">
@@ -288,9 +283,6 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#0B0F14]/80 via-[#151C26]/42 to-[#25160B]/70" />
         </div>
 
-        <HeroSpotlightLayer sectionRef={heroSectionRef} />
-        <FloatingHeroAccents sectionRef={heroSectionRef} />
-
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Left Editorial & Action Column */}
@@ -299,47 +291,23 @@ export default function LandingPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.38, ease: EASE_CURVE }}
-                className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light mb-2.5"
+                className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-brand-light mb-3"
               >
                 {RETRO_OFFICIAL_IDENTITY.officialEventTitle}
               </motion.p>
 
-              <h1 className="font-display font-bold uppercase leading-[0.9] tracking-tight drop-shadow-[0_10px_28px_rgba(0,0,0,0.65)]">
-                <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-[#FFF4E8]">
-                  {heroTopWords.map((word, idx) => (
-                    <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
-                      <motion.span
-                        className="inline-block"
-                        initial={prefersReducedMotion ? false : { y: '100%', opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        transition={{ duration: 0.45, delay: 0.05 + idx * 0.07, ease: EASE_CURVE }}
-                      >
-                        {word}
-                      </motion.span>
-                    </span>
-                  ))}
-                </span>
-                {heroBottomWords.length > 0 && (
-                  <span className="block text-5xl sm:text-6xl md:text-7xl xl:text-[84px] text-brand-light">
-                    {heroBottomWords.map((word, idx) => (
-                      <span key={`${word}-${idx}`} className="inline-block overflow-hidden align-top mr-[0.22em] last:mr-0">
-                        <motion.span
-                          className="inline-block"
-                          initial={prefersReducedMotion ? false : { y: '100%', opacity: 0 }}
-                          animate={{ y: 0, opacity: 1 }}
-                          transition={{
-                            duration: 0.48,
-                            delay: 0.14 + (heroTopWords.length + idx - 1) * 0.07,
-                            ease: EASE_CURVE,
-                          }}
-                        >
-                          {word}
-                        </motion.span>
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </h1>
+              <motion.h1
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: EASE_CURVE }}
+                className="leading-none drop-shadow-[0_12px_30px_rgba(0,0,0,0.65)]"
+              >
+                <span className="sr-only">{RETRO_OFFICIAL_IDENTITY.primaryBrand}</span>
+                <RetroWordmark
+                  className="h-16 sm:h-24 md:h-28 xl:h-32 w-auto max-w-[92vw]"
+                  alt={RETRO_OFFICIAL_IDENTITY.primaryBrand}
+                />
+              </motion.h1>
 
               <motion.p
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}

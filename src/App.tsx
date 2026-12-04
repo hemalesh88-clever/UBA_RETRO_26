@@ -33,9 +33,8 @@ import {
 } from './store/appStore';
 import { scrollPortalToTop } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
-import IntroOverlay from './components/ui/IntroOverlay';
+import IntroCurtain from './components/layout/IntroCurtain';
 import LandingPage from './pages/LandingPage';
-import { attachSilentAudioWarmup } from './lib/loadingAudio';
 
 // Lazy-loaded portal routes for fast mobile initial paint
 const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
@@ -112,11 +111,9 @@ export default function App() {
     const handleOnline = () => {
       setIsOffline(false);
     };
-    const detachAudioWarmup = attachSilentAudioWarmup();
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     return () => {
-      detachAudioWarmup();
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
     };
@@ -347,7 +344,7 @@ export default function App() {
           Offline — reconnecting to live RETRO portal...
         </div>
       )}
-      <IntroOverlay />
+      <IntroCurtain />
       <Toaster
         position="top-center"
         toastOptions={{
