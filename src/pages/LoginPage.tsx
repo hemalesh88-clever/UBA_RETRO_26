@@ -24,7 +24,7 @@ import {
   normalizeEmail,
   validateAuthorizedEmail,
 } from '../utils/helpers';
-import { LogIn, Eye, EyeOff, Loader2, RefreshCw, ShieldCheck } from 'lucide-react';
+import { LogIn, Eye, EyeOff, Loader2, RefreshCw } from 'lucide-react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 
@@ -262,9 +262,9 @@ export default function LoginPage() {
     <div className="rounded-[34px]">
       <div className="rounded-[34px] bg-cream-surface border border-stone p-5 sm:p-6 shadow-theme-lg">
         <div className="mb-4 text-center">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-highlight border border-brand/30 text-[10px] font-bold uppercase tracking-widest text-brand-ink mb-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-brand" /> {eventTitle} Portal Sign-In
-          </div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-ink mb-1.5">
+            {eventTitle} Portal Sign-In
+          </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-charcoal uppercase leading-tight">
             Sign In
           </h1>

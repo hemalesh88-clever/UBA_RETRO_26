@@ -361,8 +361,8 @@ export default function QrAndGoodsContent() {
                   <div className="text-xs text-charcoal-muted truncate">
                     {formatStudentAcademic(studentProfile)}
                   </div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-terracotta-dark bg-terracotta/10 border border-terracotta/25 px-2.5 py-0.5 rounded-full">
-                    <ShieldAlert className="w-3 h-3" /> Unique Personal QR — Do Not Share
+                  <div className="flex items-center justify-center sm:justify-start gap-1.5 text-xs font-semibold text-terracotta-dark pt-0.5">
+                    <ShieldAlert className="w-3.5 h-3.5 flex-shrink-0" /> Unique Personal QR — Do Not Share
                   </div>
                 </div>
               </div>

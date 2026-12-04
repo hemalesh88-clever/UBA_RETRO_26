@@ -67,8 +67,8 @@ export default function StudentEPassCard({
       <div className="bg-shell border-b border-brand-light/35 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <BrandLogos variant="pass" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/40 px-2.5 py-1 rounded-full">
-            <CreditCard className="w-3 h-3" /> Virtual E-Pass · Non-Shareable
+          <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-light inline-flex items-center gap-1.5">
+            <CreditCard className="w-3.5 h-3.5" /> Virtual E-Pass · Non-Shareable
           </span>
         </div>
 

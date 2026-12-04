@@ -254,14 +254,12 @@ export default function StudentDashboard() {
 
           <div className="relative z-10 p-4 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
             <div className="min-w-0 flex-1 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/45 rounded-full px-3 py-1 backdrop-blur-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-light" />
-                  <span className="text-brand-light text-[11px] font-bold uppercase tracking-wider">
-                    {eventTitle} · Participant Portal
-                  </span>
-                </div>
-                <span className="inline-flex items-center gap-1.5 bg-shell-deep/75 border border-white/15 rounded-full px-3 py-1 text-[11px] font-medium text-[#FFF4E8]/90">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <span className="text-brand-light font-bold uppercase tracking-[0.18em]">
+                  {eventTitle} · Participant Portal
+                </span>
+                <span className="text-[#FFF4E8]/40">·</span>
+                <span className="text-[#FFF4E8]/85 font-medium">
                   {formatStudentAcademic(studentProfile)}
                 </span>
               </div>

@@ -6,8 +6,8 @@ import {
   Mail,
   Phone,
   ShieldCheck,
-  Sparkles,
   UserCheck,
+  Users,
   Calendar,
   Hash,
   GraduationCap,
@@ -58,11 +58,8 @@ export default function StudentProfilePage() {
               )}
 
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 bg-white/10 border border-brand-light/45 rounded-full px-3 py-0.5 mb-2">
-                  <Sparkles className="w-3 h-3 text-brand-light" />
-                  <span className="text-brand-light text-[10px] font-bold uppercase tracking-wider">
-                    Personalised Participant Profile
-                  </span>
+                <div className="text-brand-light text-[11px] font-bold uppercase tracking-[0.18em] mb-1">
+                  Participant Profile
                 </div>
                 <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#FFF4E8] uppercase truncate">
                   {studentProfile?.name || user?.displayName || 'Participant'}
@@ -84,7 +81,15 @@ export default function StudentProfilePage() {
                 Status: <strong className="uppercase text-brand-light">{studentProfile?.status || 'active'}</strong>
               </span>
               <span className="px-3.5 py-2 rounded-xl bg-brand text-white font-bold text-xs sm:text-sm shadow-theme-accent inline-flex items-center gap-1.5">
-                <UserCheck className="w-4 h-4" /> Individual Registration
+                {sportData?.participationModel === 'team' ? (
+                  <>
+                    <Users className="w-4 h-4" /> Team · {sportData.teamCapacity} Players
+                  </>
+                ) : (
+                  <>
+                    <UserCheck className="w-4 h-4" /> Individual Track
+                  </>
+                )}
               </span>
             </div>
           </div>
@@ -109,7 +114,11 @@ export default function StudentProfilePage() {
               icon: Dumbbell,
               label: 'Priority Sport',
               value: getSportName(studentProfile?.selectedSport, sports),
-              sub: sportData ? 'Individual participation' : 'Unselected',
+              sub: sportData
+                ? sportData.participationModel === 'team'
+                  ? `Team Sport (${sportData.teamCapacity} members)`
+                  : 'Individual Track'
+                : 'Unselected',
             },
             {
               icon: Calendar,
@@ -119,7 +128,7 @@ export default function StudentProfilePage() {
                 : '—',
               sub: studentProfile?.purchasedGoods?.length
                 ? formatGoodsSummary(studentProfile.purchasedGoods)
-                : 'Select Veg / Non-Veg Meal',
+                : 'Pending Consent Lock',
             },
           ].map((tile) => (
             <div key={tile.label} className="stat-card shadow-sm">

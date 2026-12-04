@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, QrCode, ShieldCheck, UserCheck, Utensils } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
 import ThemeToggle from '../ui/ThemeToggle';
 import { type SportData, useAppStore } from '../../store/appStore';
@@ -143,33 +143,11 @@ export function AuthSplitLayout() {
 
                     <p className="text-[#FFF4E8]/85 text-sm leading-relaxed max-w-sm">
                       {isLogin
-                        ? 'Access your personal dashboard, choose your sport & meal option, and open your Virtual QR E-Pass.'
+                        ? 'Access your participant dashboard, choose your official sport, submit your one-time Consent Form, and open your Unique QR Pass.'
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : 'Complete your personal & academic profile, select your sport, and unlock your Virtual QR E-Pass.'}
+                        : 'Create your student account, choose a sport inside your dashboard, and lock your one-time Consent Form & Unique QR Pass.'}
                     </p>
-
-                    {activeShowcaseSport ? (
-                      <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-shell-surface/85 border border-brand-light/45 text-xs font-semibold text-[#FFF4E8]">
-                        <UserCheck className="w-3.5 h-3.5 text-brand-light" />
-                        <span>Individual Registration</span>
-                      </div>
-                    ) : (
-                      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
-                          <UserCheck className="w-3.5 h-3.5 text-brand-light" /> Individual Entry
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
-                          <Utensils className="w-3.5 h-3.5 text-brand-light" /> Veg &amp; Non-Veg Meal
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
-                          <QrCode className="w-3.5 h-3.5 text-brand-light" /> Virtual E-Pass
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-shell-surface/85 border border-brand-light/35 text-[11px] font-semibold text-[#FFF4E8]">
-                          <ShieldCheck className="w-3.5 h-3.5 text-brand-light" /> Any Email Domain
-                        </span>
-                      </div>
-                    )}
                   </motion.div>
                 </AnimatePresence>
 
