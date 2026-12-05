@@ -22,13 +22,14 @@ import toast from 'react-hot-toast';
 
 const SECTION_LINKS = [
   { id: 'sports', label: 'Sports' },
+  { id: 'partner', label: 'Partner' },
   { id: 'schedule', label: 'Programme' },
   { id: 'rewards', label: 'Pass & Rules' },
 ] as const;
 
 const MOBILE_SECTION_LINKS = [
-  { id: 'highlights', label: 'Highlights', icon: Compass },
   { id: 'sports', label: 'Sports', icon: Trophy },
+  { id: 'partner', label: 'Partner', icon: Compass },
   { id: 'schedule', label: 'Programme', icon: CalendarClock },
   { id: 'rewards', label: 'Pass', icon: Award },
 ] as const;

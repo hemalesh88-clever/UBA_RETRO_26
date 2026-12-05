@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Building2 } from 'lucide-react';
 import BrandLogos from '../ui/BrandLogos';
+import RetroLogo from '../ui/RetroLogo';
 import ThemeToggle from '../ui/ThemeToggle';
+import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
+import { PARTNER_STORE_IMAGE } from '../../data/partnerShowcase';
 import { type SportData, useAppStore } from '../../store/appStore';
 import {
   getDisplayEventTitle,
@@ -12,39 +15,30 @@ import {
 } from '../../utils/helpers';
 import { AuthShowcaseContext } from './authShowcaseContext';
 
-const EASE_TWIN = [0.4, 0, 0.2, 1] as const;
+const EASE_TWIN = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Persistent full-screen 50/50 Auth Layout:
- * - Zero top header navbar; clickable RETRO logo in the showcase & mobile bar redirects to `/`.
- * - Switching between `/login` and `/register` glides the 50% showcase and 50% form panels smoothly.
+ * Consistent 50/50 Auth Layout for Sign In and Sign Up:
+ * - Desktop LEFT HALF: Full-height Saravana Stores flagship photograph with clear
+ *   upper signage, compact home logo badge, and bottom-anchored editorial caption.
+ * - Desktop RIGHT HALF: Centered authentication form (<Outlet />).
+ * - Mobile/Tablet (< lg): Compact store banner directly above the form card.
  */
 export function AuthSplitLayout() {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
   const { eventSettings, sports } = useAppStore();
   const [selectedSport, setSelectedSport] = useState<SportData | null>(null);
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
 
   const isLogin = location.pathname !== '/register';
 
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
   const activeSports = getPublicActiveSports(sports);
   const activeShowcaseSport = !isLogin ? selectedSport : null;
-  const bgSrc = getSportImage(activeShowcaseSport || activeSports[0] || { id: 'cricket', name: 'Cricket' }, 1400);
-
-  const panelTransition = prefersReducedMotion
-    ? { duration: 0 }
-    : { duration: 0.44, ease: EASE_TWIN };
+  const fallbackBg = getSportImage(
+    activeShowcaseSport || activeSports[0] || { id: 'cricket', name: 'Cricket' },
+    1400
+  );
 
   return (
     <AuthShowcaseContext.Provider value={{ selectedSport, setSelectedSport }}>
@@ -54,8 +48,8 @@ export function AuthSplitLayout() {
           <ThemeToggle />
         </div>
 
-        {/* Mobile/Tablet compact top logo banner (clicks redirect to landing page) */}
-        <div className="lg:hidden sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md text-charcoal px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 rounded-b-[28px] border-b border-stone shadow-theme-md flex items-center justify-between gap-3">
+        {/* Mobile/Tablet compact top bar */}
+        <div className="lg:hidden sticky top-0 z-30 bg-cream-surface/95 backdrop-blur-md text-charcoal px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 rounded-b-[24px] border-b border-stone shadow-theme-md flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Return to Landing Page"
@@ -75,56 +69,62 @@ export function AuthSplitLayout() {
         </div>
 
         <div className="relative z-10 w-full viewport-auth-main flex flex-col lg:block">
-          {/* Desktop 50% Dark Obsidian Showcase Panel — glides x: 0% <-> 100% */}
-          <motion.aside
-            aria-label="Event showcase"
-            initial={false}
-            animate={{ x: isDesktop ? (isLogin ? '0%' : '100%') : '0%' }}
-            transition={panelTransition}
-            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:absolute lg:left-0 lg:top-0 lg:bottom-0 z-20 overflow-hidden bg-shell-deep text-shell-ink"
+          {/* Desktop LEFT HALF (50%): Flagship Company Store Photograph Background */}
+          <aside
+            aria-label="Saravana Stores event partner showcase"
+            data-testid="auth-store-showcase"
+            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:fixed lg:inset-y-0 lg:left-0 z-20 overflow-hidden bg-shell-deep text-shell-ink border-r border-stone/30"
           >
-            <div className="relative w-full h-full flex overflow-hidden">
-              <motion.img
-                key={bgSrc}
-                src={bgSrc}
-                alt={activeShowcaseSport?.name || eventTitle}
-                initial={{ opacity: 0.45, scale: 1.04 }}
-                animate={{ opacity: 0.65, scale: 1 }}
-                transition={{ duration: 0.5 }}
-                className="absolute inset-0 w-full h-full object-cover object-center"
+            <div className="relative w-full h-full flex flex-col justify-between overflow-hidden">
+              <img
+                src={PARTNER_STORE_IMAGE.src}
+                alt={PARTNER_STORE_IMAGE.alt}
+                width={PARTNER_STORE_IMAGE.width}
+                height={PARTNER_STORE_IMAGE.height}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = fallbackBg;
+                }}
+                style={{ objectPosition: 'center 22%' }}
+                className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-br from-[#0B0F14]/82 via-[#151C26]/58 to-[#25160B]/85" />
 
-              <div className="relative z-10 flex flex-col items-center justify-center text-center p-10 xl:p-12 w-full">
-                {/* Clickable brand logo -> Landing Page */}
+              {/* Subtle sky-corner tint + compact bottom scrim leaving both roof and ground Saravana Stores signage clear */}
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0B0F14]/50 to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/78 to-transparent" />
+
+              {/* Top-left Home Brand Pill (tucked in sky corner away from building facade) */}
+              <div className="relative z-10 p-6 xl:p-7 flex items-center justify-between">
                 <Link
                   to="/"
                   aria-label="Return to RETRO Landing Page"
                   title="Go to Home Page"
-                  className="inline-flex items-center justify-center p-3 mb-6 rounded-2xl hover:bg-white/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                  className="inline-flex items-center px-3.5 py-2 rounded-2xl bg-[#0B0F14]/78 hover:bg-[#0B0F14]/90 border border-white/15 backdrop-blur-md shadow-theme-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
                 >
-                  <BrandLogos variant="footer" showEventTitle textTone="light" />
+                  <BrandLogos variant="compact" textTone="light" />
                 </Link>
+              </div>
 
-                {/* Centered showcase copy */}
+              {/* Compact Bottom-anchored Partner & Portal Caption */}
+              <div className="relative z-10 px-6 pb-6 pt-3 xl:px-8 xl:pb-7">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={isLogin ? 'login-copy' : `register-copy-${activeShowcaseSport?.id || 'default'}`}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -12 }}
-                    transition={{ duration: 0.28, ease: EASE_TWIN }}
-                    className="max-w-md mx-auto flex flex-col items-center"
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.25, ease: EASE_TWIN }}
+                    className="max-w-lg space-y-1.5"
                   >
-                    <div className="text-brand-light text-xs font-bold uppercase tracking-[0.22em] mb-2">
-                      {isLogin
-                        ? `${eventTitle} · Participant Portal`
-                        : activeShowcaseSport
-                        ? `${activeShowcaseSport.name} · ${activeShowcaseSport.category === 'indoor' ? 'Indoor' : 'Outdoor'}`
-                        : `${eventTitle} · Registration`}
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#151C26]/88 border border-brand-light/35 backdrop-blur-sm text-brand-light text-[10px] font-bold uppercase tracking-[0.16em]">
+                      <RetroLogo size={16} decorative className="w-4 h-4 rounded-full" />
+                      <span>Saravana Stores · Official Event Partner</span>
                     </div>
 
-                    <h2 className="font-display text-4xl xl:text-5xl font-bold text-[#FFF4E8] uppercase leading-[0.96] mb-3">
+                    <h2 className="font-display text-3xl xl:text-4xl font-bold text-[#FFF4E8] uppercase leading-[0.98]">
                       {isLogin ? (
                         <>
                           Your Arena <span className="text-brand-light">Awaits</span>
@@ -141,31 +141,64 @@ export function AuthSplitLayout() {
                       )}
                     </h2>
 
-                    <p className="text-[#FFF4E8]/85 text-sm leading-relaxed max-w-sm">
+                    <p className="text-[#FFF4E8]/90 text-xs xl:text-sm leading-relaxed">
                       {isLogin
-                        ? 'Access your participant dashboard, choose your official sport, select your meal, and open your Unique QR Pass.'
+                        ? `Access your ${eventTitle} participant portal, select your official sport and meal, and open your Unique QR Pass.`
                         : activeShowcaseSport
                         ? activeShowcaseSport.description
-                        : 'Create your participant account in seconds, customize your profile on your dashboard, and unlock your Unique QR Pass.'}
+                        : `Create your ${eventTitle} participant account in seconds, customize your profile, and unlock your Unique QR Pass.`}
                     </p>
                   </motion.div>
                 </AnimatePresence>
 
-                <div className="mt-8 pt-4 border-t border-white/15 text-xs text-[#FFF4E8]/75">
-                  {eventSettings?.clubInfo || 'RETRO Event Operations'}
+                <div className="mt-3 pt-2.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#FFF4E8]/80">
+                  <span>{eventSettings?.clubInfo || RETRO_OFFICIAL_IDENTITY.officialEventTitle}</span>
+                  <span className="font-semibold text-brand-light">
+                    {RETRO_OFFICIAL_IDENTITY.officialEventDateShort}
+                  </span>
                 </div>
               </div>
             </div>
-          </motion.aside>
+          </aside>
 
-          {/* 50% Heritage Cream Form Panel — glides symmetrically x: 0% <-> -100% on lg+ */}
-          <motion.main
+          {/* RIGHT HALF (Desktop 50%) / Main Authentication Form Container */}
+          <main
             aria-label="Authentication form"
-            initial={false}
-            animate={{ x: isDesktop ? (isLogin ? '0%' : '-100%') : '0%' }}
-            transition={panelTransition}
-            className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:pb-5 bg-cream"
+            className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:pb-6 bg-cream"
           >
+            {/* Mobile/Tablet compact Company Store Image Banner */}
+            <div
+              data-testid="auth-mobile-store-banner"
+              className={`lg:hidden w-full mb-4 ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}
+            >
+              <div className="relative h-28 sm:h-36 w-full rounded-2xl overflow-hidden border border-stone shadow-theme-md bg-shell-deep">
+                <img
+                  src={PARTNER_STORE_IMAGE.src}
+                  alt={PARTNER_STORE_IMAGE.alt}
+                  width={PARTNER_STORE_IMAGE.width}
+                  height={PARTNER_STORE_IMAGE.height}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = fallbackBg;
+                  }}
+                  style={{ objectPosition: 'center 25%' }}
+                  className="w-full h-full object-cover"
+                />
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B0F14]/90 to-transparent" />
+                <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2 text-[#FFF4E8]">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-light">
+                    <Building2 className="w-3.5 h-3.5" /> Saravana Stores
+                  </span>
+                  <span className="text-[10px] font-medium text-[#FFF4E8]/85">
+                    Official Event Partner
+                  </span>
+                </div>
+              </div>
+            </div>
+
             <div className={`w-full my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
               <AnimatePresence mode="wait">
                 <motion.div
@@ -179,7 +212,7 @@ export function AuthSplitLayout() {
                 </motion.div>
               </AnimatePresence>
             </div>
-          </motion.main>
+          </main>
         </div>
       </div>
     </AuthShowcaseContext.Provider>

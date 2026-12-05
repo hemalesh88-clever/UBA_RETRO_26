@@ -33,6 +33,13 @@ import studentSettingsSrc from '../pages/student/StudentSettings.tsx?raw';
 import adminLayoutSrcRaw from '../components/layout/AdminLayout.tsx?raw';
 import errorBoundarySrc from '../components/ui/ErrorBoundary.tsx?raw';
 import manifestRaw from '../../public/manifest.webmanifest?raw';
+import partnerSectionSrc from '../components/landing/PartnerSponsorSection.tsx?raw';
+import {
+  PARTNER_CAROUSEL_SLIDES,
+  PARTNER_LEADERSHIP_GALLERY,
+  PARTNER_OWNER_PORTRAIT,
+  PARTNER_STORE_IMAGE,
+} from '../data/partnerShowcase';
 import helpersSrc from '../utils/helpers.ts?raw';
 import { buildStudentQrPayload } from '../utils/helpers';
 
@@ -177,5 +184,32 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
       uid: 'uid_abc123',
       hash: 'a'.repeat(64),
     });
+  });
+
+  it('integrates authentic Saravana Stores & owner portrait/event photographs across landing and auth split layouts', () => {
+    expect(PARTNER_STORE_IMAGE.src).toBe('/partner/saravana-stores-building.jpg');
+    expect(PARTNER_OWNER_PORTRAIT.src).toBe('/partner/owner-portrait.jpg');
+    expect(PARTNER_CAROUSEL_SLIDES).toHaveLength(5);
+    expect(PARTNER_LEADERSHIP_GALLERY).toHaveLength(3);
+
+    const uniqueSrcs = new Set(PARTNER_CAROUSEL_SLIDES.map((s) => s.src));
+    expect(uniqueSrcs).toEqual(
+      new Set([
+        '/partner/saravana-stores-building.jpg',
+        '/partner/company-community-fleet.jpg',
+        '/partner/company-outreach-grid.jpg',
+        '/partner/owner-public-arrival.jpg',
+        '/partner/owner-portrait.jpg',
+      ])
+    );
+
+    expect(landingPageSrc).toContain('PartnerSponsorSection');
+    expect(landingPageSrc).toContain('Proudly Presented With');
+    expect(partnerSectionSrc).toContain('SponsorCarousel');
+    expect(partnerSectionSrc).toContain('id="partner"');
+    expect(partnerSectionSrc).toContain('id="leadership"');
+    expect(authSplitSrc).toContain('PARTNER_STORE_IMAGE');
+    expect(authSplitSrc).toContain('data-testid="auth-store-showcase"');
+    expect(authSplitSrc).toContain('data-testid="auth-mobile-store-banner"');
   });
 });

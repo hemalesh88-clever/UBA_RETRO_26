@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import Navbar from '../components/layout/Navbar';
+import PartnerSponsorSection from '../components/landing/PartnerSponsorSection';
 import BrandLogos from '../components/ui/BrandLogos';
 import RetroLogo, { RetroWordmark } from '../components/ui/RetroLogo';
 import BackToTop from '../components/ui/BackToTop';
@@ -38,6 +39,7 @@ import {
 } from '../components/ui/SportCarousel';
 import { CountUpNumber, MagneticWrap } from '../components/ui/MotionPrimitives';
 import { getOfficialSportAllocationSpec } from '../data/officialSports';
+import { PARTNER_STORE_IMAGE } from '../data/partnerShowcase';
 import {
   EVENT_COUNTDOWN_TARGET_IST,
   EVENT_DATE_DISPLAY,
@@ -358,6 +360,35 @@ export default function LandingPage() {
                   <Sparkles className="w-3.5 h-3.5 text-brand-light" />
                   Organised by {RETRO_OFFICIAL_IDENTITY.organisingAssociation}
                 </span>
+              </div>
+
+              {/* Refined Event Partner Lockup (Hero -> #partner) */}
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => scrollToSection('partner')}
+                  className="group inline-flex items-center gap-3 p-1.5 pr-3.5 rounded-2xl bg-[#151C26]/85 hover:bg-[#1E293B]/90 border border-brand-light/35 hover:border-brand-light/70 transition-all backdrop-blur-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-light"
+                >
+                  <img
+                    src={PARTNER_STORE_IMAGE.src}
+                    alt={PARTNER_STORE_IMAGE.alt}
+                    width={PARTNER_STORE_IMAGE.width}
+                    height={PARTNER_STORE_IMAGE.height}
+                    decoding="async"
+                    fetchPriority="high"
+                    style={{ objectPosition: 'center 22%' }}
+                    className="w-10 h-10 rounded-[10px] object-cover border border-white/15 flex-shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light leading-none">
+                      Proudly Presented With
+                    </div>
+                    <div className="text-xs sm:text-sm font-semibold text-[#FFF4E8] inline-flex items-center gap-1.5 mt-1 leading-none">
+                      <span>Saravana Stores</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-brand-light group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </div>
+                </button>
               </div>
 
               {/* Primary CTAs */}
@@ -747,6 +778,9 @@ export default function LandingPage() {
           )}
         </motion.div>
       </section>
+
+      {/* ─── COMPANY PARTNER, STORE CAROUSEL & LEADERSHIP RECOGNITION ─── */}
+      <PartnerSponsorSection />
 
       {/* ─── BAND 3: ANIMATED CONNECTED OFFICIAL EVENT PROGRAMME TIMELINE ─── */}
       <section id="schedule" className="relative py-14 sm:py-18 bg-cream overflow-hidden">
