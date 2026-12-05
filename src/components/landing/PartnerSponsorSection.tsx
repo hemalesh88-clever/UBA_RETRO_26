@@ -322,10 +322,10 @@ export default function PartnerSponsorSection() {
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-7 lg:gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 lg:gap-8 items-start">
             {/* Sole Company Store Flagship Card */}
-            <div className="lg:col-span-5">
-              <div className="card p-2.5 rounded-3xl border border-stone shadow-theme-lg">
+            <div className="lg:col-span-5 min-w-0 w-full">
+              <div className="card p-2.5 rounded-3xl border border-stone shadow-theme-lg w-full">
                 <div className="relative aspect-[4/5] w-full rounded-[14px] overflow-hidden bg-shell-deep">
                   <PartnerMediaFrame
                     item={PARTNER_STORE_IMAGE}
@@ -358,7 +358,7 @@ export default function PartnerSponsorSection() {
             </div>
 
             {/* Interactive Sponsor & Store Gallery Carousel */}
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-7 min-w-0 w-full">
               <SponsorCarousel />
             </div>
           </div>
@@ -392,10 +392,10 @@ export default function PartnerSponsorSection() {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-7 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 items-stretch">
             {/* Primary Prominent Sole Owner Portrait Card (Image 1) */}
-            <div className="lg:col-span-5 flex">
-              <div className="card-featured w-full rounded-3xl p-3 border border-brand/35 shadow-theme-lg flex flex-col">
+            <div className="lg:col-span-5 min-w-0 w-full flex">
+              <div className="card-featured w-full rounded-3xl p-2.5 sm:p-3 border border-brand/35 shadow-theme-lg flex flex-col min-w-0">
                 <div className="relative aspect-[3/4] w-full rounded-[14px] overflow-hidden border border-stone bg-shell-deep">
                   <PartnerMediaFrame
                     item={PARTNER_OWNER_PORTRAIT}
@@ -426,13 +426,13 @@ export default function PartnerSponsorSection() {
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-stone flex items-center gap-2.5 text-xs text-charcoal-muted">
+                  <div className="pt-3 border-t border-stone flex items-start gap-2.5 text-xs text-charcoal-muted min-w-0">
                     <RetroLogo
                       size={28}
                       decorative
-                      className="w-7 h-7 rounded-full ring-1 ring-[#FF6A00]/35"
+                      className="w-7 h-7 rounded-full ring-1 ring-[#FF6A00]/35 flex-shrink-0"
                     />
-                    <span className="truncate font-medium text-charcoal">
+                    <span className="min-w-0 flex-1 font-medium text-charcoal leading-snug break-words">
                       {RETRO_OFFICIAL_IDENTITY.organisingAssociation}
                     </span>
                   </div>
@@ -441,7 +441,7 @@ export default function PartnerSponsorSection() {
             </div>
 
             {/* Companion Leadership & Partner Initiative Cards (Images 3, 2, 4) */}
-            <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
+            <div className="lg:col-span-7 min-w-0 w-full grid grid-cols-1 sm:grid-cols-2 gap-5">
               {PARTNER_LEADERSHIP_GALLERY.map((item, idx) => {
                 const isWideSpan = idx === 2;
                 return (
@@ -449,7 +449,7 @@ export default function PartnerSponsorSection() {
                     key={item.id}
                     whileHover={prefersReducedMotion ? undefined : { y: -3 }}
                     transition={{ duration: 0.2 }}
-                    className={`card p-2.5 rounded-3xl border border-stone shadow-theme-md flex flex-col ${
+                    className={`card p-2.5 rounded-3xl border border-stone shadow-theme-md flex flex-col w-full min-w-0 ${
                       isWideSpan ? 'sm:col-span-2' : ''
                     }`}
                   >

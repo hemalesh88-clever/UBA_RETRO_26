@@ -164,14 +164,14 @@ export function AuthSplitLayout() {
           {/* RIGHT HALF (Desktop 50%) / Main Authentication Form Container */}
           <main
             aria-label="Authentication form"
-            className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:pb-6 bg-cream"
+            className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex flex-col items-center justify-start lg:justify-center px-4 sm:px-6 lg:px-8 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:py-6 bg-cream"
           >
-            {/* Mobile/Tablet compact Company Store Image Banner */}
+            {/* Mobile/Tablet compact Company Store Image Banner — taller visual prominence, minimal gaps */}
             <div
               data-testid="auth-mobile-store-banner"
-              className={`lg:hidden w-full mb-4 ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}
+              className={`lg:hidden w-full mx-auto mb-3 ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}
             >
-              <div className="relative h-28 sm:h-36 w-full rounded-2xl overflow-hidden border border-stone shadow-theme-md bg-shell-deep">
+              <div className="relative h-48 sm:h-56 w-full rounded-2xl overflow-hidden border border-stone shadow-theme-md bg-shell-deep">
                 <img
                   src={PARTNER_STORE_IMAGE.src}
                   alt={PARTNER_STORE_IMAGE.alt}
@@ -184,22 +184,22 @@ export function AuthSplitLayout() {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = fallbackBg;
                   }}
-                  style={{ objectPosition: 'center 25%' }}
+                  style={{ objectPosition: 'center 34%' }}
                   className="w-full h-full object-cover"
                 />
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B0F14]/90 to-transparent" />
-                <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2 text-[#FFF4E8]">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-brand-light">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/65 to-transparent" />
+                <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[#FFF4E8]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-light drop-shadow-sm">
                     <Building2 className="w-3.5 h-3.5" /> Saravana Stores
                   </span>
-                  <span className="text-[10px] font-medium text-[#FFF4E8]/85">
+                  <span className="text-[11px] font-semibold text-[#FFF4E8] drop-shadow-sm">
                     Official Event Partner
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className={`w-full my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
+            <div className={`w-full mx-auto lg:my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={isLogin ? 'form-login' : 'form-register'}

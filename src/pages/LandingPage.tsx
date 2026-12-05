@@ -292,7 +292,7 @@ export default function LandingPage() {
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 w-full">
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Left Editorial Column */}
             <div className="lg:col-span-7 min-w-0 text-left">
               <motion.div
@@ -819,7 +819,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-7 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
             {/* Connected Vertical Timeline Spine */}
             <div className="lg:col-span-7 relative pl-7 sm:pl-9">
               <div
@@ -982,7 +982,7 @@ export default function LandingPage() {
           }}
         />
         <motion.div {...scrollRevealProps(0)} className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Left: Interactive 3-Step Flow + Limited Stock Warning */}
             <div className="lg:col-span-7">
               <div className="text-gold-ink text-xs font-bold uppercase tracking-[0.22em] mb-1.5">
