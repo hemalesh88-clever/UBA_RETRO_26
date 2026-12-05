@@ -1,3 +1,77 @@
+export interface PartnerStoreBranch {
+  id: string;
+  name: string;
+  role: string;
+  address: string;
+  phone?: string;
+}
+
+export interface PartnerSocialLink {
+  id: 'instagram' | 'youtube' | 'facebook';
+  label: string;
+  handle: string;
+  url: string;
+}
+
+export interface PartnerCompanyProfile {
+  legalBrand: string;
+  displayBrand: string;
+  tagline: string;
+  branchCount: number;
+  branchSummary: string;
+  officialWebsite: string;
+  customerPortalUrl: string;
+  officialWebsiteLabel: string;
+  branches: PartnerStoreBranch[];
+  socials: PartnerSocialLink[];
+}
+
+export const PARTNER_COMPANY_PROFILE: PartnerCompanyProfile = {
+  legalBrand: 'The Legend New Saravana Stores',
+  displayBrand: 'Saravana Stores',
+  tagline: "India's Largest Multi-Story Retail Showroom",
+  branchCount: 2,
+  branchSummary: '2 Flagship Showrooms · Chennai (T. Nagar & Padi)',
+  officialWebsite: 'https://saravanastoreslegend.co.in/',
+  customerPortalUrl: 'https://www.saravanastoreslegend.com/',
+  officialWebsiteLabel: 'saravanastoreslegend.co.in',
+  branches: [
+    {
+      id: 't-nagar',
+      name: 'T. Nagar Flagship Showroom',
+      role: 'Main Flagship Store · Chennai',
+      address: 'No. 62, 13/1, North Usman Road, Parthasarathi Puram, T. Nagar, Chennai, Tamil Nadu – 600017',
+    },
+    {
+      id: 'padi',
+      name: 'Padi Mega Showroom & Head Office',
+      role: 'Corporate Office & Mega Store · Chennai',
+      address: 'No. 15, M.T.H. Road, Near Padi Bus Stand, Padi, Chennai, Tamil Nadu – 600050',
+      phone: '044-46536666',
+    },
+  ],
+  socials: [
+    {
+      id: 'instagram',
+      label: 'Instagram',
+      handle: '@TheLegendSaravanaStores',
+      url: 'https://www.instagram.com/TheLegendSaravanaStores/',
+    },
+    {
+      id: 'youtube',
+      label: 'YouTube',
+      handle: '@TheLegendSaravanaStores',
+      url: 'https://www.youtube.com/@TheLegendSaravanaStores',
+    },
+    {
+      id: 'facebook',
+      label: 'Facebook',
+      handle: 'The Legend Saravana Stores',
+      url: 'https://www.facebook.com/TheLegendSaravanaStores/',
+    },
+  ],
+};
+
 export interface PartnerMediaItem {
   id: string;
   src: string;

@@ -39,7 +39,7 @@ import {
 } from '../components/ui/SportCarousel';
 import { CountUpNumber, MagneticWrap } from '../components/ui/MotionPrimitives';
 import { getOfficialSportAllocationSpec } from '../data/officialSports';
-import { PARTNER_STORE_IMAGE } from '../data/partnerShowcase';
+import { PARTNER_COMPANY_PROFILE, PARTNER_STORE_IMAGE } from '../data/partnerShowcase';
 import {
   EVENT_COUNTDOWN_TARGET_IST,
   EVENT_DATE_DISPLAY,
@@ -1291,8 +1291,19 @@ export default function LandingPage() {
               <a href="#sports" className="hover:text-brand-light transition-colors">
                 Sports
               </a>
+              <a href="#partner" className="hover:text-brand-light transition-colors">
+                Partner Stores
+              </a>
               <a href="#schedule" className="hover:text-brand-light transition-colors">
                 Programme
+              </a>
+              <a
+                href={PARTNER_COMPANY_PROFILE.officialWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-brand-light transition-colors"
+              >
+                Saravana Stores
               </a>
               {eventSettings?.contactEmail && (
                 <a

@@ -36,6 +36,7 @@ import manifestRaw from '../../public/manifest.webmanifest?raw';
 import partnerSectionSrc from '../components/landing/PartnerSponsorSection.tsx?raw';
 import {
   PARTNER_CAROUSEL_SLIDES,
+  PARTNER_COMPANY_PROFILE,
   PARTNER_LEADERSHIP_GALLERY,
   PARTNER_OWNER_PORTRAIT,
   PARTNER_STORE_IMAGE,
@@ -208,6 +209,10 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(partnerSectionSrc).toContain('SponsorCarousel');
     expect(partnerSectionSrc).toContain('id="partner"');
     expect(partnerSectionSrc).toContain('id="leadership"');
+    expect(PARTNER_COMPANY_PROFILE.branchCount).toBe(2);
+    expect(PARTNER_COMPANY_PROFILE.branches.map((b) => b.id)).toEqual(['t-nagar', 'padi']);
+    expect(PARTNER_COMPANY_PROFILE.officialWebsite).toBe('https://saravanastoreslegend.co.in/');
+    expect(PARTNER_COMPANY_PROFILE.socials.length).toBeGreaterThanOrEqual(3);
     expect(authSplitSrc).toContain('PARTNER_STORE_IMAGE');
     expect(authSplitSrc).toContain('data-testid="auth-store-showcase"');
     expect(authSplitSrc).toContain('data-testid="auth-mobile-store-banner"');

@@ -5,15 +5,21 @@ import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
+  Globe,
+  MapPin,
   Pause,
+  Phone,
   Play,
   Sparkles,
+  Store,
   Users,
 } from 'lucide-react';
 import RetroLogo from '../ui/RetroLogo';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import {
   PARTNER_CAROUSEL_SLIDES,
+  PARTNER_COMPANY_PROFILE,
   PARTNER_LEADERSHIP_GALLERY,
   PARTNER_OWNER_PORTRAIT,
   PARTNER_STORE_IMAGE,
@@ -305,7 +311,12 @@ export default function PartnerSponsorSection() {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-cream border border-stone shadow-theme-sm self-start md:self-auto">
+            <a
+              href={PARTNER_COMPANY_PROFILE.officialWebsite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-cream border border-stone hover:border-brand/55 shadow-theme-sm transition-all self-start md:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
               <RetroLogo
                 size={36}
                 alt="Saravana Stores official emblem"
@@ -315,11 +326,12 @@ export default function PartnerSponsorSection() {
                 <div className="text-[10px] font-bold uppercase tracking-wider text-brand-ink">
                   Official Partner Brand
                 </div>
-                <div className="font-display text-base font-bold text-charcoal uppercase leading-none">
-                  Saravana Stores
+                <div className="font-display text-base font-bold text-charcoal group-hover:text-brand-ink uppercase leading-none inline-flex items-center gap-1.5 transition-colors">
+                  <span>{PARTNER_COMPANY_PROFILE.legalBrand}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-brand" />
                 </div>
               </div>
-            </div>
+            </a>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 lg:gap-8 items-start">
@@ -336,30 +348,95 @@ export default function PartnerSponsorSection() {
                   <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2 text-[#FFF4E8]">
                     <div>
                       <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-light">
-                        <Sparkles className="w-3 h-3" /> Flagship Storefront
+                        <Sparkles className="w-3 h-3" /> {PARTNER_COMPANY_PROFILE.branchSummary}
                       </div>
                       <div className="font-display text-xl font-bold uppercase leading-tight">
-                        Saravana Stores
+                        {PARTNER_COMPANY_PROFILE.displayBrand}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="px-2 pt-3 pb-1.5 space-y-2">
+                <div className="px-2 pt-3 pb-1.5 space-y-3">
                   <p className="text-xs sm:text-sm text-charcoal-muted leading-relaxed">
-                    Anchored by the iconic multi-floor Saravana Stores landmark, the partner team
-                    champions youth sports and student community gatherings across{' '}
+                    Anchored by{' '}
+                    <strong className="text-charcoal font-semibold">
+                      {PARTNER_COMPANY_PROFILE.legalBrand}
+                    </strong>{' '}
+                    ({PARTNER_COMPANY_PROFILE.branchCount} flagship multi-story showrooms in Chennai), supporting{' '}
                     <strong className="text-charcoal font-semibold">
                       {RETRO_OFFICIAL_IDENTITY.officialEventDate}
                     </strong>.
                   </p>
+
+                  {/* Official Website & Social Accounts */}
+                  <div className="pt-2.5 border-t border-stone flex flex-wrap items-center gap-2">
+                    <a
+                      href={PARTNER_COMPANY_PROFILE.officialWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-brand text-white hover:bg-brand-deep text-xs font-semibold shadow-theme-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      <Globe className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>{PARTNER_COMPANY_PROFILE.officialWebsiteLabel}</span>
+                      <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                    </a>
+                    {PARTNER_COMPANY_PROFILE.socials.map((soc) => (
+                      <a
+                        key={soc.id}
+                        href={soc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${PARTNER_COMPANY_PROFILE.displayBrand} on ${soc.label}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-2 min-h-[38px] rounded-xl bg-cream hover:bg-brand-highlight border border-stone text-xs font-medium text-charcoal hover:text-brand-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        <span>{soc.label}</span>
+                        <ExternalLink className="w-3 h-3 text-charcoal-muted" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Interactive Sponsor & Store Gallery Carousel */}
-            <div className="lg:col-span-7 min-w-0 w-full">
+            {/* Interactive Sponsor & Store Gallery Carousel + Verified Physical Showrooms */}
+            <div className="lg:col-span-7 min-w-0 w-full space-y-5">
               <SponsorCarousel />
+
+              <div
+                data-testid="partner-store-branches"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+              >
+                {PARTNER_COMPANY_PROFILE.branches.map((branch) => (
+                  <div
+                    key={branch.id}
+                    className="card p-4 rounded-2xl border border-stone shadow-theme-sm flex flex-col justify-between gap-2.5 w-full min-w-0"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-ink">
+                        <Store className="w-3.5 h-3.5 text-brand flex-shrink-0" />
+                        <span>{branch.role}</span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-charcoal uppercase leading-snug">
+                        {branch.name}
+                      </h3>
+                      <p className="text-xs text-charcoal-muted leading-relaxed flex items-start gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-brand flex-shrink-0 mt-0.5" />
+                        <span>{branch.address}</span>
+                      </p>
+                    </div>
+                    {branch.phone && (
+                      <a
+                        href={`tel:${branch.phone.replace(/[^+\d]/g, '')}`}
+                        className="pt-2 border-t border-stone inline-flex items-center gap-1.5 text-xs font-semibold text-brand-ink hover:underline"
+                      >
+                        <Phone className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>{branch.phone}</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </motion.div>
