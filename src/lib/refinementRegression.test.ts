@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { Compass, DotsThreeOutline, IdentificationCard, QrCode, SquaresFour, Trophy, UserPlus, Users, UsersThree } from '@phosphor-icons/react';
 import type { Toast } from 'react-hot-toast';
 import RetroToastCard from '../components/ui/RetroToastCard';
+import MobileBottomNav from '../components/layout/MobileBottomNav';
+import mobileBottomNavSrc from '../components/layout/MobileBottomNav.tsx?raw';
 import { INITIAL_EVENT_SETTINGS } from '../store/appStore';
 import {
   APP_NAME,
@@ -263,5 +267,71 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     );
     expect(errorHtml).toContain('Action Needed');
     expect(errorHtml).toContain('role="alert"');
+  });
+
+  it('provides a mobile bottom navbar with safe-area padding across all login portals', () => {
+    expect(mobileBottomNavSrc).toContain('md:hidden fixed bottom-0');
+    expect(mobileBottomNavSrc).toContain('safe-area-bottom');
+
+    expect(studentLayoutSrc).toContain('<MobileBottomNav');
+    expect(studentLayoutSrc).toContain('testId="student-mobile-bottom-nav"');
+    expect(studentLayoutSrc).toContain('<BackToTop hasMobileBottomNav />');
+
+    expect(adminLayoutSrc).toContain('<MobileBottomNav');
+    expect(adminLayoutSrc).toContain('testId="admin-mobile-bottom-nav"');
+    expect(adminLayoutSrc).toContain('<BackToTop hasMobileBottomNav />');
+
+    const studentNavHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/profile'] },
+        createElement(MobileBottomNav, {
+          ariaLabel: 'Participant mobile navigation',
+          layoutId: 'student-test',
+          testId: 'student-mobile-bottom-nav',
+          items: [
+            { kind: 'link', key: '/dashboard', to: '/dashboard', label: 'Overview', icon: SquaresFour, active: false },
+            { kind: 'link', key: '/sports', to: '/sports', label: 'Sports', icon: Compass, active: false },
+            { kind: 'link', key: '/squads', to: '/squads', label: 'Squads', icon: UserPlus, active: false },
+            { kind: 'link', key: '/my-team', to: '/my-team', label: 'My Team', icon: Users, active: false },
+            { kind: 'link', key: '/profile', to: '/profile', label: 'E-Pass', icon: IdentificationCard, active: true },
+          ],
+        })
+      )
+    );
+    expect(studentNavHtml).toContain('data-testid="student-mobile-bottom-nav"');
+    expect(studentNavHtml).toContain('aria-current="page"');
+    expect(studentNavHtml).toContain('E-Pass');
+
+    const adminNavHtml = renderToStaticMarkup(
+      createElement(
+        MemoryRouter,
+        { initialEntries: ['/admin/scanner'] },
+        createElement(MobileBottomNav, {
+          ariaLabel: 'Admin mobile navigation',
+          layoutId: 'admin-test',
+          testId: 'admin-mobile-bottom-nav',
+          items: [
+            { kind: 'link', key: '/admin', to: '/admin', label: 'Overview', icon: SquaresFour, active: false },
+            { kind: 'link', key: '/admin/students', to: '/admin/students', label: 'Participants', icon: UsersThree, active: false },
+            { kind: 'link', key: '/admin/scanner', to: '/admin/scanner', label: 'Scan QR', icon: QrCode, active: true },
+            { kind: 'link', key: '/admin/teams', to: '/admin/teams', label: 'Teams', icon: Trophy, active: false },
+            {
+              kind: 'button',
+              key: 'admin-more',
+              label: 'More',
+              icon: DotsThreeOutline,
+              active: false,
+              ariaExpanded: false,
+              onClick: () => {},
+            },
+          ],
+        })
+      )
+    );
+    expect(adminNavHtml).toContain('data-testid="admin-mobile-bottom-nav"');
+    expect(adminNavHtml).toContain('Scan QR');
+    expect(adminNavHtml).toContain('aria-current="page"');
+    expect(adminNavHtml).toContain('More');
   });
 });

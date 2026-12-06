@@ -13,6 +13,7 @@ import {
   X,
   Medal,
   UserCircle,
+  DotsThreeOutline,
   type Icon,
 } from '@phosphor-icons/react';
 import { signOut } from 'firebase/auth';
@@ -24,6 +25,7 @@ import { scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import ThemeToggle from '../ui/ThemeToggle';
+import MobileBottomNav, { type MobileBottomNavItem } from './MobileBottomNav';
 
 interface NavItem {
   path: string;
@@ -31,6 +33,18 @@ interface NavItem {
   label: string;
   end?: boolean;
 }
+
+const isAdminNavActive = (currentPath: string, path: string, end?: boolean): boolean =>
+  end ? currentPath === path : currentPath.startsWith(path);
+
+const ADMIN_BOTTOM_NAV_SPECS: NavItem[] = [
+  { path: '/admin', icon: SquaresFour, label: 'Overview', end: true },
+  { path: '/admin/students', icon: UsersThree, label: 'Participants' },
+  { path: '/admin/scanner', icon: QrCode, label: 'Scan QR' },
+  { path: '/admin/teams', icon: Trophy, label: 'Teams' },
+];
+
+const ADMIN_MORE_PREFIXES = ['/admin/sports', '/admin/reports', '/admin/settings', '/admin/profile'];
 
 const navGroups: Array<{ section: string; items: NavItem[] }> = [
   {
@@ -66,9 +80,6 @@ function SidebarContent({
   onNavigate,
   navIdPrefix,
 }: SidebarContentProps) {
-  const isActive = (path: string, end?: boolean) =>
-    end ? currentPath === path : currentPath.startsWith(path);
-
   return (
     <>
       <Link
@@ -91,7 +102,7 @@ function SidebarContent({
             </div>
             <div className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isActive(item.path, item.end);
+                const active = isAdminNavActive(currentPath, item.path, item.end);
                 return (
                   <Link
                     key={item.path}
@@ -166,6 +177,38 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setProfileOpen(false);
     navigate(`/admin/scanner?autostart=1&t=${Date.now()}`);
   };
+
+  const isMoreDrawerRouteActive =
+    sidebarOpen || ADMIN_MORE_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
+
+  const mobileBottomItems: MobileBottomNavItem[] = [
+    ...ADMIN_BOTTOM_NAV_SPECS.map((item) => ({
+      kind: 'link' as const,
+      key: item.path,
+      to: item.path,
+      label: item.label,
+      icon: item.icon,
+      active: !sidebarOpen && isAdminNavActive(location.pathname, item.path, item.end),
+      onClick: () => {
+        scrollPortalToTop();
+        setProfileOpen(false);
+        setSidebarOpen(false);
+      },
+    })),
+    {
+      kind: 'button',
+      key: 'admin-more',
+      label: 'More',
+      icon: DotsThreeOutline,
+      active: isMoreDrawerRouteActive,
+      ariaExpanded: sidebarOpen,
+      ariaLabel: 'More admin navigation',
+      onClick: () => {
+        setProfileOpen(false);
+        setSidebarOpen(true);
+      },
+    },
+  ];
 
   return (
     <div className="viewport-dynamic admin-workspace-bg text-charcoal flex relative overflow-x-clip">
@@ -326,7 +369,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 md:p-6 safe-area-mobile-main w-full max-w-7xl mx-auto min-w-0 overflow-x-clip focus:outline-none">{children}</main>
       </div>
-      <BackToTop />
+      <MobileBottomNav
+        items={mobileBottomItems}
+        ariaLabel="Admin mobile navigation"
+        layoutId="admin-mobile-bottom-active-bar"
+        testId="admin-mobile-bottom-nav"
+      />
+      <BackToTop hasMobileBottomNav />
     </div>
   );
 }

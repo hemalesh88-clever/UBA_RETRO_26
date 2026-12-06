@@ -23,6 +23,7 @@ import { getSportName, scrollPortalToTop } from '../../utils/helpers';
 import BrandLogos from '../ui/BrandLogos';
 import BackToTop from '../ui/BackToTop';
 import ThemeToggle from '../ui/ThemeToggle';
+import MobileBottomNav, { type MobileBottomNavItem } from './MobileBottomNav';
 
 interface NavItem {
   path: string;
@@ -30,6 +31,28 @@ interface NavItem {
   label: string;
   end?: boolean;
 }
+
+const isStudentNavActive = (currentPath: string, path: string, end?: boolean): boolean => {
+  if (path === '/squads') {
+    return (
+      currentPath.startsWith('/squads') ||
+      currentPath.startsWith('/join-team') ||
+      currentPath.startsWith('/create-team')
+    );
+  }
+  if (path === '/my-team') {
+    return currentPath.startsWith('/my-team') || currentPath.startsWith('/team-qr');
+  }
+  return end ? currentPath === path : currentPath.startsWith(path);
+};
+
+const STUDENT_BOTTOM_NAV_SPECS: NavItem[] = [
+  { path: '/dashboard', icon: SquaresFour, label: 'Overview', end: true },
+  { path: '/sports', icon: Compass, label: 'Sports' },
+  { path: '/squads', icon: UserPlus, label: 'Squads' },
+  { path: '/my-team', icon: Users, label: 'My Team' },
+  { path: '/profile', icon: IdentificationCard, label: 'E-Pass' },
+];
 
 const studentNavGroups: Array<{ section: string; items: NavItem[] }> = [
   {
@@ -64,20 +87,6 @@ function StudentSidebarContent({
   onNavigate,
   navIdPrefix,
 }: StudentSidebarProps) {
-  const isActive = (path: string, end?: boolean) => {
-    if (path === '/squads') {
-      return (
-        currentPath.startsWith('/squads') ||
-        currentPath.startsWith('/join-team') ||
-        currentPath.startsWith('/create-team')
-      );
-    }
-    if (path === '/my-team') {
-      return currentPath.startsWith('/my-team') || currentPath.startsWith('/team-qr');
-    }
-    return end ? currentPath === path : currentPath.startsWith(path);
-  };
-
   return (
     <>
       <Link
@@ -100,7 +109,7 @@ function StudentSidebarContent({
             </div>
             <div className="space-y-0.5">
               {group.items.map((item) => {
-                const active = isActive(item.path, item.end);
+                const active = isStudentNavActive(currentPath, item.path, item.end);
                 return (
                   <Link
                     key={item.path}
@@ -172,6 +181,20 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   };
 
   const sportLabel = getSportName(studentProfile?.selectedSport, sports);
+
+  const mobileBottomItems: MobileBottomNavItem[] = STUDENT_BOTTOM_NAV_SPECS.map((item) => ({
+    kind: 'link',
+    key: item.path,
+    to: item.path,
+    label: item.label,
+    icon: item.icon,
+    active: isStudentNavActive(location.pathname, item.path, item.end),
+    onClick: () => {
+      scrollPortalToTop();
+      setProfileOpen(false);
+      setSidebarOpen(false);
+    },
+  }));
 
   return (
     <div className="viewport-dynamic participant-workspace-bg text-charcoal flex relative overflow-x-clip">
@@ -352,7 +375,13 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
 
         <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-5 md:p-6 safe-area-mobile-main w-full max-w-7xl mx-auto min-w-0 overflow-x-clip focus:outline-none">{children}</main>
       </div>
-      <BackToTop />
+      <MobileBottomNav
+        items={mobileBottomItems}
+        ariaLabel="Participant mobile navigation"
+        layoutId="student-mobile-bottom-active-bar"
+        testId="student-mobile-bottom-nav"
+      />
+      <BackToTop hasMobileBottomNav />
     </div>
   );
 }
