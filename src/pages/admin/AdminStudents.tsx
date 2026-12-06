@@ -16,17 +16,17 @@ import { useAppStore, type SportData, type StudentProfile, type TeamData } from 
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
-  AlertCircle,
-  Edit2,
+  WarningCircle as AlertCircle,
+  PencilSimple as Edit2,
   X,
   Check,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
+  SpinnerGap as Loader2,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  ArrowsClockwise as RefreshCw,
   ShoppingBag,
-  ShieldAlert,
-} from 'lucide-react';
+  ShieldWarning as ShieldAlert,
+} from '@phosphor-icons/react';
 import { formatDate, getSportName } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 

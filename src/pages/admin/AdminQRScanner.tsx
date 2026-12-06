@@ -7,18 +7,18 @@ import {
   Camera,
   CheckCircle,
   XCircle,
-  AlertCircle,
-  Loader2,
-  RefreshCw,
+  WarningCircle as AlertCircle,
+  SpinnerGap as Loader2,
+  ArrowsClockwise as RefreshCw,
   Shield,
-  RotateCcw,
-  Upload,
-  Zap,
+  ArrowCounterClockwise as RotateCcw,
+  UploadSimple as Upload,
+  Lightning as Zap,
   Clock,
-  Utensils,
+  ForkKnife as Utensils,
   UserCheck,
   ShieldCheck,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {

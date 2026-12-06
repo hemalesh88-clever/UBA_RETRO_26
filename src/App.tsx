@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { WifiOff } from 'lucide-react';
+import { WifiSlash } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
@@ -331,7 +331,7 @@ export default function App() {
           aria-live="polite"
           className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-terracotta text-white text-xs font-semibold shadow-lg inline-flex items-center gap-2 border border-white/25"
         >
-          <WifiOff className="w-3.5 h-3.5" />
+          <WifiSlash className="w-3.5 h-3.5" />
           Offline — reconnecting to live RETRO portal...
         </div>
       )}

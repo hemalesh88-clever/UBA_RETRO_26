@@ -1,4 +1,4 @@
-import { Search, X } from 'lucide-react';
+import { MagnifyingGlass, X } from '@phosphor-icons/react';
 
 interface StructuredSearchInputProps {
   value: string;
@@ -33,7 +33,7 @@ export default function StructuredSearchInput({
           compact ? 'w-6 h-6' : 'w-7 h-7'
         }`}
       >
-        <Search className={compact ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 sm:w-4 sm:h-4'} />
+        <MagnifyingGlass className={compact ? 'w-3.5 h-3.5' : 'w-3.5 h-3.5 sm:w-4 sm:h-4'} />
       </span>
       <input
         type="search"

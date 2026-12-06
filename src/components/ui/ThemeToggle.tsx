@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { MoonStar, Sun } from 'lucide-react';
+import { MoonStars, SunDim } from '@phosphor-icons/react';
 import { useTheme } from '../../lib/theme';
 
 interface ThemeToggleProps {
@@ -61,7 +61,7 @@ export default function ThemeToggle({
             transition={{ duration: prefersReducedMotion ? 0.01 : 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 inline-flex items-center justify-center text-[#FFC107]"
           >
-            <MoonStar className="w-[19px] h-[19px]" />
+            <MoonStars weight="duotone" className="w-[19px] h-[19px]" />
           </motion.span>
         ) : (
           <motion.span
@@ -72,7 +72,7 @@ export default function ThemeToggle({
             transition={{ duration: prefersReducedMotion ? 0.01 : 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 inline-flex items-center justify-center text-[#FF6A00] group-hover:rotate-45 transition-transform duration-300"
           >
-            <Sun className="w-[19px] h-[19px]" />
+            <SunDim weight="duotone" className="w-[19px] h-[19px]" />
           </motion.span>
         )}
       </AnimatePresence>

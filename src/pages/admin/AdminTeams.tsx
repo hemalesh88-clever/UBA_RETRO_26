@@ -18,20 +18,20 @@ import { useAppStore, type SportData, type StudentProfile, type TeamData } from 
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
-  AlertCircle,
+  WarningCircle as AlertCircle,
   Trophy,
-  Users,
+  UsersThree as Users,
   X,
   Crown,
-  UserX,
+  UserMinus as UserX,
   UserPlus,
   Lock,
-  Unlock,
-  RefreshCw,
-  Trash2,
-  Loader2,
+  LockOpen as Unlock,
+  ArrowsClockwise as RefreshCw,
+  Trash as Trash2,
+  SpinnerGap as Loader2,
   Check,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { formatDate, getSportName, getStatusColor } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 

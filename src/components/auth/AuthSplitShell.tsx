@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Building2 } from 'lucide-react';
+import { ArrowLeft, BuildingOffice } from '@phosphor-icons/react';
 import BrandLogos from '../ui/BrandLogos';
 import RetroLogo from '../ui/RetroLogo';
 import ThemeToggle from '../ui/ThemeToggle';
@@ -288,7 +288,7 @@ export function AuthSplitLayout() {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0B0F14]/95 via-[#0B0F14]/65 to-transparent" />
                 <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-center justify-between gap-2 text-[#FFF4E8]">
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-light drop-shadow-sm">
-                    <Building2 className="w-3.5 h-3.5" /> Saravana Stores
+                    <BuildingOffice weight="duotone" className="w-3.5 h-3.5" /> Saravana Stores
                   </span>
                   <span className="text-[11px] font-semibold text-[#FFF4E8] drop-shadow-sm">
                     Official Event Partner

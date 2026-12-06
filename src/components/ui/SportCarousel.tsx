@@ -7,12 +7,12 @@ import {
 } from 'framer-motion';
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  MoveHorizontal,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  ArrowsLeftRight as MoveHorizontal,
   UserCheck,
-  Users,
-} from 'lucide-react';
+  UsersThree as Users,
+} from '@phosphor-icons/react';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import type { SportData } from '../../store/appStore';
 import { getSportFallbackImage, getSportImage } from '../../utils/helpers';

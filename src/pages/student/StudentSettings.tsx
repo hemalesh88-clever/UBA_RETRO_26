@@ -7,13 +7,14 @@ import { useAppStore } from '../../store/appStore';
 import { getSportName } from '../../utils/helpers';
 import StudentLayout from '../../components/layout/StudentLayout';
 import {
-  KeyRound,
-  LogOut,
-  MailCheck,
-  Loader2,
+  Key as KeyRound,
+  SignOut as LogOut,
+  CheckCircle as MailCheck,
+  SpinnerGap as Loader2,
   ArrowRight,
-  Dumbbell,
-} from 'lucide-react';
+  Barbell as Dumbbell,
+  SlidersHorizontal,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 export default function StudentSettings() {
@@ -65,13 +66,18 @@ export default function StudentSettings() {
   return (
     <StudentLayout>
       <div className="space-y-6 w-full max-w-3xl mx-auto">
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase">
-            Settings
-          </h1>
-          <p className="text-charcoal-muted text-sm mt-0.5">
-            Manage your sport preference, account security, and active session.
-          </p>
+        <div className="flex items-start gap-3.5">
+          <div className="icon-box w-11 h-11 bg-brand-highlight border-brand/30 text-brand">
+            <SlidersHorizontal weight="duotone" className="w-6 h-6" />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
+              Settings
+            </h1>
+            <p className="text-charcoal-muted text-sm mt-1">
+              Manage your sport preference, account security, and active browser session.
+            </p>
+          </div>
         </div>
 
         {/* Clean Single Identity Bar */}

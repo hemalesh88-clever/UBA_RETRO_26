@@ -24,25 +24,25 @@ import {
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import toast from 'react-hot-toast';
 import {
-  AlertCircle,
+  WarningCircle as AlertCircle,
   Trophy,
-  Loader2,
-  KeyRound,
-  Users,
+  SpinnerGap as Loader2,
+  Key as KeyRound,
+  UsersThree as Users,
   ShieldCheck,
   Clock,
   SlidersHorizontal,
-  Edit2,
+  PencilSimple as Edit2,
   X,
   Lock,
   UserPlus,
   Copy,
   Check,
   QrCode,
-  RefreshCw,
-  Sparkles,
+  ArrowsClockwise as RefreshCw,
+  Sparkle as Sparkles,
   Plus,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';

@@ -10,14 +10,14 @@ import {
 } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import {
-  AlertCircle,
-  Save,
-  Loader2,
+  WarningCircle as AlertCircle,
+  FloppyDisk as Save,
+  SpinnerGap as Loader2,
   Globe,
-  RefreshCw,
-  Sparkles,
+  ArrowsClockwise as RefreshCw,
+  Sparkle as Sparkles,
   CheckCircle,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { getDisplayEventTitle } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 

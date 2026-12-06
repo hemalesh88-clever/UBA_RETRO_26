@@ -3,22 +3,22 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   QrCode,
-  ChevronRight,
-  Dumbbell,
-  Calendar,
+  CaretRight as ChevronRight,
+  Barbell as Dumbbell,
+  CalendarBlank as Calendar,
   Clock,
-  Sparkles,
-  Edit2,
-  CheckCircle2,
+  Sparkle as Sparkles,
+  PencilSimple as Edit2,
+  CheckCircle as CheckCircle2,
   ArrowRight,
   UserCheck,
-  Utensils,
-  Loader2,
+  ForkKnife as Utensils,
+  SpinnerGap as Loader2,
   Lock,
   Phone,
-  Save,
-  UserCircle2,
-} from 'lucide-react';
+  FloppyDisk as Save,
+  UserCircle as UserCircle2,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import { changeStudentSport, updateOwnParticipantProfile } from '../../lib/firestore';
 import { useAppStore, type SportData } from '../../store/appStore';
@@ -270,7 +270,7 @@ export default function StudentDashboard() {
     {
       icon: QrCode,
       label: 'Unique QR Pass',
-      value: hasEPass ? 'QR ACTIVE ✓' : 'LOCK IN PROFILE',
+      value: hasEPass ? 'QR ACTIVE' : 'LOCK IN PROFILE',
       color: hasEPass ? 'text-success' : 'text-forest',
       bg: hasEPass ? 'bg-success/10 border-success/30' : 'bg-forest/10 border-forest/25',
       to: '/profile',
@@ -471,8 +471,8 @@ export default function StudentDashboard() {
                 className="stat-card h-full hover:border-forest/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className={`w-9 h-9 border rounded-xl flex items-center justify-center ${card.bg}`}>
-                    <card.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${card.color}`} />
+                  <div className={`icon-box w-10 h-10 ${card.bg}`}>
+                    <card.icon weight="duotone" className={`w-5 h-5 ${card.color}`} />
                   </div>
                   <ChevronRight className="w-4 h-4 text-charcoal-muted/60 group-hover:text-forest group-hover:translate-x-0.5 transition-all" />
                 </div>

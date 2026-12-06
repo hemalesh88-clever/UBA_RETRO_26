@@ -3,14 +3,14 @@ import { motion } from 'framer-motion';
 import QRCode from 'react-qr-code';
 import {
   ArrowRight,
-  CheckCircle2,
-  CreditCard,
+  CheckCircle as CheckCircle2,
+  IdentificationCard as CreditCard,
   QrCode,
-  Sparkles,
+  Sparkle as Sparkles,
   UserCheck,
-  Users,
-  Utensils,
-} from 'lucide-react';
+  UsersThree as Users,
+  ForkKnife as Utensils,
+} from '@phosphor-icons/react';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';
 import {
   buildStudentQrPayload,

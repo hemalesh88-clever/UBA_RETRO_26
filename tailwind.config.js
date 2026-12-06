@@ -78,6 +78,10 @@ export default {
         'theme-accent': 'var(--shadow-accent)',
         'theme-glow': 'var(--shadow-glow)',
         'theme-glow-strong': 'var(--shadow-glow-strong)',
+        'elevation-base': 'var(--elevation-base)',
+        'elevation-interactive': 'var(--elevation-interactive)',
+        'elevation-selected': 'var(--elevation-selected)',
+        'elevation-floating': 'var(--elevation-floating)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',

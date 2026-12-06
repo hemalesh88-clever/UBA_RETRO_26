@@ -29,12 +29,12 @@ import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
 import {
   UserPlus,
   Eye,
-  EyeOff,
-  Loader2,
-  ChevronRight,
-  AlertCircle,
-  RefreshCw,
-} from 'lucide-react';
+  EyeSlash as EyeOff,
+  SpinnerGap as Loader2,
+  CaretRight as ChevronRight,
+  WarningCircle as AlertCircle,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react';
 import { useAuthShowcase } from '../components/auth/authShowcaseContext';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';

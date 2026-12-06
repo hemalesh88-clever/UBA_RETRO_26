@@ -2,19 +2,19 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  LayoutDashboard,
-  UsersRound,
+  SquaresFour,
+  UsersThree,
   Trophy,
   QrCode,
   SlidersHorizontal,
-  FileBarChart2,
-  LogOut,
-  Menu,
+  ChartBar,
+  SignOut,
+  List,
   X,
   Medal,
-  UserCircle2,
-  type LucideIcon,
-} from 'lucide-react';
+  UserCircle,
+  type Icon,
+} from '@phosphor-icons/react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
@@ -27,7 +27,7 @@ import ThemeToggle from '../ui/ThemeToggle';
 
 interface NavItem {
   path: string;
-  icon: LucideIcon;
+  icon: Icon;
   label: string;
   end?: boolean;
 }
@@ -35,13 +35,13 @@ interface NavItem {
 const navGroups: Array<{ section: string; items: NavItem[] }> = [
   {
     section: 'Overview',
-    items: [{ path: '/admin', icon: LayoutDashboard, label: 'Overview', end: true }],
+    items: [{ path: '/admin', icon: SquaresFour, label: 'Overview', end: true }],
   },
   {
     section: 'Operations',
     items: [
       { path: '/admin/sports', icon: Medal, label: 'Sports' },
-      { path: '/admin/students', icon: UsersRound, label: 'Students' },
+      { path: '/admin/students', icon: UsersThree, label: 'Participants' },
       { path: '/admin/teams', icon: Trophy, label: 'Teams' },
       { path: '/admin/scanner', icon: QrCode, label: 'QR Scanner' },
     ],
@@ -49,7 +49,7 @@ const navGroups: Array<{ section: string; items: NavItem[] }> = [
   {
     section: 'Governance',
     items: [
-      { path: '/admin/reports', icon: FileBarChart2, label: 'Reports & Exports' },
+      { path: '/admin/reports', icon: ChartBar, label: 'Reports & Exports' },
       { path: '/admin/profile', icon: SlidersHorizontal, label: 'Settings' },
     ],
   },
@@ -109,7 +109,10 @@ function SidebarContent({
                         className="absolute inset-0 rounded-xl bg-brand-highlight border-l-2 border-brand"
                       />
                     )}
-                    <item.icon className={`w-4 h-4 flex-shrink-0 relative z-10 ${active ? 'text-brand' : ''}`} />
+                    <item.icon
+                      weight={active ? 'duotone' : 'regular'}
+                      className={`w-[18px] h-[18px] flex-shrink-0 relative z-10 transition-colors ${active ? 'text-brand' : ''}`}
+                    />
                     <span className="relative z-10">{item.label}</span>
                   </Link>
                 );
@@ -165,7 +168,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div className="viewport-dynamic bg-cream text-charcoal flex relative overflow-x-clip">
+    <div className="viewport-dynamic admin-workspace-bg text-charcoal flex relative overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-forest focus:text-cream focus:font-semibold focus:shadow-lg"
@@ -173,7 +176,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         Skip to main content
       </a>
       {/* Desktop Sidebar — Theme-Aware Heritage Surface */}
-      <aside className="hidden md:flex flex-col w-60 bg-cream-surface text-charcoal border-r border-stone fixed inset-y-0 left-0 z-30 shadow-theme-lg">
+      <aside className="hidden md:flex flex-col w-60 bg-cream-surface/95 backdrop-blur-sm text-charcoal border-r border-stone fixed inset-y-0 left-0 z-30 shadow-elevation-floating">
         <SidebarContent
           currentPath={location.pathname}
           navIdPrefix="desktop-sidebar"
@@ -226,7 +229,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
             >
-              <Menu className="w-5 h-5" />
+              <List className="w-5 h-5" />
             </button>
             <Link
               to="/admin"
@@ -271,7 +274,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     : 'bg-cream-elevated border-stone-dark text-charcoal hover:border-brand hover:bg-brand-highlight'
                 }`}
               >
-                <UserCircle2 className="w-[19px] h-[19px]" />
+                <UserCircle weight={profileOpen ? 'duotone' : 'regular'} className="w-[20px] h-[20px]" />
               </button>
 
               <AnimatePresence>
@@ -281,7 +284,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.97 }}
                     transition={{ duration: 0.16 }}
-                    className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl bg-cream-surface border border-stone-dark shadow-theme-lg p-4 z-50"
+                    className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-1.5rem))] floating-surface border-stone-dark p-4 z-50"
                   >
                     <div className="flex items-center gap-3 pb-3 border-b border-stone">
                       <div className="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center flex-shrink-0 font-bold text-sm shadow-theme-accent">
@@ -311,7 +314,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         onClick={handleLogout}
                         className="w-full py-2 px-3 rounded-xl bg-[#EF4444]/10 hover:bg-[#EF4444]/20 text-terracotta-dark text-xs font-semibold inline-flex items-center gap-2 transition-colors"
                       >
-                        <LogOut className="w-3.5 h-3.5" /> Sign Out
+                        <SignOut className="w-3.5 h-3.5" /> Sign Out
                       </button>
                     </div>
                   </motion.div>

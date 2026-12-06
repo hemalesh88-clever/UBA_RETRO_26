@@ -2,18 +2,18 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  AlertCircle,
-  Users,
-  Dumbbell,
+  WarningCircle,
+  UsersThree,
+  Barbell,
   QrCode,
   CheckCircle,
   Clock,
-  RefreshCw,
+  ArrowsClockwise,
   UserCheck,
   ArrowRight,
-  Sparkles,
-  Utensils,
-} from 'lucide-react';
+  Sparkle,
+  ForkKnife,
+} from '@phosphor-icons/react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import { getAllSportsAdmin, getAllStudentsComplete, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
 import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
@@ -147,14 +147,70 @@ export default function AdminDashboard() {
   }, [stats]);
 
   const statCards = [
-    { icon: Users, label: 'Total Students', value: stats.totalStudents, color: 'text-forest', bg: 'bg-forest/10' },
-    { icon: UserCheck, label: 'Qualifying Teams', value: stats.qualifyingTeams, color: 'text-success', bg: 'bg-success/10' },
-    { icon: Dumbbell, label: 'Team Kits Expected', value: stats.expectedTeamKits, color: 'text-brand-ink', bg: 'bg-brand-highlight' },
-    { icon: CheckCircle, label: 'Kits Checked In', value: stats.distributedKits, color: 'text-success', bg: 'bg-success/10' },
-    { icon: QrCode, label: 'E-Pass Issued', value: stats.qrIssued, color: 'text-forest', bg: 'bg-forest/10' },
-    { icon: Utensils, label: 'Veg Meals', value: stats.vegCount, color: 'text-success', bg: 'bg-success/10' },
-    { icon: Utensils, label: 'Non-Veg Meals', value: stats.nonVegCount, color: 'text-gold-ink', bg: 'bg-gold/18' },
-    { icon: Clock, label: 'Active Sports', value: stats.totalSports, color: 'text-charcoal', bg: 'bg-stone/50' },
+    {
+      icon: UsersThree,
+      label: 'Total Participants',
+      value: stats.totalStudents,
+      detail: `${stats.withSport} sport assigned`,
+      color: 'text-forest',
+      bg: 'bg-brand-highlight border-brand/25',
+    },
+    {
+      icon: UserCheck,
+      label: 'Qualifying Teams',
+      value: stats.qualifyingTeams,
+      detail: 'Complete squad rosters',
+      color: 'text-success',
+      bg: 'bg-success/10 border-success/25',
+    },
+    {
+      icon: Barbell,
+      label: 'Team Kits Expected',
+      value: stats.expectedTeamKits,
+      detail: 'Full team kit rule',
+      color: 'text-brand-ink',
+      bg: 'bg-brand-highlight border-brand/25',
+    },
+    {
+      icon: CheckCircle,
+      label: 'Kits Checked In',
+      value: stats.distributedKits,
+      detail: 'Verified distributions',
+      color: 'text-success',
+      bg: 'bg-success/10 border-success/25',
+    },
+    {
+      icon: QrCode,
+      label: 'E-Pass Issued',
+      value: stats.qrIssued,
+      detail: `${stats.qrCompletionPct}% readiness`,
+      color: 'text-forest',
+      bg: 'bg-brand-highlight border-brand/25',
+    },
+    {
+      icon: ForkKnife,
+      label: 'Veg Meals',
+      value: stats.vegCount,
+      detail: 'QR-verified orders',
+      color: 'text-success',
+      bg: 'bg-success/10 border-success/25',
+    },
+    {
+      icon: ForkKnife,
+      label: 'Non-Veg Meals',
+      value: stats.nonVegCount,
+      detail: `${stats.delivered} meals delivered`,
+      color: 'text-gold-ink',
+      bg: 'bg-gold/15 border-gold/35',
+    },
+    {
+      icon: Clock,
+      label: 'Active Sports',
+      value: stats.totalSports,
+      detail: 'Official tracks open',
+      color: 'text-charcoal',
+      bg: 'bg-stone/40 border-stone-dark/40',
+    },
   ];
 
   return (
@@ -164,43 +220,43 @@ export default function AdminDashboard() {
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl p-4 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-theme-lg"
+          className="relative overflow-hidden rounded-2xl p-5 sm:p-6 bg-shell text-[#FFF4E8] border border-brand-light/35 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-elevation-floating"
           style={{
             backgroundImage:
-              'radial-gradient(ellipse at 12% 18%, rgba(255,106,0,0.22), transparent 55%)',
+              'radial-gradient(ellipse at 12% 18%, rgba(255,106,0,0.22), transparent 55%), radial-gradient(ellipse at 88% 82%, rgba(246,196,83,0.10), transparent 50%)',
           }}
         >
           <div className="pointer-events-none absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-brand via-brand-light to-brand-amber" />
-          <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-light mb-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              {eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventDate}
+          <div className="relative z-10 min-w-0">
+            <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-light mb-2 px-2.5 py-1 rounded-lg bg-white/5 border border-brand-light/25">
+              <Sparkle weight="duotone" className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>{eventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventTitle} · {RETRO_OFFICIAL_IDENTITY.officialEventDate}</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#FFF4E8] uppercase tracking-tight">
               Admin Overview
             </h1>
-            <p className="text-[#FFF4E8]/80 text-sm mt-1">
+            <p className="text-[#FFF4E8]/80 text-xs sm:text-sm mt-1 max-w-2xl">
               Live participant registrations, qualifying team kits, individual gear allocations, and QR verification.
             </p>
           </div>
-          <div className="relative z-10 flex flex-wrap gap-3 flex-shrink-0">
+          <div className="relative z-10 flex flex-wrap items-center gap-2.5 flex-shrink-0">
             <button
               type="button"
               onClick={() => void fetchAll(true)}
               disabled={loading}
-              className="inline-flex items-center gap-2 border border-brand-light/45 bg-white/10 hover:bg-white/20 text-[#FFF4E8] font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-2 border border-white/20 bg-white/8 hover:bg-white/15 text-[#FFF4E8] font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-colors disabled:opacity-60"
             >
-              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+              <ArrowsClockwise className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
             <Link
               to="/admin/scanner"
-              className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep text-white font-semibold text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-colors"
+              className="inline-flex items-center gap-2 bg-brand hover:bg-brand-deep text-white font-semibold text-xs sm:text-sm py-2.5 px-5 rounded-xl shadow-theme-accent transition-colors"
             >
-              <QrCode className="w-4 h-4" /> Open QR Scanner
+              <QrCode weight="duotone" className="w-4 h-4" /> Open QR Scanner
             </Link>
             <Link
               to="/admin/settings"
-              className="inline-flex items-center gap-2 border border-brand-light/55 bg-white/10 hover:bg-white/20 text-[#FFF4E8] font-semibold text-sm py-2.5 px-4 rounded-xl transition-colors"
+              className="inline-flex items-center gap-2 border border-brand-light/50 bg-white/10 hover:bg-white/18 text-[#FFF4E8] font-semibold text-xs sm:text-sm py-2.5 px-4 rounded-xl transition-colors"
             >
               Configure Event <ArrowRight className="w-4 h-4" />
             </Link>
@@ -213,7 +269,7 @@ export default function AdminDashboard() {
             className="p-3.5 rounded-2xl bg-terracotta/12 border border-terracotta/40 text-terracotta-dark text-xs flex flex-wrap items-center justify-between gap-3"
           >
             <span className="flex items-center gap-2 font-medium">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <WarningCircle weight="duotone" className="w-4 h-4 flex-shrink-0" />
               {loadError}
             </span>
             <button
@@ -221,28 +277,33 @@ export default function AdminDashboard() {
               onClick={() => void fetchAll(true)}
               className="btn-secondary text-xs py-1.5 px-3 min-h-[34px]"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Retry
+              <ArrowsClockwise className="w-3.5 h-3.5" /> Retry
             </button>
           </div>
         )}
 
         {/* KPI Grid (2 cards per row mobile/small, 4 per row large screens) */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {statCards.map((card, i) => (
             <div key={card.label} className="rounded-2xl min-w-0">
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
-                className="stat-card h-full hover:border-forest/45 active:scale-[0.98]"
+                className="stat-card h-full active:scale-[0.985]"
               >
-                <div className={`w-8 h-8 ${card.bg} rounded-lg flex items-center justify-center`}>
-                  <card.icon className={`w-4 h-4 ${card.color}`} />
+                <div className="flex items-center justify-between gap-2">
+                  <div className={`icon-box w-10 h-10 ${card.bg}`}>
+                    <card.icon weight="duotone" className={`w-5 h-5 ${card.color}`} />
+                  </div>
+                  <span className="text-[11px] font-medium text-charcoal-muted text-right truncate">
+                    {card.detail}
+                  </span>
                 </div>
-                <div className="text-[11px] text-charcoal-muted uppercase tracking-wider mt-1 font-medium">
+                <div className="text-[11px] text-charcoal-muted uppercase tracking-wider mt-1.5 font-semibold">
                   {card.label}
                 </div>
-                <div className={`font-display text-2xl font-bold ${card.color}`}>
+                <div className={`font-display text-2xl sm:text-[1.75rem] leading-none font-bold tabular-nums ${card.color}`}>
                   {loading ? '—' : card.value}
                 </div>
               </motion.div>
@@ -266,6 +327,8 @@ export default function AdminDashboard() {
             vegCount={stats.vegCount}
             nonVegCount={stats.nonVegCount}
             pendingCount={stats.pendingCount}
+            totalParticipants={stats.totalStudents}
+            qualifyingTeams={stats.qualifyingTeams}
           />
         </Suspense>
 
@@ -363,7 +426,7 @@ export default function AdminDashboard() {
                   {students.length === 0 ? (
                     <tr>
                       <td colSpan={3} className="table-cell text-center py-8 text-charcoal-muted">
-                        No students registered yet
+                        No participants registered yet
                       </td>
                     </tr>
                   ) : (
@@ -372,7 +435,7 @@ export default function AdminDashboard() {
                         <td className="table-cell">
                           <div className="font-medium text-charcoal">{s.name}</div>
                           <div className="text-xs text-charcoal-muted">
-                            {s.email}{s.mobile ? ` · ${s.mobile}` : ''}
+                            {[s.email, s.mobile].filter(Boolean).join(' · ') || s.uid}
                           </div>
                         </td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>

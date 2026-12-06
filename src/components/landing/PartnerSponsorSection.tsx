@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
-  Award,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
+  Medal as Award,
+  BuildingOffice as Building2,
+  CaretLeft as ChevronLeft,
+  CaretRight as ChevronRight,
+  ArrowSquareOut as ExternalLink,
   Globe,
   MapPin,
   Pause,
   Phone,
   Play,
-  Sparkles,
-  Store,
-  Users,
-} from 'lucide-react';
+  Sparkle as Sparkles,
+  Storefront as Store,
+  UsersThree as Users,
+} from '@phosphor-icons/react';
 import RetroLogo from '../ui/RetroLogo';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import {

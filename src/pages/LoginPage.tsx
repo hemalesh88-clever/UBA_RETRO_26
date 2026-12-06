@@ -22,7 +22,13 @@ import {
   validateAuthorizedEmail,
 } from '../utils/helpers';
 import { RETRO_OFFICIAL_IDENTITY } from '../data/officialProgramme';
-import { LogIn, Eye, EyeOff, Loader2, RefreshCw } from 'lucide-react';
+import {
+  SignIn as LogIn,
+  Eye,
+  EyeSlash as EyeOff,
+  SpinnerGap as Loader2,
+  ArrowsClockwise as RefreshCw,
+} from '@phosphor-icons/react';
 import GoogleIcon from '../components/ui/GoogleIcon';
 import AuthConfigAlert from '../components/ui/AuthConfigAlert';
 

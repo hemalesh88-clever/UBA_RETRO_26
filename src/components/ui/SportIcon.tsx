@@ -1,4 +1,4 @@
-import { Crown, Flame, Medal, Waves } from 'lucide-react';
+import { Crown, Flame, Medal, Waves } from '@phosphor-icons/react';
 
 interface SportIconProps {
   sportId?: string | null;

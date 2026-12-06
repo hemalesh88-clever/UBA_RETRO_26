@@ -2,22 +2,25 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { QueryDocumentSnapshot } from 'firebase/firestore';
 import {
-  FileSpreadsheet,
+  FileXls,
   FileText,
-  Download,
-  Users,
-  Dumbbell,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  RefreshCw,
-  AlertCircle,
+  DownloadSimple,
+  UsersThree,
+  Barbell,
+  SpinnerGap,
+  CaretLeft,
+  CaretRight,
+  ArrowsClockwise,
+  WarningCircle,
   Trophy,
-  Utensils,
+  ForkKnife,
   SlidersHorizontal,
-  Layers,
-  Shield,
-} from 'lucide-react';
+  Stack,
+  ShieldCheck,
+  ChartBar,
+  Check,
+  Plus,
+} from '@phosphor-icons/react';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import { TableSkeleton } from '../../components/ui/Skeleton';
@@ -69,7 +72,7 @@ interface ReportDefinition {
   level: ReportLevelKey;
   label: string;
   desc: string;
-  icon: typeof Users;
+  icon: typeof UsersThree;
 }
 
 const REPORT_DEFINITIONS: ReportDefinition[] = [
@@ -79,7 +82,7 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
     level: 'overview',
     label: 'Goods & Kit Allocation',
     desc: 'Qualifying full-team kits (Cricket 11, Throwball 12, Volleyball 12) & individual gear vs distributed counts',
-    icon: Layers,
+    icon: Stack,
   },
   {
     key: 'sport_summary',
@@ -101,21 +104,21 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
     level: 'students',
     label: 'All Participants',
     desc: 'Complete event participant registration records',
-    icon: Users,
+    icon: UsersThree,
   },
   {
     key: 'student_goods_qr',
     level: 'students',
     label: 'Meal Orders & QR E-Passes',
     desc: 'Veg/Non-Veg meal choices, E-Pass hashes & delivery state',
-    icon: Utensils,
+    icon: ForkKnife,
   },
   {
     key: 'sport_participants',
     level: 'students',
     label: 'Sport-Wise Participants',
     desc: 'Sport-wise participant breakdown with team & review notes',
-    icon: Dumbbell,
+    icon: Barbell,
   },
   // Level 3: Governance & Immutable Audit Trail
   {
@@ -123,7 +126,7 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
     level: 'audit',
     label: 'Immutable Audit Trail',
     desc: 'Append-only log of QR verifications, meal handovers, corrections & admin edits',
-    icon: Shield,
+    icon: ShieldCheck,
   },
 ];
 
@@ -603,14 +606,19 @@ export default function AdminReports() {
     <AdminLayout>
       <div className="space-y-5">
         {/* Header + Global Refresh */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cream-surface border border-stone rounded-2xl p-4 sm:p-5 shadow-sm">
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
-              Reports &amp; Exports
-            </h1>
-            <p className="text-charcoal-muted text-xs sm:text-sm mt-1 truncate">
-              Structured individual registration reporting with custom attribute selection &amp; branded A4 PDF output
-            </p>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-cream-surface border border-stone rounded-2xl p-4 sm:p-5 shadow-elevation-base">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="icon-box w-11 h-11 bg-brand-highlight border-brand/30 text-brand">
+              <ChartBar weight="duotone" className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-forest uppercase leading-none">
+                Reports &amp; Exports
+              </h1>
+              <p className="text-charcoal-muted text-xs sm:text-sm mt-1">
+                Complete event participant reporting, team roster summaries, custom attributes &amp; branded A4 PDF output
+              </p>
+            </div>
           </div>
 
           <button
@@ -619,7 +627,7 @@ export default function AdminReports() {
             disabled={loading || exportingKey !== null}
             className="btn-secondary text-xs sm:text-sm py-2.5 px-4 self-start lg:self-auto"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <ArrowsClockwise className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh Data
           </button>
         </div>
@@ -639,8 +647,8 @@ export default function AdminReports() {
                 key={lvl.key}
                 className={`rounded-2xl border p-4 transition-all flex flex-col justify-between gap-3 ${
                   isCurrent
-                    ? 'bg-shell text-[#FFF4E8] border-brand shadow-theme-lg ring-2 ring-brand/40'
-                    : 'bg-cream-surface border-stone hover:border-brand/50'
+                    ? 'bg-shell text-[#FFF4E8] border-brand shadow-elevation-selected ring-2 ring-brand/40'
+                    : 'bg-cream-surface border-stone hover:border-brand/50 shadow-elevation-base'
                 }`}
               >
                 <button
@@ -650,14 +658,14 @@ export default function AdminReports() {
                 >
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${
+                      className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg inline-flex items-center gap-1 ${
                         isCurrent ? 'bg-brand text-white' : 'bg-brand-highlight text-brand-ink'
                       }`}
                     >
-                      <Layers className="w-3 h-3" /> {lvl.badge}
+                      <Stack weight="duotone" className="w-3 h-3" /> {lvl.badge}
                     </span>
                     <span
-                      className={`text-xs font-mono font-bold ${
+                      className={`text-xs font-mono font-bold tabular-nums ${
                         isCurrent ? 'text-brand-light' : 'text-charcoal-muted'
                       }`}
                     >
@@ -691,13 +699,13 @@ export default function AdminReports() {
                         }`}
                       >
                         {busy ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <SpinnerGap className="w-3 h-3 animate-spin" />
                         ) : fmt === 'pdf' ? (
-                          <FileText className="w-3 h-3" />
+                          <FileText weight="duotone" className="w-3 h-3" />
                         ) : fmt === 'xlsx' ? (
-                          <FileSpreadsheet className="w-3 h-3" />
+                          <FileXls weight="duotone" className="w-3 h-3" />
                         ) : (
-                          <Download className="w-3 h-3" />
+                          <DownloadSimple className="w-3 h-3" />
                         )}
                         {fmt === 'pdf' && busy ? `${pdfProgress}%` : fmt}
                       </button>
@@ -723,16 +731,65 @@ export default function AdminReports() {
                 }}
                 className={`px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 transition-colors ${
                   active
-                    ? 'bg-forest text-cream border-forest shadow-sm'
+                    ? 'bg-forest text-cream border-forest shadow-elevation-base'
                     : 'bg-cream-surface text-charcoal border-stone hover:border-forest/50'
                 }`}
               >
-                <rep.icon className={`w-3.5 h-3.5 ${active ? 'text-gold' : 'text-forest'}`} />
+                <rep.icon weight={active ? 'duotone' : 'regular'} className={`w-4 h-4 ${active ? 'text-gold' : 'text-forest'}`} />
                 {rep.label}
               </button>
             );
           })}
         </div>
+
+        {/* Live Data Summary Strip for Reports (strictly real database metrics) */}
+        {!loading && activeLevel !== 'audit' && students.length > 0 && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              {
+                label: 'Dataset Completeness',
+                value: `${students.length} records`,
+                sub: '100% cursor-paginated',
+                icon: UsersThree,
+                tone: 'text-forest',
+              },
+              {
+                label: 'Sports Covered',
+                value: `${new Set(students.map((s) => s.selectedSport).filter(Boolean)).size} active`,
+                sub: `${teams.length} team squad(s)`,
+                icon: Trophy,
+                tone: 'text-brand-ink',
+              },
+              {
+                label: 'E-Pass Readiness',
+                value: `${students.filter((s) => Boolean(s.studentQrCredentialId)).length} / ${students.length}`,
+                sub: `${Math.round((students.filter((s) => Boolean(s.studentQrCredentialId)).length / students.length) * 100)}% QR issued`,
+                icon: ForkKnife,
+                tone: 'text-success',
+              },
+              {
+                label: 'Current View Rows',
+                value: `${reportData.length}`,
+                sub: activeReportMeta.label,
+                icon: ChartBar,
+                tone: 'text-gold-ink',
+              },
+            ].map((item) => (
+              <div key={item.label} className="stat-card py-3 px-4 gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-charcoal-muted">
+                    {item.label}
+                  </span>
+                  <item.icon weight="duotone" className={`w-4 h-4 ${item.tone}`} />
+                </div>
+                <div className={`font-display text-lg sm:text-xl font-bold tabular-nums ${item.tone}`}>
+                  {item.value}
+                </div>
+                <div className="text-[11px] text-charcoal-muted truncate">{item.sub}</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Structured Search & Filters */}
         <div className="card p-3 sm:p-4">
@@ -763,7 +820,7 @@ export default function AdminReports() {
                   <option value="VERIFY_STUDENT_GOODS_QR">E-Pass QR Verification</option>
                   <option value="DELIVER_STUDENT_GOODS">Meal Handover</option>
                   <option value="CORRECT_STUDENT_GOODS_QR">Meal Order Correction</option>
-                  <option value="UPDATE_STUDENT">Student Updates</option>
+                  <option value="UPDATE_STUDENT">Participant Updates</option>
                   <option value="UPDATE_EVENT_SETTINGS">Event Settings</option>
                 </select>
               ) : (
@@ -845,15 +902,20 @@ export default function AdminReports() {
                   <button
                     key={attr}
                     type="button"
+                    aria-pressed={picked}
                     onClick={() => toggleAttribute(attr)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border inline-flex items-center gap-1 transition-colors ${
                       picked
                         ? 'bg-forest/10 border-forest/45 text-forest font-semibold'
                         : 'bg-cream border-stone text-charcoal-muted hover:border-stone-dark'
                     }`}
                   >
-                    {picked ? '✓ ' : '+ '}
-                    {attr}
+                    {picked ? (
+                      <Check weight="bold" className="w-3 h-3" />
+                    ) : (
+                      <Plus className="w-3 h-3" />
+                    )}
+                    <span>{attr}</span>
                   </button>
                 );
               })}
@@ -883,7 +945,7 @@ export default function AdminReports() {
                   disabled={loadingMoreAudit}
                   className="btn-secondary text-xs py-2 px-3"
                 >
-                  {loadingMoreAudit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
+                  {loadingMoreAudit ? <SpinnerGap className="w-3.5 h-3.5 animate-spin" /> : null}
                   Load Next Audit Page
                 </button>
               )}
@@ -893,7 +955,7 @@ export default function AdminReports() {
                 disabled={loading || exportingKey !== null || reportData.length === 0}
                 className="btn-secondary text-xs py-2 px-3"
               >
-                <Download className="w-3.5 h-3.5" /> CSV
+                <DownloadSimple className="w-3.5 h-3.5" /> CSV
               </button>
               <button
                 type="button"
@@ -901,7 +963,7 @@ export default function AdminReports() {
                 disabled={loading || exportingKey !== null || reportData.length === 0}
                 className="btn-secondary text-xs py-2 px-3 border-gold text-gold-ink hover:bg-gold/15"
               >
-                <FileSpreadsheet className="w-3.5 h-3.5" /> Excel
+                <FileXls weight="duotone" className="w-3.5 h-3.5" /> Excel
               </button>
               <button
                 type="button"
@@ -909,7 +971,7 @@ export default function AdminReports() {
                 disabled={loading || exportingKey !== null || reportData.length === 0}
                 className="btn-primary text-xs py-2 px-3.5"
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText weight="duotone" className="w-3.5 h-3.5" />
                 {exportingKey === `${selectedReport}:pdf` ? `A4 PDF (${pdfProgress}%)` : 'Print A4 PDF'}
               </button>
 
@@ -922,7 +984,7 @@ export default function AdminReports() {
                     aria-label="Previous report page"
                     className="p-1.5 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <CaretLeft className="w-4 h-4" />
                   </button>
                   <span className="text-xs text-charcoal font-mono tabular-nums px-1">
                     {safePage}/{totalPages}
@@ -934,22 +996,22 @@ export default function AdminReports() {
                     aria-label="Next report page"
                     className="p-1.5 rounded-lg bg-cream-elevated border border-stone-dark text-charcoal-muted hover:text-forest disabled:opacity-40"
                   >
-                    <ChevronRight className="w-4 h-4" />
+                    <CaretRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[540px] overflow-y-auto">
             {loading ? (
               <TableSkeleton rows={6} cols={5} />
             ) : loadError ? (
               <div className="text-center py-14 px-4">
-                <AlertCircle className="w-10 h-10 text-terracotta mx-auto mb-3" />
+                <WarningCircle weight="duotone" className="w-10 h-10 text-terracotta mx-auto mb-3" />
                 <p className="text-sm text-charcoal font-medium mb-2">{loadError}</p>
                 <button type="button" onClick={handleRefresh} className="btn-secondary text-xs py-2 px-4">
-                  <RefreshCw className="w-3.5 h-3.5" /> Retry
+                  <ArrowsClockwise className="w-3.5 h-3.5" /> Retry
                 </button>
               </div>
             ) : reportData.length === 0 ? (
@@ -958,7 +1020,7 @@ export default function AdminReports() {
               </div>
             ) : (
               <table className="w-full">
-                <thead className="border-b border-stone">
+                <thead className="border-b border-stone sticky top-0 z-10">
                   <tr>
                     {selectedAttributes.map((col) => (
                       <th key={col} className="table-header">

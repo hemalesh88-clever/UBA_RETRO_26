@@ -18,16 +18,16 @@ import {
 } from '../../utils/helpers';
 import {
   QrCode,
-  Download,
-  Loader2,
+  DownloadSimple as Download,
+  SpinnerGap as Loader2,
   Lock,
-  Utensils,
+  ForkKnife as Utensils,
   ShieldCheck,
-  AlertCircle,
-  Dumbbell,
+  WarningCircle as AlertCircle,
+  Barbell as Dumbbell,
   ArrowRight,
-  ShieldAlert,
-} from 'lucide-react';
+  ShieldWarning as ShieldAlert,
+} from '@phosphor-icons/react';
 import BrandLogos from '../ui/BrandLogos';
 
 export default function QrAndGoodsContent() {

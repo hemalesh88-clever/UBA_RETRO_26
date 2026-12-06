@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, RefreshCw, RotateCcw } from 'lucide-react';
+import { Warning, ArrowsClockwise, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { reportClientError } from '../../lib/telemetry';
 import { RETRO_LOGO_PATH, RETRO_WORDMARK_PATH } from './RetroLogo';
 
@@ -44,7 +44,7 @@ export default class ErrorBoundary extends React.Component<
               />
             </div>
             <div className="w-14 h-14 rounded-2xl bg-[#EF4444]/12 border border-[#EF4444]/30 flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="w-7 h-7 text-[#EF4444]" />
+              <Warning weight="duotone" className="w-7 h-7 text-[#EF4444]" />
             </div>
             <h1 className="font-display text-2xl font-bold text-charcoal uppercase mb-2">
               Connection Interrupted
@@ -58,14 +58,14 @@ export default class ErrorBoundary extends React.Component<
                 onClick={() => this.setState({ hasError: false })}
                 className="btn-secondary flex-1 justify-center"
               >
-                <RotateCcw className="w-4 h-4" /> Try Again
+                <ArrowCounterClockwise className="w-4 h-4" /> Try Again
               </button>
               <button
                 type="button"
                 onClick={() => window.location.reload()}
                 className="btn-primary flex-1 justify-center"
               >
-                <RefreshCw className="w-4 h-4" /> Reload Portal
+                <ArrowsClockwise className="w-4 h-4" /> Reload Portal
               </button>
             </div>
           </div>

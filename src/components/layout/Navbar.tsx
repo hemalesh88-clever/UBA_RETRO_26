@@ -2,16 +2,16 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  LogIn,
+  SignIn,
   UserPlus,
-  LayoutDashboard,
-  LogOut,
-  Shield,
+  SquaresFour,
+  SignOut,
+  ShieldCheck,
   Compass,
   Trophy,
-  Award,
-  CalendarClock,
-} from 'lucide-react';
+  Medal,
+  CalendarBlank,
+} from '@phosphor-icons/react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import { clearLocalSessionId } from '../../lib/firestore';
@@ -30,8 +30,8 @@ const SECTION_LINKS = [
 const MOBILE_SECTION_LINKS = [
   { id: 'sports', label: 'Sports', icon: Trophy },
   { id: 'partner', label: 'Partner', icon: Compass },
-  { id: 'schedule', label: 'Programme', icon: CalendarClock },
-  { id: 'rewards', label: 'Pass', icon: Award },
+  { id: 'schedule', label: 'Programme', icon: CalendarBlank },
+  { id: 'rewards', label: 'Pass', icon: Medal },
 ] as const;
 
 export default function Navbar() {
@@ -203,7 +203,7 @@ export default function Navbar() {
                       : 'border border-brand-light/60 bg-white/10 hover:bg-white/20 text-[#FFF4E8]'
                   }`}
                 >
-                  {isAdmin ? <Shield className="w-4 h-4 text-brand" /> : <LayoutDashboard className="w-4 h-4 text-brand" />}
+                  {isAdmin ? <ShieldCheck className="w-4 h-4 text-brand" /> : <SquaresFour className="w-4 h-4 text-brand" />}
                   {isAdmin ? 'Admin Console' : 'Dashboard'}
                 </Link>
                 <button
@@ -215,7 +215,7 @@ export default function Navbar() {
                       : 'text-[#FFF4E8]/85 hover:text-white hover:bg-white/10'
                   }`}
                 >
-                  <LogOut className="w-4 h-4" />
+                  <SignOut className="w-4 h-4" />
                   Sign Out
                 </button>
               </>
@@ -229,7 +229,7 @@ export default function Navbar() {
                       : 'border-2 border-[#FFF4E8]/75 bg-[#0B0F14]/55 hover:bg-white/15 text-[#FFF4E8]'
                   }`}
                 >
-                  <LogIn className="w-4 h-4" />
+                  <SignIn className="w-4 h-4" />
                   Login
                 </Link>
                 <Link
@@ -252,15 +252,15 @@ export default function Navbar() {
               <>
                 <Link
                   to={isAdmin ? '/admin' : '/dashboard'}
-                  aria-label={isAdmin ? 'Admin Console' : 'Student Dashboard'}
-                  title={isAdmin ? 'Admin Console' : 'Student Dashboard'}
+                  aria-label={isAdmin ? 'Admin Console' : 'Participant Dashboard'}
+                  title={isAdmin ? 'Admin Console' : 'Participant Dashboard'}
                   className={`w-10 h-10 inline-flex items-center justify-center rounded-full border active:scale-[0.97] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                     solidBar
                       ? 'border-brand/55 bg-brand-highlight hover:bg-brand-surfaceHover text-brand-ink'
                       : 'border-brand-light/60 bg-white/10 hover:bg-white/20 text-brand-light'
                   }`}
                 >
-                  {isAdmin ? <Shield className="w-[18px] h-[18px]" /> : <LayoutDashboard className="w-[18px] h-[18px]" />}
+                  {isAdmin ? <ShieldCheck className="w-[18px] h-[18px]" /> : <SquaresFour className="w-[18px] h-[18px]" />}
                 </Link>
                 <button
                   type="button"
@@ -273,7 +273,7 @@ export default function Navbar() {
                       : 'border-[#FFF4E8]/35 bg-[#0B0F14]/45 hover:bg-white/15 text-[#FFF4E8]'
                   }`}
                 >
-                  <LogOut className="w-[18px] h-[18px]" />
+                  <SignOut className="w-[18px] h-[18px]" />
                 </button>
               </>
             ) : (
@@ -288,7 +288,7 @@ export default function Navbar() {
                       : 'border-2 border-[#FFF4E8]/75 bg-[#0B0F14]/55 hover:bg-white/15 text-[#FFF4E8]'
                   }`}
                 >
-                  <LogIn className="w-[18px] h-[18px]" />
+                  <SignIn className="w-[18px] h-[18px]" />
                 </Link>
                 <Link
                   to="/register"

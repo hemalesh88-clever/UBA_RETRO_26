@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Dumbbell, Loader2, Lock, UserCheck, Users, X } from 'lucide-react';
+import {
+  Check,
+  Barbell as Dumbbell,
+  SpinnerGap as Loader2,
+  Lock,
+  UserCheck,
+  UsersThree as Users,
+  X,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import { changeStudentSport } from '../../lib/firestore';
 import { getOfficialSportAllocationSpec } from '../../data/officialSports';

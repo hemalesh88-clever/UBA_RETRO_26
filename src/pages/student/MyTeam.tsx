@@ -29,25 +29,25 @@ import {
 } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 import {
-  AlertCircle,
-  Users,
+  WarningCircle as AlertCircle,
+  UsersThree as Users,
   Copy,
   Check,
   QrCode,
   Crown,
-  UserX,
-  Loader2,
-  LogOut,
+  UserMinus as UserX,
+  SpinnerGap as Loader2,
+  SignOut as LogOut,
   UserPlus,
   Bell,
   Clock,
-  Download,
-  RefreshCw,
+  DownloadSimple as Download,
+  ArrowsClockwise as RefreshCw,
   X,
   ShieldCheck,
   UserCheck,
-  Edit2,
-} from 'lucide-react';
+  PencilSimple as Edit2,
+} from '@phosphor-icons/react';
 import BrandLogos from '../../components/ui/BrandLogos';
 import ChangeSportModal from '../../components/student/ChangeSportModal';
 import StudentLayout from '../../components/layout/StudentLayout';

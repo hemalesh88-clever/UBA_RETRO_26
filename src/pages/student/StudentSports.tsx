@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Dumbbell,
+  Barbell as Dumbbell,
   CheckCircle,
-  Sparkles,
+  Sparkle as Sparkles,
   ArrowRight,
   UserCheck,
-  Users,
-  Loader2,
+  UsersThree as Users,
+  SpinnerGap as Loader2,
   Lock,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import StudentLayout from '../../components/layout/StudentLayout';
 import ChangeSportModal from '../../components/student/ChangeSportModal';

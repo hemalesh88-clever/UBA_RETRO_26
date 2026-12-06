@@ -69,13 +69,20 @@
     --rgb-info: 14 165 233;   /* #0EA5E9 */
     --rgb-error: 220 38 38;   /* Crisp high-contrast error */
 
-    /* ── Light Mode Shadows ──────────────────────────────────────────────────── */
-    --shadow-sm: 0 2px 8px rgba(31, 31, 31, 0.06);
+    /* ── Light Mode Shadows & Elevation Scale ────────────────────────────────── */
+    --shadow-sm: 0 1px 3px rgba(31, 31, 31, 0.05), 0 4px 12px rgba(31, 31, 31, 0.04);
     --shadow-md: 0 6px 20px rgba(31, 31, 31, 0.09);
     --shadow-lg: 0 12px 36px rgba(31, 31, 31, 0.12);
     --shadow-accent: 0 6px 20px rgba(255, 106, 0, 0.16);
-    --shadow-glow: 0 0 24px rgba(255, 106, 0, 0.12);
-    --shadow-glow-strong: 0 10px 28px rgba(255, 106, 0, 0.22);
+    --shadow-glow: 0 8px 24px rgba(255, 106, 0, 0.14);
+    --shadow-glow-strong: 0 12px 30px rgba(255, 106, 0, 0.24);
+    --elevation-base: 0 1px 3px rgba(31, 31, 31, 0.05), 0 4px 14px rgba(31, 31, 31, 0.04);
+    --elevation-interactive: 0 10px 26px rgba(31, 31, 31, 0.09), 0 0 0 1px rgba(255, 106, 0, 0.22);
+    --elevation-selected: 0 8px 24px rgba(255, 106, 0, 0.14), 0 0 0 2px rgba(255, 106, 0, 0.45);
+    --elevation-floating: 0 14px 36px rgba(31, 31, 31, 0.14), 0 2px 8px rgba(31, 31, 31, 0.06);
+    --radius-card: 1rem;
+    --radius-card-featured: 1.5rem;
+    --radius-nested: calc(var(--radius-card) - 6px);
     --color-shadow: var(--shadow-md);
 
     /* ── Semantic Aliases Mapped for Application Utility Classes ─────────────── */
@@ -173,13 +180,17 @@
     --glass-border: rgba(255, 164, 71, 0.24);
     --surface-highlight-inset: inset 0 1px 0 rgba(255, 244, 232, 0.07);
 
-    /* ── Dark Mode Shadows ───────────────────────────────────────────────────── */
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.20);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.28);
-    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.36);
-    --shadow-accent: 0 6px 24px rgba(255, 106, 0, 0.14);
-    --shadow-glow: 0 0 24px rgba(255, 106, 0, 0.12);
-    --shadow-glow-strong: 0 10px 32px rgba(255, 106, 0, 0.24);
+    /* ── Dark Mode Shadows & Elevation Scale ─────────────────────────────────── */
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.22);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.30);
+    --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.40);
+    --shadow-accent: 0 6px 24px rgba(255, 106, 0, 0.16);
+    --shadow-glow: 0 8px 24px rgba(255, 106, 0, 0.16);
+    --shadow-glow-strong: 0 12px 34px rgba(255, 106, 0, 0.26);
+    --elevation-base: 0 2px 6px rgba(0, 0, 0, 0.24), 0 8px 20px rgba(0, 0, 0, 0.18);
+    --elevation-interactive: 0 12px 30px rgba(0, 0, 0, 0.36), 0 0 0 1px rgba(255, 164, 71, 0.28);
+    --elevation-selected: 0 10px 28px rgba(255, 106, 0, 0.20), 0 0 0 2px rgba(255, 164, 71, 0.50);
+    --elevation-floating: 0 18px 46px rgba(0, 0, 0, 0.48), 0 2px 10px rgba(0, 0, 0, 0.28);
     --color-shadow: var(--shadow-md);
 
     /* ── Semantic Aliases Mapped for Dark Surfaces ───────────────────────────── */
@@ -307,23 +318,81 @@
 
   .card,
   .card-hover {
-    box-shadow: var(--shadow-sm), var(--surface-highlight-inset);
+    box-shadow: var(--elevation-base), var(--surface-highlight-inset);
     background-image: var(--gradient-card-light);
-    @apply bg-cream-surface border border-stone rounded-2xl p-3.5 sm:p-5 md:p-6 min-w-0;
+    border-radius: var(--radius-card);
+    @apply bg-cream-surface border border-stone p-3.5 sm:p-5 md:p-6 min-w-0;
   }
 
   .dark .card,
   .dark .card-hover {
-    background-image: linear-gradient(170deg, rgba(28, 38, 51, 0.65) 0%, rgba(21, 28, 38, 0.95) 100%);
+    background-image: linear-gradient(170deg, rgba(28, 38, 51, 0.72) 0%, rgba(21, 28, 38, 0.96) 100%);
   }
 
   .card-hover {
-    @apply hover:-translate-y-0.5 hover:border-brand/55 hover:shadow-theme-glow active:translate-y-0 active:scale-[0.995] transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out;
+    @apply hover:-translate-y-0.5 hover:border-brand/55 active:translate-y-0 active:scale-[0.995] transition-[border-color,box-shadow,transform,background-color] duration-200 ease-out;
+  }
+
+  .card-hover:hover {
+    box-shadow: var(--elevation-interactive), var(--surface-highlight-inset);
+  }
+
+  .card-selected {
+    box-shadow: var(--elevation-selected), var(--surface-highlight-inset);
+    @apply border-brand bg-cream-surface;
+  }
+
+  .floating-surface {
+    box-shadow: var(--elevation-floating), var(--surface-highlight-inset);
+    @apply bg-cream-surface border border-stone rounded-2xl;
+  }
+
+  /* Quiet layered administrative canvas with restrained warm depth & micro-grid */
+  .admin-workspace-bg {
+    background-color: #FAF6F1;
+    background-image:
+      radial-gradient(ellipse at 92% 4%, rgba(255, 164, 71, 0.11), transparent 42%),
+      radial-gradient(ellipse at 12% 88%, rgba(255, 106, 0, 0.06), transparent 46%),
+      radial-gradient(rgba(164, 61, 0, 0.055) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
+  }
+
+  .dark .admin-workspace-bg {
+    background-color: #090D12;
+    background-image:
+      radial-gradient(ellipse at 90% 6%, rgba(255, 106, 0, 0.11), transparent 44%),
+      radial-gradient(ellipse at 14% 92%, rgba(246, 196, 83, 0.06), transparent 48%),
+      radial-gradient(rgba(255, 244, 232, 0.035) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
+  }
+
+  /* Vibrant, welcoming event-oriented participant workspace background */
+  .participant-workspace-bg {
+    background-color: #FFF4E8;
+    background-image:
+      radial-gradient(ellipse at 85% 4%, rgba(255, 106, 0, 0.14), transparent 46%),
+      radial-gradient(ellipse at 8% 36%, rgba(255, 193, 7, 0.11), transparent 44%),
+      radial-gradient(ellipse at 65% 94%, rgba(255, 164, 71, 0.12), transparent 50%);
+  }
+
+  .dark .participant-workspace-bg {
+    background-color: #0B0F15;
+    background-image:
+      radial-gradient(ellipse at 86% 6%, rgba(255, 106, 0, 0.18), transparent 48%),
+      radial-gradient(ellipse at 10% 42%, rgba(246, 196, 83, 0.09), transparent 46%),
+      radial-gradient(ellipse at 70% 94%, rgba(216, 67, 21, 0.10), transparent 52%);
+  }
+
+  .icon-box {
+    border-radius: var(--radius-nested);
+    box-shadow: var(--surface-highlight-inset);
+    @apply flex items-center justify-center flex-shrink-0 border;
   }
 
   .card-featured {
-    box-shadow: var(--shadow-lg), var(--surface-highlight-inset), var(--shadow-glow);
-    @apply rounded-3xl border border-brand/35 dark:border-brand-light/35 min-w-0;
+    box-shadow: var(--elevation-floating), var(--surface-highlight-inset), var(--shadow-glow);
+    border-radius: var(--radius-card-featured);
+    @apply border border-brand/35 dark:border-brand-light/35 min-w-0;
     background-image: var(--gradient-warm-surface);
   }
 
@@ -382,8 +451,18 @@
   }
 
   .stat-card {
-    box-shadow: var(--shadow-sm), var(--surface-highlight-inset);
-    @apply bg-cream-surface border border-stone rounded-2xl p-3.5 sm:p-5 flex flex-col gap-1.5 hover:shadow-theme-glow hover:-translate-y-0.5 hover:border-brand/50 min-w-0 transition-[border-color,box-shadow,transform] duration-200 ease-out;
+    box-shadow: var(--elevation-base), var(--surface-highlight-inset);
+    background-image: var(--gradient-card-light);
+    border-radius: var(--radius-card);
+    @apply bg-cream-surface border border-stone p-3.5 sm:p-5 flex flex-col gap-1.5 hover:-translate-y-0.5 hover:border-brand/50 min-w-0 transition-[border-color,box-shadow,transform] duration-200 ease-out;
+  }
+
+  .dark .stat-card {
+    background-image: linear-gradient(170deg, rgba(28, 38, 51, 0.72) 0%, rgba(21, 28, 38, 0.96) 100%);
+  }
+
+  .stat-card:hover {
+    box-shadow: var(--elevation-interactive), var(--surface-highlight-inset);
   }
 
   .badge,

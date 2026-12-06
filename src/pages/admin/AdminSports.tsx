@@ -22,15 +22,15 @@ import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import SportIcon from '../../components/ui/SportIcon';
 import {
   Plus,
-  Edit2,
-  Trash2,
-  Loader2,
+  PencilSimple as Edit2,
+  Trash as Trash2,
+  SpinnerGap as Loader2,
   X,
   Check,
-  Sparkles,
+  Sparkle as Sparkles,
   UserCheck,
-  Settings2,
-} from 'lucide-react';
+  GearSix as Settings2,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 
 const emptySport: Omit<SportData, 'id'> = {

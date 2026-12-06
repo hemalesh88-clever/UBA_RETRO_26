@@ -8,23 +8,23 @@ import {
   useSpring,
 } from 'framer-motion';
 import {
-  AlertTriangle,
+  Warning as AlertTriangle,
   ArrowRight,
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
+  CalendarBlank as Calendar,
+  CheckCircle as CheckCircle2,
+  CaretDown as ChevronDown,
   Clock,
-  HelpCircle,
+  Question as HelpCircle,
   Lock,
   QrCode,
-  Rotate3d,
+  Cube as Rotate3d,
   ShieldCheck,
-  Sparkles,
+  Sparkle as Sparkles,
   Trophy,
   UserCheck,
-  Users,
+  UsersThree as Users,
   X,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import Navbar from '../components/layout/Navbar';
 import PartnerSponsorSection from '../components/landing/PartnerSponsorSection';
 import BrandLogos from '../components/ui/BrandLogos';

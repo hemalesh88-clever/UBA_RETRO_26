@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Edit2,
-  Loader2,
-  Mail,
+  PencilSimple as Edit2,
+  SpinnerGap as Loader2,
+  EnvelopeSimple as Mail,
   Phone,
-  Save,
+  FloppyDisk as Save,
   UserCheck,
-  Users,
-  Calendar,
-} from 'lucide-react';
+  UsersThree as Users,
+  CalendarBlank as Calendar,
+} from '@phosphor-icons/react';
 import toast from 'react-hot-toast';
 import { updateOwnParticipantProfile } from '../../lib/firestore';
 import StudentLayout from '../../components/layout/StudentLayout';
@@ -97,7 +97,7 @@ export default function StudentProfilePage() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#FFF4E8]/85 mt-1 min-w-0">
                   <span className="inline-flex items-center gap-1.5 min-w-0 break-all">
                     <Mail className="w-3.5 h-3.5 text-brand-light flex-shrink-0" />
-                    {studentProfile?.email || user?.email}
+                    {studentProfile?.email || user?.email || 'No email on file'}
                   </span>
                   {studentProfile?.mobile && (
                     <span className="inline-flex items-center gap-1.5 flex-shrink-0 tabular-nums">
