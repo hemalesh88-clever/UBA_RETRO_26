@@ -15,11 +15,11 @@ import {
   ForkKnife,
 } from '@phosphor-icons/react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { getAllSportsAdmin, getAllStudentsComplete, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
-import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
+import { getAllSportsAdmin, getAllStudentsComplete, getTeamsByStatus } from '../../lib/firestore';
+import { useAppStore, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { calculateSportsAllocations } from '../../data/officialSports';
-import { formatDateTime, getSportName } from '../../utils/helpers';
+import { getSportName } from '../../utils/helpers';
 import { formatGoodsSummary } from '../../data/officialGoods';
 
 const AdminOverviewCharts = lazy(() => import('../../components/admin/AdminOverviewCharts'));
@@ -29,7 +29,6 @@ export default function AdminDashboard() {
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [teams, setTeams] = useState<TeamData[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
-  const [recentAudit, setRecentAudit] = useState<AuditLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -39,16 +38,14 @@ export default function AdminDashboard() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [studentsRes, sportsRes, teamsRes, auditRes] = await Promise.all([
+      const [studentsRes, sportsRes, teamsRes] = await Promise.all([
         getAllStudentsComplete(force),
         getAllSportsAdmin(),
         getTeamsByStatus(undefined, true),
-        getAuditLogs(6, force),
       ]);
       setStudents(studentsRes.students);
       setSports(sportsRes);
       setTeams(teamsRes);
-      setRecentAudit(auditRes);
     } catch (err) {
       console.error('Dashboard load error:', err);
       setLoadError('Unable to load all live overview metrics cleanly. Check your connection and retry.');
@@ -63,14 +60,12 @@ export default function AdminDashboard() {
       getAllStudentsComplete(),
       getAllSportsAdmin(),
       getTeamsByStatus(undefined, true),
-      getAuditLogs(6),
     ])
-      .then(([studentsRes, sportsRes, teamsRes, auditRes]) => {
+      .then(([studentsRes, sportsRes, teamsRes]) => {
         if (!active) return;
         setStudents(studentsRes.students);
         setSports(sportsRes);
         setTeams(teamsRes);
-        setRecentAudit(auditRes);
         setLoadError(null);
       })
       .catch((err) => {
@@ -504,43 +499,6 @@ export default function AdminDashboard() {
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
-
-        {/* Immutable Recent Audit Log Feed */}
-        <div className="card p-0 overflow-hidden">
-          <div className="p-5 border-b border-stone flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-forest font-display text-lg uppercase">Recent Immutable Audit Trail</h2>
-              <p className="text-xs text-charcoal-muted">
-                Append-only verification, meal handover, correction, and admin activity log
-              </p>
-            </div>
-            <Link to="/admin/reports?tab=audit" className="text-xs text-forest font-semibold hover:underline whitespace-nowrap">
-              Open Full Audit Trail →
-            </Link>
-          </div>
-          <div className="divide-y divide-stone/70">
-            {recentAudit.length === 0 ? (
-              <div className="px-5 py-6 text-xs text-charcoal-muted text-center">
-                No audit events recorded yet.
-              </div>
-            ) : (
-              recentAudit.map((entry) => (
-                <div key={entry.id} className="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-brand-ink">{entry.action}</span>
-                      <span className="font-mono text-charcoal-muted truncate">{entry.target}</span>
-                    </div>
-                    <div className="text-charcoal mt-1 truncate">{entry.summary}</div>
-                  </div>
-                  <div className="text-[11px] text-charcoal-muted whitespace-nowrap flex-shrink-0">
-                    {formatDateTime(entry.timestamp)}
-                  </div>
-                </div>
-              ))
-            )}
           </div>
         </div>
       </div>
