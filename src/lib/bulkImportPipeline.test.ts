@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildVerifiablePassPackage,
   normalizeIndianPhone,
   normalizeParticipantName,
   normalizeSportLabel,
@@ -107,6 +108,11 @@ describe('Bulk Participant Import Pipeline', () => {
       mapped: true,
       sportId: 'athletics',
       metaTag: '9',
+    });
+    expect(normalizeSportLabel('atheletics')).toMatchObject({
+      mapped: true,
+      sportId: 'athletics',
+      metaTag: '',
     });
     expect(normalizeSportLabel('Athletes [7]')).toMatchObject({
       mapped: true,
@@ -249,5 +255,15 @@ describe('Bulk Participant Import Pipeline', () => {
     expect(rerun.summary.totals.createParticipants).toBe(0);
     expect(rerun.summary.totals.updateParticipants).toBe(610);
     expect((db.store.get(samplePath)?.purchasedGoods as unknown[])).toHaveLength(1);
+
+    const passPkg = buildVerifiablePassPackage({
+      uid: 'ptp_austin_demo',
+      name: 'Austin Joshua M',
+      mobile: '9344208046',
+      selectedSport: 'athletics',
+    });
+    expect(passPkg.email).toBe('austinjoshuam.8046@retro26-event.in');
+    expect(passPkg.goodsHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(passPkg.credId).toBe('qr_ptp_austin_demo');
   });
 });

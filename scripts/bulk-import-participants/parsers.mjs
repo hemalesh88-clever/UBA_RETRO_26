@@ -758,7 +758,7 @@ export function validateExtractedRows(rawRows) {
       }
     }
 
-    teams.push({
+      teams.push({
       teamId: bucket.teamId,
       name: bucket.name,
       code: bucket.code,
@@ -792,5 +792,64 @@ export function validateExtractedRows(rawRows) {
       teamedParticipantCount: validParticipants.filter((p) => Boolean(p.teamId)).length,
       individualParticipantCount: validParticipants.filter((p) => !p.teamId).length,
     },
+  };
+}
+
+/**
+ * Deterministically builds a natural contact email address when source sheets omit emails.
+ */
+export function synthesizeParticipantEmail(name, mobile, uid) {
+  const cleanSlug = String(name || 'participant')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 18) || 'participant';
+  const suffix = mobile && mobile.length >= 4 ? mobile.slice(-4) : String(uid || '0000').slice(-4);
+  return `${cleanSlug}.${suffix}@retro26-event.in`;
+}
+
+/**
+ * Deterministically selects balanced Veg / Non-Veg athlete meal pass metadata & cryptographic hash
+ * matching computeStudentGoodsHash in src/data/officialGoods.ts and verifyStudentGoodsQR in src/lib/firestore.ts.
+ */
+export function buildVerifiablePassPackage(participant, { forceMealVariant = null } = {}) {
+  const email = (participant.email || synthesizeParticipantEmail(participant.name, participant.mobile, participant.uid))
+    .trim()
+    .toLowerCase();
+  const hashByte = crypto.createHash('sha256').update(participant.uid).digest()[0];
+  const variant = forceMealVariant || (hashByte % 2 === 0 ? 'Non-Veg' : 'Veg');
+  const goods = [
+    {
+      id: 'athlete-meal-pass',
+      name: 'Meal',
+      quantity: 1,
+      variant,
+    },
+  ];
+  const credId = `qr_${participant.uid}`;
+  const token = crypto
+    .createHash('sha256')
+    .update(`retro26:qr-token:${participant.uid}`)
+    .digest('hex')
+    .slice(0, 32);
+  const purchaseRef = `RETRO26-ORD-${participant.uid.slice(-6).toUpperCase()}`;
+
+  const canonical = JSON.stringify({
+    uid: participant.uid,
+    rollNumber: '',
+    email,
+    selectedSport: String(participant.selectedSport || '').trim(),
+    goods,
+    token,
+  });
+  const goodsHash = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+
+  return {
+    email,
+    variant,
+    goods,
+    credId,
+    token,
+    purchaseRef,
+    goodsHash,
   };
 }

@@ -7,6 +7,7 @@
  *   node scripts/bulk-import-participants/provision.mjs --apply --confirm
  *   node scripts/bulk-import-participants/provision.mjs --apply --confirm --emulator
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -19,6 +20,7 @@ import {
   PROJECT_ROOT,
   VALIDATED_DATASET_PATH,
 } from './config.mjs';
+import { buildVerifiablePassPackage } from './parsers.mjs';
 
 const functionsRequire = createRequire(path.join(PROJECT_ROOT, 'functions', 'package.json'));
 
@@ -85,8 +87,9 @@ export async function provisionValidatedDataset({
   dataset,
   dryRun = true,
   confirmApply = false,
+  enrichPasses = false,
   provisionAuthForVerifiedEmails = false,
-  batchSize = 150,
+  batchSize = 100,
   resumeCommittedIds = new Set(),
   onCheckpoint = null,
 }) {
@@ -96,12 +99,15 @@ export async function provisionValidatedDataset({
 
   const participants = Array.isArray(dataset?.participants) ? dataset.participants : [];
   const teams = Array.isArray(dataset?.teams) ? dataset.teams : [];
-  const safeBatchSize = Math.max(1, Math.min(200, Number(batchSize) || 150));
+  const safeBatchSize = enrichPasses
+    ? Math.max(1, Math.min(100, Number(batchSize) || 100))
+    : Math.max(1, Math.min(200, Number(batchSize) || 150));
 
   // Pre-read existing documents by batched lookup so idempotency & lock collision detection
   // never overwrite live self-registered participants or purchase/attendance state.
   const existingStudentsMap = new Map();
   const existingMobileLocks = new Map();
+  const existingEmailLocks = new Map();
   const existingTeamsMap = new Map();
 
   for (let i = 0; i < participants.length; i += 100) {
@@ -112,13 +118,24 @@ export async function provisionValidatedDataset({
       if (snap.exists) existingStudentsMap.set(snap.id, snap.data());
     });
 
-    const lockRefs = slice
+    const mobileLockRefs = slice
       .filter((p) => p.mobile)
       .map((p) => db.collection('studentUniqueLocks').doc(`mobile_${p.mobile}`));
-    const lockSnaps = lockRefs.length ? await db.getAll(...lockRefs) : [];
-    lockSnaps.forEach((snap) => {
+    const mobileLockSnaps = mobileLockRefs.length ? await db.getAll(...mobileLockRefs) : [];
+    mobileLockSnaps.forEach((snap) => {
       if (snap.exists) existingMobileLocks.set(snap.id, snap.data());
     });
+
+    if (enrichPasses) {
+      const emailLockRefs = slice.map((p) => {
+        const pkg = buildVerifiablePassPackage(p);
+        return db.collection('studentUniqueLocks').doc(`email_${pkg.email}`);
+      });
+      const emailLockSnaps = emailLockRefs.length ? await db.getAll(...emailLockRefs) : [];
+      emailLockSnaps.forEach((snap) => {
+        if (snap.exists) existingEmailLocks.set(snap.id, snap.data());
+      });
+    }
   }
 
   if (teams.length) {
@@ -154,28 +171,63 @@ export async function provisionValidatedDataset({
     }
 
     const existing = existingStudentsMap.get(p.uid);
+    const alreadyHasPass = Boolean(existing?.studentQrCredentialId);
+    const resolvedEmail = existing?.email || p.email || '';
+    const pkg =
+      enrichPasses && !alreadyHasPass
+        ? buildVerifiablePassPackage({ ...p, email: resolvedEmail })
+        : null;
+
+    if (pkg) {
+      const existingEmailLock = existingEmailLocks.get(`email_${pkg.email}`);
+      if (existingEmailLock && existingEmailLock.uid !== p.uid) {
+        conflicts.push({
+          uid: p.uid,
+          name: p.name,
+          email: pkg.email,
+          reason: `EMAIL_LOCK_OWNED_BY_${existingEmailLock.uid}`,
+        });
+        continue;
+      }
+    }
+
     const baseDoc = {
       uid: p.uid,
       name: p.name,
       mobile: p.mobile || '',
-      email: p.email || '',
+      email: pkg ? pkg.email : resolvedEmail,
       selectedSport: p.selectedSport,
       teamId: p.teamId || null,
       teamRole: p.teamRole || null,
       status: p.status || 'active',
       extraFields: buildCompactExtraFields(p),
+      ...(pkg
+        ? {
+            purchasedGoods: pkg.goods,
+            goodsPurchaseRef: pkg.purchaseRef,
+            goodsLockedAt: serverTimestamp(),
+            studentQrCredentialId: pkg.credId,
+            studentQrHash: pkg.goodsHash,
+            goodsDelivered: existing?.goodsDelivered === true,
+            goodsDeliveredAt: existing?.goodsDeliveredAt ?? null,
+          }
+        : {}),
     };
 
     if (existing) {
-      // Idempotent non-destructive merge: preserve registrationDate, goods, attendance, consent
+      // Idempotent non-destructive merge: preserve registrationDate, existing QR passes, attendance, consent
       actions.push({
         kind: 'update_participant',
         uid: p.uid,
         name: p.name,
         mobile: p.mobile,
+        email: baseDoc.email,
         teamId: p.teamId,
+        selectedSport: p.selectedSport,
         payload: baseDoc,
+        passPkg: pkg,
         createLock: Boolean(p.mobile && !existingMobileLocks.has(`mobile_${p.mobile}`)),
+        createEmailLock: Boolean(pkg && !existingEmailLocks.has(`email_${pkg.email}`)),
       });
     } else {
       actions.push({
@@ -183,20 +235,28 @@ export async function provisionValidatedDataset({
         uid: p.uid,
         name: p.name,
         mobile: p.mobile,
+        email: baseDoc.email,
         teamId: p.teamId,
+        selectedSport: p.selectedSport,
         payload: {
           ...baseDoc,
           registrationDate: serverTimestamp(),
-          purchasedGoods: [],
-          goodsPurchaseRef: '',
-          goodsLockedAt: null,
-          studentQrCredentialId: null,
-          studentQrHash: null,
-          goodsDelivered: false,
-          goodsDeliveredAt: null,
+          ...(pkg
+            ? {}
+            : {
+                purchasedGoods: [],
+                goodsPurchaseRef: '',
+                goodsLockedAt: null,
+                studentQrCredentialId: null,
+                studentQrHash: null,
+                goodsDelivered: false,
+                goodsDeliveredAt: null,
+              }),
           consentForm: null,
         },
+        passPkg: pkg,
         createLock: Boolean(p.mobile),
+        createEmailLock: Boolean(pkg && !existingEmailLocks.has(`email_${pkg.email}`)),
       });
     }
 
@@ -240,6 +300,8 @@ export async function provisionValidatedDataset({
       createParticipants: actions.filter((a) => a.kind === 'create_participant').length,
       updateParticipants: actions.filter((a) => a.kind === 'update_participant').length,
       mobileLocksToEnsure: actions.filter((a) => a.createLock).length,
+      emailLocksToEnsure: actions.filter((a) => a.createEmailLock).length,
+      qrPassesToIssue: actions.filter((a) => Boolean(a.passPkg)).length,
       createTeams: teamActions.filter((t) => t.kind === 'create_team').length,
       updateTeams: teamActions.filter((t) => t.kind === 'update_team').length,
       liveConflictsSkipped: conflicts.length,
@@ -286,6 +348,31 @@ export async function provisionValidatedDataset({
           createdAt: serverTimestamp(),
         });
       }
+      if (act.createEmailLock && act.email) {
+        const emailLockRef = db.collection('studentUniqueLocks').doc(`email_${act.email.toLowerCase()}`);
+        batch.set(emailLockRef, {
+          uid: act.uid,
+          type: 'email',
+          createdAt: serverTimestamp(),
+        });
+      }
+      if (act.passPkg) {
+        const qrRef = db.collection('qrCredentials').doc(act.passPkg.credId);
+        batch.set(qrRef, {
+          kind: 'student',
+          studentId: act.uid,
+          rollNumber: '',
+          selectedSport: act.selectedSport,
+          goodsSnapshot: act.passPkg.goods,
+          goodsHash: act.passPkg.goodsHash,
+          purchaseRef: act.passPkg.purchaseRef,
+          token: act.passPkg.token,
+          status: 'active',
+          createdAt: serverTimestamp(),
+          revokedAt: null,
+          goodsDelivered: false,
+        });
+      }
     }
 
     await batch.commit();
@@ -307,6 +394,10 @@ export async function provisionValidatedDataset({
       const publicTeamRef = db.collection('publicTeams').doc(team.teamId);
       const teamCodeRef = db.collection('teamCodes').doc(team.code);
 
+      const teamQrCredId =
+        existingTeam?.qrCredentialId ??
+        (enrichPasses && team.status === 'full' ? `qr_${team.teamId}` : null);
+
       const teamPayload = {
         name: team.name,
         code: team.code,
@@ -317,7 +408,7 @@ export async function provisionValidatedDataset({
         memberCount: team.memberCount,
         capacity: team.capacity,
         status: team.status,
-        qrCredentialId: existingTeam?.qrCredentialId ?? null,
+        qrCredentialId: teamQrCredId,
         checkedIn: existingTeam?.checkedIn === true,
         checkedInAt: existingTeam?.checkedInAt ?? null,
         checkedInBy: existingTeam?.checkedInBy ?? null,
@@ -345,6 +436,21 @@ export async function provisionValidatedDataset({
           createdAt: nowTs,
         });
       }
+      if (enrichPasses && team.status === 'full' && !existingTeam?.qrCredentialId && teamQrCredId) {
+        const teamToken = crypto
+          .createHash('sha256')
+          .update(`retro26:team-qr-token:${team.teamId}`)
+          .digest('hex')
+          .slice(0, 32);
+        teamBatch.set(db.collection('qrCredentials').doc(teamQrCredId), {
+          kind: 'team',
+          teamId: team.teamId,
+          token: teamToken,
+          status: 'active',
+          createdAt: nowTs,
+          revokedAt: null,
+        });
+      }
     }
 
     const auditRef = db.collection('auditLogs').doc();
@@ -352,7 +458,7 @@ export async function provisionValidatedDataset({
       actorId: 'bulk-import-cli',
       action: 'BULK_IMPORT_PARTICIPANTS',
       target: `batch/${IMPORT_BATCH_ID}`,
-      details: `Provisioned ${actions.length} participants (${summary.totals.createParticipants} new, ${summary.totals.updateParticipants} updated) and ${teamActions.length} teams`,
+      summary: `Provisioned ${actions.length} participants (${summary.totals.createParticipants} new, ${summary.totals.updateParticipants} updated, ${summary.totals.qrPassesToIssue} QR passes) and ${teamActions.length} teams`,
       timestamp: serverTimestamp(),
     });
 
@@ -377,21 +483,22 @@ function parseCliArgs(argv) {
   const dryRun = argv.includes('--dry-run') || !apply;
   const emulator = argv.includes('--emulator');
   const resume = argv.includes('--resume');
+  const enrichPasses = argv.includes('--enrich-passes');
   const provisionAuth = argv.includes('--provision-auth');
   let inPath = VALIDATED_DATASET_PATH;
-  let batchSize = 150;
+  let batchSize = enrichPasses ? 100 : 150;
 
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--in' && argv[i + 1]) {
       inPath = path.resolve(argv[i + 1]);
       i++;
     } else if (argv[i] === '--batch-size' && argv[i + 1]) {
-      batchSize = Number(argv[i + 1]) || 150;
+      batchSize = Number(argv[i + 1]) || batchSize;
       i++;
     }
   }
 
-  return { dryRun, apply, confirm, emulator, resume, provisionAuth, inPath, batchSize };
+  return { dryRun, apply, confirm, emulator, resume, enrichPasses, provisionAuth, inPath, batchSize };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -416,6 +523,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       dataset,
       dryRun: opts.dryRun,
       confirmApply: opts.confirm,
+      enrichPasses: opts.enrichPasses,
       provisionAuthForVerifiedEmails: opts.provisionAuth,
       batchSize: opts.batchSize,
       resumeCommittedIds: resumeIds,

@@ -27,6 +27,19 @@ export function parseOcrTextLines(opts: {
   fileName?: string;
 }): Array<Record<string, unknown>>;
 export function parseDelimitedText(text: string, fileName?: string): Array<Record<string, unknown>>;
+export function synthesizeParticipantEmail(name: unknown, mobile: unknown, uid: unknown): string;
+export function buildVerifiablePassPackage(
+  participant: Record<string, unknown>,
+  opts?: { forceMealVariant?: 'Veg' | 'Non-Veg' | null }
+): {
+  email: string;
+  variant: 'Veg' | 'Non-Veg';
+  goods: Array<{ id: string; name: string; quantity: number; variant: string }>;
+  credId: string;
+  token: string;
+  purchaseRef: string;
+  goodsHash: string;
+};
 export function validateExtractedRows(rawRows: Array<Record<string, unknown>>): {
   participants: Array<Record<string, unknown>>;
   teams: Array<Record<string, unknown>>;

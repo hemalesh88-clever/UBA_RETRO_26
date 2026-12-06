@@ -39,7 +39,7 @@ export const OFFICIAL_SPORTS_MAP = {
  */
 export const SPORT_ALIASES = [
   { pattern: /^athl?e?t(?:e|es|ics)?(?:\s*[[(].*?[\])])*$/i, sportId: 'athletics', canonical: 'Athletics' },
-  { pattern: /^athe?let(?:e|es)?(?:\s*[[(].*?[\])])*$/i, sportId: 'athletics', canonical: 'Athletics' },
+  { pattern: /^athe?let(?:e|es|ics)?(?:\s*[[(].*?[\])])*$/i, sportId: 'athletics', canonical: 'Athletics' },
   { pattern: /^badmint[oa]n(?:\s*[[(].*?[\])])*$/i, sportId: 'badminton', canonical: 'Badminton' },
   { pattern: /^throw\s*ball(?:\s*[[(].*?[\])])*$/i, sportId: 'throwball', canonical: 'Throwball' },
   { pattern: /^volley\s*ball(?:\s*[[(].*?[\])])*$/i, sportId: 'volleyball', canonical: 'Volleyball' },

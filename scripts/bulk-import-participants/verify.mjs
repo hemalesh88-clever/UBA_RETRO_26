@@ -8,6 +8,7 @@
  *   node scripts/bulk-import-participants/verify.mjs
  *   node scripts/bulk-import-participants/verify.mjs --emulator
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -47,28 +48,37 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
   const participants = dataset.participants || [];
   const teams = dataset.teams || [];
 
-  const [studentsSnap, teamsSnap, publicTeamsSnap, locksSnap, adminSnap] = await Promise.all([
+  const [studentsSnap, teamsSnap, publicTeamsSnap, locksSnap, adminSnap, qrSnap] = await Promise.all([
     db.collection('students').get(),
     db.collection('teams').get(),
     db.collection('publicTeams').get(),
     db.collection('studentUniqueLocks').get(),
     db.collection('adminUsers').get(),
+    db.collection('qrCredentials').get(),
   ]);
 
   const studentById = new Map(studentsSnap.docs.map((d) => [d.id, d.data()]));
   const lockById = new Map(locksSnap.docs.map((d) => [d.id, d.data()]));
   const teamById = new Map(teamsSnap.docs.map((d) => [d.id, d.data()]));
   const publicTeamById = new Map(publicTeamsSnap.docs.map((d) => [d.id, d.data()]));
+  const qrById = new Map(qrSnap.docs.map((d) => [d.id, d.data()]));
 
   const missingParticipants = [];
   const sportMismatches = [];
   const teamMismatches = [];
   const missingMobileLocks = [];
+  const qrHashMismatches = [];
   const sportDistribution = {};
+  const mealDistribution = { veg: 0, nonVeg: 0, unassigned: 0 };
 
   for (const doc of studentsSnap.docs) {
-    const sp = doc.data().selectedSport || 'unassigned';
+    const data = doc.data();
+    const sp = data.selectedSport || 'unassigned';
     sportDistribution[sp] = (sportDistribution[sp] || 0) + 1;
+    const mealVar = data.purchasedGoods?.[0]?.variant;
+    if (mealVar === 'Veg') mealDistribution.veg++;
+    else if (mealVar === 'Non-Veg') mealDistribution.nonVeg++;
+    else mealDistribution.unassigned++;
   }
 
   for (const expected of participants) {
@@ -95,6 +105,25 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
       const lock = lockById.get(`mobile_${expected.mobile}`);
       if (!lock || lock.uid !== expected.uid) {
         missingMobileLocks.push({ uid: expected.uid, mobile: expected.mobile });
+      }
+    }
+    if (actual.studentQrCredentialId) {
+      const cred = qrById.get(actual.studentQrCredentialId);
+      if (!cred || cred.studentId !== expected.uid || cred.status !== 'active') {
+        qrHashMismatches.push({ uid: expected.uid, issue: 'MISSING_OR_INACTIVE_QR_CRED' });
+      } else {
+        const canonical = JSON.stringify({
+          uid: expected.uid,
+          rollNumber: String(actual.rollNumber || '').trim(),
+          email: String(actual.email || '').trim().toLowerCase(),
+          selectedSport: String(actual.selectedSport || '').trim(),
+          goods: actual.purchasedGoods || [],
+          token: String(cred.token || ''),
+        });
+        const expectedDigest = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+        if (expectedDigest !== cred.goodsHash || actual.studentQrHash !== cred.goodsHash) {
+          qrHashMismatches.push({ uid: expected.uid, issue: 'SHA256_HASH_MISMATCH' });
+        }
       }
     }
   }
@@ -126,7 +155,8 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
     sportMismatches.length === 0 &&
     teamMismatches.length === 0 &&
     missingMobileLocks.length === 0 &&
-    missingTeams.length === 0;
+    missingTeams.length === 0 &&
+    qrHashMismatches.length === 0;
 
   return {
     verifiedAt: new Date().toISOString(),
@@ -138,8 +168,10 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
       teamsTotal: teamsSnap.size,
       publicTeamsTotal: publicTeamsSnap.size,
       uniqueLocksTotal: locksSnap.size,
+      qrCredentialsTotal: qrSnap.size,
       adminUsersTotal: adminSnap.size,
       sportDistribution,
+      mealDistribution,
     },
     checks: {
       expectedImportedCount: participants.length,
@@ -148,6 +180,7 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
       teamMismatchesCount: teamMismatches.length,
       missingMobileLocksCount: missingMobileLocks.length,
       missingTeamsCount: missingTeams.length,
+      qrHashMismatchesCount: qrHashMismatches.length,
     },
     anomalies: {
       missingParticipants,
@@ -155,6 +188,7 @@ export async function reconcileDatasetWithFirestore({ db, dataset }) {
       teamMismatches,
       missingMobileLocks,
       missingTeams,
+      qrHashMismatches,
     },
   };
 }

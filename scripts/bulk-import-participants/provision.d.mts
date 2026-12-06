@@ -8,6 +8,7 @@ export function provisionValidatedDataset(opts: {
   };
   dryRun?: boolean;
   confirmApply?: boolean;
+  enrichPasses?: boolean;
   provisionAuthForVerifiedEmails?: boolean;
   batchSize?: number;
   resumeCommittedIds?: Set<string>;
