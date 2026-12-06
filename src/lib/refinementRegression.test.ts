@@ -229,6 +229,7 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(studentLayoutSrc).toContain('participant-workspace-bg');
     expect(tailwindConfigSrc).toContain('elevation-floating');
     expect(appTsxSrc).toContain('RetroToastCard');
+    expect(appTsxSrc).not.toContain('<LoadingScreen');
 
     const baseToast = {
       id: 't1',

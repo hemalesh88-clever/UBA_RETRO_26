@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { WifiSlash } from '@phosphor-icons/react';
+import { SpinnerGap, WifiSlash } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
@@ -30,10 +30,24 @@ import {
   type StudentProfile,
 } from './store/appStore';
 import { scrollPortalToTop } from './utils/helpers';
-import LoadingScreen from './components/ui/LoadingScreen';
 import IntroCurtain from './components/layout/IntroCurtain';
 import RetroToastCard from './components/ui/RetroToastCard';
 import LandingPage from './pages/LandingPage';
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      aria-label="Loading view"
+      className="viewport-dynamic bg-cream flex items-center justify-center p-6"
+    >
+      <div className="flex flex-col items-center gap-2.5 text-charcoal-muted">
+        <SpinnerGap className="w-7 h-7 animate-spin text-brand" />
+      </div>
+    </div>
+  );
+}
 
 // Lazy-loaded portal routes for fast mobile initial paint
 const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
@@ -58,7 +72,7 @@ const AccessDenied = lazy(() => import('./pages/AccessDenied'));
 
 function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
   const { user, studentProfile, isAdmin, isLoading, profileFetchError } = useAppStore();
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <RouteLoadingFallback />;
   if (!user) return <Navigate to="/login" replace />;
   if (isAdmin && !studentProfile) return <Navigate to="/admin" replace />;
   if (!studentProfile && profileFetchError) return <Navigate to="/login" replace />;
@@ -68,7 +82,7 @@ function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
 
 function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAppStore();
-  if (isLoading) return <LoadingScreen />;
+  if (isLoading) return <RouteLoadingFallback />;
   if (!user) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/access-denied" replace />;
   return <>{children}</>;
@@ -76,9 +90,8 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
 
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
   const { user, studentProfile, isAdmin, isLoading } = useAppStore();
-  if (isLoading) return <LoadingScreen />;
-  if (user && isAdmin) return <Navigate to="/admin" replace />;
-  if (user && studentProfile) return <Navigate to="/dashboard" replace />;
+  if (!isLoading && user && isAdmin) return <Navigate to="/admin" replace />;
+  if (!isLoading && user && studentProfile) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 }
 
@@ -349,7 +362,7 @@ export default function App() {
       >
         {(t) => <RetroToastCard t={t} />}
       </Toaster>
-      <Suspense fallback={<LoadingScreen />}>
+      <Suspense fallback={<RouteLoadingFallback />}>
         <Routes>
           {/* Public — instant render without auth blocking */}
           <Route path="/" element={<LandingPage />} />
