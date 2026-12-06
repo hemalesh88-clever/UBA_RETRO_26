@@ -32,6 +32,7 @@ import {
 import { scrollPortalToTop } from './utils/helpers';
 import LoadingScreen from './components/ui/LoadingScreen';
 import IntroCurtain from './components/layout/IntroCurtain';
+import RetroToastCard from './components/ui/RetroToastCard';
 import LandingPage from './pages/LandingPage';
 
 // Lazy-loaded portal routes for fast mobile initial paint
@@ -338,25 +339,16 @@ export default function App() {
       <IntroCurtain />
       <Toaster
         position="top-center"
-        toastOptions={{
-          duration: 3600,
-          style: {
-            background: 'var(--color-surface-elevated)',
-            color: 'var(--color-text-primary)',
-            border: '1px solid var(--color-border)',
-            boxShadow: 'var(--shadow-lg)',
-            borderRadius: '14px',
-            fontSize: '13px',
-            fontWeight: 600,
-          },
-          success: {
-            iconTheme: { primary: '#22C55E', secondary: '#FFFFFF' },
-          },
-          error: {
-            iconTheme: { primary: '#EF4444', secondary: '#FFFFFF' },
-          },
+        gutter={10}
+        containerStyle={{
+          top: 'calc(14px + env(safe-area-inset-top, 0px))',
         }}
-      />
+        toastOptions={{
+          duration: 3800,
+        }}
+      >
+        {(t) => <RetroToastCard t={t} />}
+      </Toaster>
       <Suspense fallback={<LoadingScreen />}>
         <Routes>
           {/* Public — instant render without auth blocking */}

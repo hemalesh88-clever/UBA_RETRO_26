@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { Toast } from 'react-hot-toast';
+import RetroToastCard from '../components/ui/RetroToastCard';
 import { INITIAL_EVENT_SETTINGS } from '../store/appStore';
 import {
   APP_NAME,
@@ -28,6 +32,8 @@ import adminDashboardSrc from '../pages/admin/AdminDashboard.tsx?raw';
 import adminScannerSrc from '../pages/admin/AdminQRScanner.tsx?raw';
 import adminSettingsSrc from '../pages/admin/AdminSettings.tsx?raw';
 import adminProfileSettingsSrc from '../pages/admin/AdminProfileSettings.tsx?raw';
+import appTsxSrc from '../App.tsx?raw';
+import tailwindConfigSrc from '../../tailwind.config.js?raw';
 import studentLayoutSrcRaw from '../components/layout/StudentLayout.tsx?raw';
 import studentSettingsSrc from '../pages/student/StudentSettings.tsx?raw';
 import adminLayoutSrcRaw from '../components/layout/AdminLayout.tsx?raw';
@@ -216,5 +222,44 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(authSplitSrc).toContain('PARTNER_STORE_IMAGE');
     expect(authSplitSrc).toContain('data-testid="auth-store-showcase"');
     expect(authSplitSrc).toContain('data-testid="auth-mobile-store-banner"');
+  });
+
+  it('uses unified Phosphor iconography, layered workspaces, and custom RetroToastCard notifications', () => {
+    expect(adminLayoutSrc).toContain('admin-workspace-bg');
+    expect(studentLayoutSrc).toContain('participant-workspace-bg');
+    expect(tailwindConfigSrc).toContain('elevation-floating');
+    expect(appTsxSrc).toContain('RetroToastCard');
+
+    const baseToast = {
+      id: 't1',
+      duration: 3800,
+      pauseDuration: 0,
+      visible: true,
+      dismissed: false,
+      createdAt: Date.now(),
+      ariaProps: { role: 'status', 'aria-live': 'polite' },
+    } satisfies Partial<Toast>;
+
+    const successHtml = renderToStaticMarkup(
+      createElement(RetroToastCard, {
+        t: { ...(baseToast as Toast), type: 'success', message: 'Administrator display name updated' },
+      })
+    );
+    expect(successHtml).toContain('Confirmed');
+    expect(successHtml).toContain('Administrator display name updated');
+    expect(successHtml).toContain('Dismiss notification');
+
+    const errorHtml = renderToStaticMarkup(
+      createElement(RetroToastCard, {
+        t: {
+          ...(baseToast as Toast),
+          type: 'error',
+          ariaProps: { role: 'alert', 'aria-live': 'assertive' },
+          message: 'Please enter a valid 10-digit Indian phone number.',
+        },
+      })
+    );
+    expect(errorHtml).toContain('Action Needed');
+    expect(errorHtml).toContain('role="alert"');
   });
 });
