@@ -23,8 +23,8 @@ import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import { TableSkeleton } from '../../components/ui/Skeleton';
 import {
   getAllSportsAdmin,
+  getAllStudentsComplete,
   getAuditLogsPage,
-  getStudentsPage,
   getTeamsByStatus,
 } from '../../lib/firestore';
 import {
@@ -58,6 +58,7 @@ type ReportLevelKey = 'overview' | 'students' | 'audit';
 type ReportKey =
   | 'goods_allocation'
   | 'sport_summary'
+  | 'team_summary'
   | 'all_participants'
   | 'sport_participants'
   | 'student_goods_qr'
@@ -87,12 +88,19 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
     desc: 'Registrations, participation mode, Veg/Non-Veg meal counts & E-Passes per sport',
     icon: Trophy,
   },
-  // Level 2: Student & Meal Pass Level
+  {
+    key: 'team_summary',
+    level: 'overview',
+    label: 'Teams & Squad Rosters',
+    desc: 'Team-wise roster strength, capacity fulfillment, captains & member counts',
+    icon: Trophy,
+  },
+  // Level 2: Participant & Meal Pass Level
   {
     key: 'all_participants',
     level: 'students',
-    label: 'All Students',
-    desc: 'Complete individual registration records',
+    label: 'All Participants',
+    desc: 'Complete event participant registration records',
     icon: Users,
   },
   {
@@ -105,8 +113,8 @@ const REPORT_DEFINITIONS: ReportDefinition[] = [
   {
     key: 'sport_participants',
     level: 'students',
-    label: 'Sport-Wise Students',
-    desc: 'Individual player breakdown with custom sport fields',
+    label: 'Sport-Wise Participants',
+    desc: 'Sport-wise participant breakdown with team & review notes',
     icon: Dumbbell,
   },
   // Level 3: Governance & Immutable Audit Trail
@@ -123,14 +131,14 @@ const LEVEL_META: Array<{ key: ReportLevelKey; badge: string; title: string; sub
   {
     key: 'overview',
     badge: 'Level 1',
-    title: 'Event & Sport Summary',
-    subtitle: 'Individual registrations, E-Passes & Veg/Non-Veg meals per sport',
+    title: 'Event, Sports & Teams',
+    subtitle: 'Registrations, team rosters, E-Passes & Veg/Non-Veg meals per sport',
   },
   {
     key: 'students',
     badge: 'Level 2',
-    title: 'Students & Meal E-Passes',
-    subtitle: 'Individual participants, Meal preferences & QR status',
+    title: 'Participants & Meal E-Passes',
+    subtitle: 'All event participants, team memberships, Meal preferences & QR status',
   },
   {
     key: 'audit',
@@ -147,9 +155,6 @@ export default function AdminReports() {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get('tab') === 'audit' ? 'audit' : 'students';
   const [students, setStudents] = useState<StudentProfile[]>([]);
-  const [studentCursor, setStudentCursor] = useState<QueryDocumentSnapshot | undefined>(undefined);
-  const [hasMoreStudents, setHasMoreStudents] = useState(false);
-  const [loadingMoreStudents, setLoadingMoreStudents] = useState(false);
 
   const [sports, setSports] = useState<SportData[]>([]);
   const [teams, setTeams] = useState<TeamData[]>([]);
@@ -177,17 +182,15 @@ export default function AdminReports() {
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [pdfProgress, setPdfProgress] = useState(0);
 
-  const loadReportsData = useCallback(async () => {
+  const loadReportsData = useCallback(async (force = false) => {
     const [sRes, spRes, tRes, aRes] = await Promise.all([
-      getStudentsPage({ pageSize: 500 }),
+      getAllStudentsComplete(force),
       getAllSportsAdmin(),
       getTeamsByStatus(undefined, true).catch(() => []),
       getAuditLogsPage(100, undefined, auditActionFilter),
     ]);
     return {
       students: sRes.students,
-      studentCursor: sRes.docs[sRes.docs.length - 1],
-      hasMoreStudents: sRes.hasMore,
       sports: spRes,
       teams: tRes,
       auditLogs: aRes.logs,
@@ -195,24 +198,6 @@ export default function AdminReports() {
       hasMoreAudit: aRes.hasMore,
     };
   }, [auditActionFilter]);
-
-  const handleLoadMoreStudents = async () => {
-    if (!hasMoreStudents || !studentCursor || loadingMoreStudents) return;
-    setLoadingMoreStudents(true);
-    try {
-      const next = await getStudentsPage({ pageSize: 500, lastDoc: studentCursor });
-      setStudents((prev) => {
-        const seen = new Set(prev.map((s) => s.uid));
-        return [...prev, ...next.students.filter((s) => !seen.has(s.uid))];
-      });
-      setStudentCursor(next.docs[next.docs.length - 1]);
-      setHasMoreStudents(next.hasMore);
-    } catch {
-      toast.error('Unable to load additional student page');
-    } finally {
-      setLoadingMoreStudents(false);
-    }
-  };
 
   const handleLoadMoreAudit = async () => {
     if (!hasMoreAudit || !auditCursor || loadingMoreAudit) return;
@@ -236,10 +221,8 @@ export default function AdminReports() {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await loadReportsData();
+      const res = await loadReportsData(true);
       setStudents(res.students);
-      setStudentCursor(res.studentCursor);
-      setHasMoreStudents(res.hasMoreStudents);
       setSports(res.sports);
       setTeams(res.teams);
       setAuditLogs(res.auditLogs);
@@ -256,12 +239,10 @@ export default function AdminReports() {
 
   useEffect(() => {
     let active = true;
-    loadReportsData()
+    loadReportsData(false)
       .then((res) => {
         if (!active) return;
         setStudents(res.students);
-        setStudentCursor(res.studentCursor);
-        setHasMoreStudents(res.hasMoreStudents);
         setSports(res.sports);
         setTeams(res.teams);
         setAuditLogs(res.auditLogs);
@@ -282,6 +263,12 @@ export default function AdminReports() {
       active = false;
     };
   }, [loadReportsData]);
+
+  const teamById = useMemo(() => {
+    const map = new Map<string, TeamData>();
+    teams.forEach((t) => map.set(t.id, t));
+    return map;
+  }, [teams]);
 
   const buildRowsForReport = useCallback(
     (reportKey: ReportKey): Record<string, unknown>[] => {
@@ -330,6 +317,21 @@ export default function AdminReports() {
             });
         }
 
+        case 'team_summary': {
+          return teams
+            .filter((t) => matchesSport(t.sportId))
+            .map((t) => ({
+              Team: t.name,
+              Code: t.code,
+              Sport: getSportName(t.sportId, sports),
+              'Team Lead / Contact': t.leaderName || '—',
+              Members: `${t.memberCount} / ${t.capacity}`,
+              'Status': t.status === 'full' ? 'Qualifying (Full)' : t.status,
+              'Kit Checked In': t.checkedIn ? 'Yes' : 'Pending',
+              'Updated': formatDate(t.updatedAt),
+            }));
+        }
+
         case 'goods_allocation': {
           const allocReport = calculateSportsAllocations(students, teams, sports);
           return allocReport.bySport
@@ -355,15 +357,16 @@ export default function AdminReports() {
             .filter((s) => matchesSport(s.selectedSport))
             .map((s) => {
               const sp = getSportById(s.selectedSport, sports);
+              const teamObj = s.teamId ? teamById.get(s.teamId) : undefined;
               return {
                 'Participant Name': s.name,
-                Email: s.email,
                 Phone: s.mobile || '—',
+                Email: s.email || '—',
                 Category: getCategoryForSport(s.selectedSport),
                 Sport: getSportName(s.selectedSport, sports),
                 Participation:
                   sp?.participationModel === 'team' ? `Team (${sp.teamCapacity})` : 'Individual',
-                'Team Assigned': s.teamId ? (s.teamRole === 'leader' ? 'Leader' : 'Member') : 'None',
+                Team: teamObj ? `${teamObj.name}${s.teamRole === 'leader' ? ' (Lead)' : ''}` : 'Individual',
                 'Meal Order': formatGoodsSummary(s.purchasedGoods),
                 'Meal Delivered': s.goodsDelivered ? 'Yes' : 'No',
                 'Registered Date': formatDate(s.registrationDate),
@@ -375,8 +378,8 @@ export default function AdminReports() {
             .filter((s) => matchesSport(s.selectedSport))
             .map((s) => ({
               'Participant Name': s.name,
-              Email: s.email,
               Phone: s.mobile || '—',
+              Email: s.email || '—',
               Sport: getSportName(s.selectedSport, sports),
               'Meal Preference': formatGoodsSummary(s.purchasedGoods),
               'Order Ref': s.goodsPurchaseRef || '—',
@@ -392,19 +395,23 @@ export default function AdminReports() {
         case 'sport_participants':
           return students
             .filter((s) => matchesSport(s.selectedSport))
-            .map((s) => ({
-              Category: getCategoryForSport(s.selectedSport),
-              Sport: getSportName(s.selectedSport, sports),
-              'Participant Name': s.name,
-              Phone: s.mobile || '—',
-              Email: s.email,
-              'Meal Order': formatGoodsSummary(s.purchasedGoods),
-              'Extra Info': s.extraFields
-                ? Object.entries(s.extraFields)
-                    .map(([k, v]) => `${k}: ${v}`)
-                    .join('; ')
-                : '—',
-            }));
+            .map((s) => {
+              const teamObj = s.teamId ? teamById.get(s.teamId) : undefined;
+              return {
+                Category: getCategoryForSport(s.selectedSport),
+                Sport: getSportName(s.selectedSport, sports),
+                Team: teamObj ? teamObj.name : 'Individual',
+                'Participant Name': s.name,
+                Phone: s.mobile || '—',
+                Email: s.email || '—',
+                'Meal Order': formatGoodsSummary(s.purchasedGoods),
+                'Extra Info': s.extraFields
+                  ? Object.entries(s.extraFields)
+                      .map(([k, v]) => `${k}: ${v}`)
+                      .join('; ')
+                  : '—',
+              };
+            });
 
         case 'audit_trail':
           return auditLogs
@@ -418,7 +425,7 @@ export default function AdminReports() {
             }));
       }
     },
-    [categoryFilter, sportFilter, sports, students, teams, auditLogs, auditActionFilter]
+    [categoryFilter, sportFilter, sports, students, teams, teamById, auditLogs, auditActionFilter]
   );
 
   const filterRowsBySearch = useCallback(
@@ -737,7 +744,7 @@ export default function AdminReports() {
                   setSearchQuery(val);
                   setPage(1);
                 }}
-                placeholder="Search records by name, roll, meal, QR ID..."
+                placeholder="Search records by name, team, phone, QR ID..."
                 ariaLabel="Search reports"
               />
             </div>
@@ -878,17 +885,6 @@ export default function AdminReports() {
                 >
                   {loadingMoreAudit ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                   Load Next Audit Page
-                </button>
-              )}
-              {activeLevel !== 'audit' && hasMoreStudents && (
-                <button
-                  type="button"
-                  onClick={handleLoadMoreStudents}
-                  disabled={loadingMoreStudents}
-                  className="btn-secondary text-xs py-2 px-3"
-                >
-                  {loadingMoreStudents ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  Load Next 500 Students
                 </button>
               )}
               <button

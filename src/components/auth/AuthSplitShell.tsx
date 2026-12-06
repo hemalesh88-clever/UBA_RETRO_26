@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Building2 } from 'lucide-react';
@@ -15,22 +15,106 @@ import {
 } from '../../utils/helpers';
 import { AuthShowcaseContext } from './authShowcaseContext';
 
-const EASE_TWIN = [0.22, 1, 0.36, 1] as const;
+// Matches RIT Digital Twin AuthLayout easing & timing choreography
+const EASE_TWIN = [0.4, 0, 0.2, 1] as const;
+
+function useIsDesktopLg(): boolean {
+  const [isDesktop, setIsDesktop] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(min-width: 1024px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', update);
+      return () => mq.removeEventListener('change', update);
+    }
+    mq.addListener(update);
+    return () => mq.removeListener(update);
+  }, []);
+
+  return isDesktop;
+}
 
 /**
- * Consistent 50/50 Auth Layout for Sign In and Sign Up:
- * - Desktop LEFT HALF: Full-height Saravana Stores flagship photograph with clear
- *   upper signage, compact home logo badge, and bottom-anchored editorial caption.
- * - Desktop RIGHT HALF: Centered authentication form (<Outlet />).
- * - Mobile/Tablet (< lg): Compact store banner directly above the form card.
+ * Symmetric 50/50 Animated Auth Layout for Sign In and Sign Up (inspired by RIT Digital Twin):
+ * - Sign In (`/login`): Saravana Stores showcase on LEFT half, form card on RIGHT half.
+ * - Sign Up (`/register`): Brand showcase smoothly glides to RIGHT half (`x: '100%'`),
+ *   form panel glides symmetrically to LEFT half (`x: '-100%'`).
+ * - Mobile/Tablet (< lg) & Reduced Motion: Clean stacked layout without horizontal sliding.
  */
 export function AuthSplitLayout() {
   const location = useLocation();
   const prefersReducedMotion = useReducedMotion();
+  const isDesktopLg = useIsDesktopLg();
   const { eventSettings, sports } = useAppStore();
   const [selectedSport, setSelectedSport] = useState<SportData | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const prevPathRef = useRef(location.pathname);
 
   const isLogin = location.pathname !== '/register';
+  const enableSplitGlide = isDesktopLg && !prefersReducedMotion;
+
+  useEffect(() => {
+    if (prevPathRef.current === location.pathname) return;
+    prevPathRef.current = location.pathname;
+    const focusTimer = window.setTimeout(() => {
+      const container = mainRef.current;
+      if (!container) return;
+      const heading = container.querySelector<HTMLElement>('h1, h2');
+      if (heading) {
+        if (!heading.hasAttribute('tabindex')) {
+          heading.setAttribute('tabindex', '-1');
+        }
+        heading.focus({ preventScroll: true });
+      }
+    }, 60);
+    return () => window.clearTimeout(focusTimer);
+  }, [location.pathname]);
+
+  const panelVariants = {
+    login: {
+      x: 0,
+      transition: { duration: enableSplitGlide ? 0.4 : 0, ease: EASE_TWIN },
+    },
+    signup: {
+      x: enableSplitGlide ? '100%' : 0,
+      transition: { duration: enableSplitGlide ? 0.4 : 0, ease: EASE_TWIN },
+    },
+  };
+
+  const formPanelVariants = {
+    login: {
+      x: 0,
+      transition: { duration: enableSplitGlide ? 0.4 : 0, ease: EASE_TWIN },
+    },
+    signup: {
+      x: enableSplitGlide ? '-100%' : 0,
+      transition: { duration: enableSplitGlide ? 0.4 : 0, ease: EASE_TWIN },
+    },
+  };
+
+  const textVariants = {
+    initial: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: prefersReducedMotion
+        ? { duration: 0 }
+        : { delay: isDesktopLg ? 0.15 : 0.05, duration: 0.3, ease: EASE_TWIN },
+    },
+    exit: prefersReducedMotion
+      ? { opacity: 1, y: 0 }
+      : { opacity: 0, y: -15, transition: { duration: 0.15, ease: EASE_TWIN } },
+  };
 
   const { title: eventTitle } = getDisplayEventTitle(eventSettings);
   const activeSports = getPublicActiveSports(sports);
@@ -68,12 +152,19 @@ export function AuthSplitLayout() {
           </div>
         </div>
 
-        <div className="relative z-10 w-full viewport-auth-main flex flex-col lg:block">
-          {/* Desktop LEFT HALF (50%): Flagship Company Store Photograph Background */}
-          <aside
+        <div className="relative z-10 w-full viewport-auth-main overflow-x-clip flex flex-col lg:block">
+          {/* Desktop Brand Panel (50%): Glides symmetrically LEFT (/login) <-> RIGHT (/register) */}
+          <motion.aside
             aria-label="Saravana Stores event partner showcase"
             data-testid="auth-store-showcase"
-            className="hidden lg:flex lg:w-1/2 lg:min-h-full lg:fixed lg:inset-y-0 lg:left-0 z-20 overflow-hidden bg-shell-deep text-shell-ink border-r border-stone/30"
+            data-auth-mode={isLogin ? 'login' : 'signup'}
+            initial={false}
+            animate={isLogin ? 'login' : 'signup'}
+            variants={panelVariants}
+            style={{ willChange: enableSplitGlide ? 'transform' : undefined }}
+            className={`hidden lg:flex lg:w-1/2 lg:min-h-full lg:fixed lg:inset-y-0 lg:left-0 z-20 overflow-hidden bg-shell-deep text-shell-ink shadow-theme-lg ${
+              isLogin ? 'border-r border-stone/30' : 'border-l border-stone/30'
+            }`}
           >
             <div className="relative w-full h-full flex flex-col justify-between overflow-hidden">
               <img
@@ -113,10 +204,10 @@ export function AuthSplitLayout() {
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={isLogin ? 'login-copy' : `register-copy-${activeShowcaseSport?.id || 'default'}`}
-                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
-                    transition={{ duration: 0.25, ease: EASE_TWIN }}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                    variants={textVariants}
                     className="max-w-lg space-y-1.5"
                   >
                     <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#151C26]/88 border border-brand-light/35 backdrop-blur-sm text-brand-light text-[10px] font-bold uppercase tracking-[0.16em]">
@@ -159,11 +250,18 @@ export function AuthSplitLayout() {
                 </div>
               </div>
             </div>
-          </aside>
+          </motion.aside>
 
-          {/* RIGHT HALF (Desktop 50%) / Main Authentication Form Container */}
-          <main
+          {/* Form Panel (Desktop 50% glides RIGHT <-> LEFT cleanly) / Mobile full width */}
+          <motion.main
+            ref={mainRef}
             aria-label="Authentication form"
+            data-testid="auth-form-panel"
+            data-auth-mode={isLogin ? 'login' : 'signup'}
+            initial={false}
+            animate={isLogin ? 'login' : 'signup'}
+            variants={formPanelVariants}
+            style={{ willChange: enableSplitGlide ? 'transform' : undefined }}
             className="w-full lg:w-1/2 viewport-dynamic lg:ml-auto z-10 flex flex-col items-center justify-start lg:justify-center px-4 sm:px-6 lg:px-8 pt-2.5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:py-6 bg-cream"
           >
             {/* Mobile/Tablet compact Company Store Image Banner — taller visual prominence, minimal gaps */}
@@ -200,19 +298,24 @@ export function AuthSplitLayout() {
             </div>
 
             <div className={`w-full mx-auto lg:my-auto ${isLogin ? 'max-w-[400px]' : 'max-w-[460px]'}`}>
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={isLogin ? 'form-login' : 'form-register'}
-                  initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-                  transition={{ duration: 0.24, ease: EASE_TWIN }}
-                >
-                  <Outlet />
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                key={isLogin ? 'form-login' : 'form-register'}
+                initial={
+                  prefersReducedMotion
+                    ? false
+                    : { opacity: 0, y: isDesktopLg ? 8 : 6, scale: 0.99 }
+                }
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.28,
+                  delay: enableSplitGlide ? 0.12 : 0,
+                  ease: EASE_TWIN,
+                }}
+              >
+                <Outlet />
+              </motion.div>
             </div>
-          </main>
+          </motion.main>
         </div>
       </div>
     </AuthShowcaseContext.Provider>

@@ -15,7 +15,7 @@ import {
   Utensils,
 } from 'lucide-react';
 import AdminLayout from '../../components/layout/AdminLayout';
-import { getAllSportsAdmin, getAllStudents, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
+import { getAllSportsAdmin, getAllStudentsComplete, getAuditLogs, getTeamsByStatus } from '../../lib/firestore';
 import { useAppStore, type AuditLogRecord, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import { RETRO_OFFICIAL_IDENTITY } from '../../data/officialProgramme';
 import { calculateSportsAllocations } from '../../data/officialSports';
@@ -40,7 +40,7 @@ export default function AdminDashboard() {
     setLoadError(null);
     try {
       const [studentsRes, sportsRes, teamsRes, auditRes] = await Promise.all([
-        getAllStudents(5000, undefined, force),
+        getAllStudentsComplete(force),
         getAllSportsAdmin(),
         getTeamsByStatus(undefined, true),
         getAuditLogs(6, force),
@@ -60,7 +60,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     let active = true;
     Promise.all([
-      getAllStudents(5000),
+      getAllStudentsComplete(),
       getAllSportsAdmin(),
       getTeamsByStatus(undefined, true),
       getAuditLogs(6),

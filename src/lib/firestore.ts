@@ -991,7 +991,7 @@ export async function getAllStudents(
       return res;
     }
 
-    // Automatic cursor batching for 1,000+ student datasets
+    // Automatic cursor batching for 1,000+ participant datasets
     const allDocs: QueryDocumentSnapshot[] = [];
     let cursor: QueryDocumentSnapshot | undefined;
     while (allDocs.length < pageSize) {
@@ -1034,6 +1034,15 @@ export async function getAllStudents(
   });
   inflightStudentsPromise = { pageSize, promise };
   return promise;
+}
+
+/**
+ * Fetches 100% of participant documents across all cursor batches without any fixed upper cap.
+ */
+export async function getAllStudentsComplete(
+  forceRefresh = false
+): Promise<{ docs: QueryDocumentSnapshot[]; students: StudentProfile[] }> {
+  return getAllStudents(Number.MAX_SAFE_INTEGER, undefined, forceRefresh);
 }
 
 export async function adminUpdateStudent(

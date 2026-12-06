@@ -5,7 +5,7 @@ import {
   adminChangeTeamLeader,
   adminUpdateTeamDetails,
   getAllSportsAdmin,
-  getAllStudents,
+  getAllStudentsComplete,
   getTeamsByStatus,
   removeMemberFromTeam,
   setTeamCheckInStatus,
@@ -58,7 +58,7 @@ export default function AdminTeams() {
     try {
       const [tRes, sRes, spRes] = await Promise.all([
         getTeamsByStatus(undefined, true),
-        getAllStudents(2000, undefined, true),
+        getAllStudentsComplete(true),
         getAllSportsAdmin(),
       ]);
       setTeams(tRes);
@@ -78,7 +78,7 @@ export default function AdminTeams() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getTeamsByStatus(), getAllStudents(5000), getAllSportsAdmin()])
+    Promise.all([getTeamsByStatus(), getAllStudentsComplete(), getAllSportsAdmin()])
       .then(([tRes, sRes, spRes]) => {
         if (!active) return;
         setTeams(tRes);

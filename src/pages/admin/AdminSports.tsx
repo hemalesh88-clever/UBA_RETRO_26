@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   getAllSportsAdmin,
   getAllSports,
-  getAllStudents,
+  getAllStudentsComplete,
   createSport,
   updateSport,
   deleteSport,
@@ -92,7 +92,7 @@ export default function AdminSports() {
       const [allAdmin, activePublic, studentsRes] = await Promise.all([
         getAllSportsAdmin(),
         getAllSports(),
-        getAllStudents(5000, undefined, true),
+        getAllStudentsComplete(true),
       ]);
       setSports(allAdmin);
       setSportCounts(buildCounts(studentsRes.students));
@@ -111,7 +111,7 @@ export default function AdminSports() {
     Promise.all([
       getAllSportsAdmin(),
       getAllSports(),
-      getAllStudents(5000),
+      getAllStudentsComplete(),
     ])
       .then(([allAdmin, activePublic, studentsRes]) => {
         if (!active) return;

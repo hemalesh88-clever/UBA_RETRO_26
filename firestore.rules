@@ -523,7 +523,7 @@ service cloud.firestore {
              consent.declarationText is string && consent.submittedAt is timestamp;
     }
 
-    function isValidStudent(data, docUid) {
+    function isValidStudent(data, docUid, allowEmptyEmail) {
       return hasOnlyAllowedFields([
                'uid', 'name', 'mobile', 'email', 'className', 'department', 'section',
                'rollNumber', 'selectedSport', 'teamId', 'teamRole',
@@ -540,7 +540,8 @@ service cloud.firestore {
              data.uid == docUid && isValidDocId(data.uid) &&
              validStringLength('name', 1, 100) &&
              (!('mobile' in data) || (data.mobile is string && (data.mobile == '' || data.mobile.matches("^\\d{10}$")))) &&
-             isValidEmail(data.email) && data.email.size() <= 254 &&
+             ((allowEmptyEmail && data.email == '') || isValidEmail(data.email)) &&
+             data.email is string && data.email.size() <= 254 &&
              isValidOptionalString('className', 0, 50) &&
              isValidOptionalString('department', 0, 60) &&
              isValidOptionalString('section', 0, 20) &&
@@ -1302,7 +1303,7 @@ service cloud.firestore {
                       request.auth.token.email is string &&
                       resource.data.email == request.auth.token.email.lower());
       allow create: if isVerifiedCaller() &&
-                       isValidStudent(request.resource.data, uid) &&
+                       isValidStudent(request.resource.data, uid, isActiveAdmin()) &&
                        (!('rollNumber' in request.resource.data) ||
                         request.resource.data.rollNumber == '' ||
                         isValidRollNumber(request.resource.data.rollNumber)) &&
@@ -1316,7 +1317,7 @@ service cloud.firestore {
                         isValidStudentSportUpdate(uid) ||
                         isValidStudentGoodsLockUpdate(uid) ||
                         (isActiveAdmin() &&
-                         isValidStudent(request.resource.data, uid) &&
+                         isValidStudent(request.resource.data, uid, true) &&
                          (!('rollNumber' in request.resource.data) ||
                           request.resource.data.rollNumber == '' ||
                           ('rollNumber' in resource.data &&

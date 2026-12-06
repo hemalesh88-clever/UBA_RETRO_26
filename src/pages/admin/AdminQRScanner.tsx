@@ -941,7 +941,9 @@ export default function AdminQRScanner() {
                         <div className="rounded-xl bg-cream border border-stone overflow-hidden">
                           <div className="px-3.5 py-2 bg-shell text-[#FFF4E8] text-[11px] font-bold uppercase tracking-wider flex items-center justify-between gap-2">
                             <span>Participant Identity</span>
-                            <span className="text-brand-light font-mono truncate">{result.student.email}</span>
+                            <span className="text-brand-light font-mono truncate">
+                              {result.student.email || result.student.mobile || result.student.uid}
+                            </span>
                           </div>
                           <div className="divide-y divide-stone/70 text-xs">
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -953,7 +955,7 @@ export default function AdminQRScanner() {
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
                               <span className="text-charcoal-muted">Email</span>
                               <span className="font-medium text-charcoal text-right truncate">
-                                {result.student.email}
+                                {result.student.email || '—'}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-3 px-3.5 py-2">
@@ -966,12 +968,6 @@ export default function AdminQRScanner() {
                               <span className="text-charcoal-muted">Mobile</span>
                               <span className="font-mono text-charcoal text-right">
                                 {result.student.mobile || 'Not added'}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-3 px-3.5 py-2">
-                              <span className="text-charcoal-muted">Email</span>
-                              <span className="text-charcoal text-right truncate">
-                                {result.student.email}
                               </span>
                             </div>
                           </div>

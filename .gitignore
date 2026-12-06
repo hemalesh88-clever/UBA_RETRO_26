@@ -43,3 +43,11 @@ functions/node_modules/
 # Local Firebase emulator data
 .firebase-debug.log
 firebase-debug.log
+
+# Raw participant PII sources & local bulk-import outputs
+data-sources/*.pdf
+data-sources/*.csv
+data-sources/*.tsv
+data-sources/*.xlsx
+data-sources/*.xls
+scripts/bulk-import-participants/output/

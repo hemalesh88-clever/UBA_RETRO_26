@@ -4,14 +4,15 @@ import {
   adminCorrectStudentGoodsOrder,
   adminUpdateStudent,
   getAllSportsAdmin,
-  getAllStudents,
+  getAllStudentsComplete,
+  getTeamsByStatus,
 } from '../../lib/firestore';
 import {
   OFFICIAL_GOODS_CATALOG,
   formatGoodsSummary,
   type PurchasedGoodItem,
 } from '../../data/officialGoods';
-import { useAppStore, type SportData, type StudentProfile } from '../../store/appStore';
+import { useAppStore, type SportData, type StudentProfile, type TeamData } from '../../store/appStore';
 import AdminLayout from '../../components/layout/AdminLayout';
 import StructuredSearchInput from '../../components/ui/StructuredSearchInput';
 import {
@@ -35,11 +36,13 @@ export default function AdminStudents() {
   const { user } = useAppStore();
   const [students, setStudents] = useState<StudentProfile[]>([]);
   const [sports, setSports] = useState<SportData[]>([]);
+  const [teams, setTeams] = useState<TeamData[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [filterSport, setFilterSport] = useState('all');
+  const [filterTeam, setFilterTeam] = useState('all');
   const [filterMeal, setFilterMeal] = useState<'all' | 'veg' | 'nonveg' | 'pending'>('all');
   const [sortBy, setSortBy] = useState<'date' | 'name'>('date');
   const [page, setPage] = useState(1);
@@ -61,15 +64,17 @@ export default function AdminStudents() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [sRes, spRes] = await Promise.all([
-        getAllStudents(2000, undefined, true),
+      const [sRes, spRes, tRes] = await Promise.all([
+        getAllStudentsComplete(true),
         getAllSportsAdmin(),
+        getTeamsByStatus(undefined, true).catch(() => []),
       ]);
       setStudents(sRes.students);
       setSports(spRes);
+      setTeams(tRes);
     } catch {
       setLoadError('Failed to load participant records. Check your connection and retry.');
-      toast.error('Failed to load student records');
+      toast.error('Failed to load participant records');
     } finally {
       setLoading(false);
     }
@@ -77,17 +82,18 @@ export default function AdminStudents() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([getAllStudents(2000), getAllSportsAdmin()])
-      .then(([sRes, spRes]) => {
+    Promise.all([getAllStudentsComplete(), getAllSportsAdmin(), getTeamsByStatus().catch(() => [])])
+      .then(([sRes, spRes, tRes]) => {
         if (!active) return;
         setStudents(sRes.students);
         setSports(spRes);
+        setTeams(tRes);
         setLoadError(null);
       })
       .catch(() => {
         if (active) {
           setLoadError('Failed to load participant records. Check your connection and retry.');
-          toast.error('Failed to load student records');
+          toast.error('Failed to load participant records');
         }
       })
       .finally(() => {
@@ -98,16 +104,27 @@ export default function AdminStudents() {
     };
   }, []);
 
+  const teamNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    teams.forEach((t) => map.set(t.id, t.name));
+    return map;
+  }, [teams]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return students
       .filter((s) => {
+        const teamLabel = s.teamId ? (teamNameById.get(s.teamId) || s.teamId) : '';
         const matchSearch =
           !q ||
           s.name.toLowerCase().includes(q) ||
-          s.email.toLowerCase().includes(q) ||
-          (s.mobile || '').includes(q);
+          (s.email || '').toLowerCase().includes(q) ||
+          (s.mobile || '').includes(q) ||
+          teamLabel.toLowerCase().includes(q);
         const matchSport = filterSport === 'all' || s.selectedSport === filterSport;
+        const matchTeam =
+          filterTeam === 'all' ||
+          (filterTeam === 'individual' ? !s.teamId : s.teamId === filterTeam);
         const mealVar = s.purchasedGoods?.[0]?.variant || '';
         const matchMeal =
           filterMeal === 'all' ||
@@ -116,13 +133,13 @@ export default function AdminStudents() {
             : filterMeal === 'nonveg'
               ? mealVar === 'Non-Veg' || mealVar === 'Non-Vegetarian'
               : !s.studentQrCredentialId);
-        return matchSearch && matchSport && matchMeal;
+        return matchSearch && matchSport && matchTeam && matchMeal;
       })
       .sort((a, b) => {
         if (sortBy === 'name') return a.name.localeCompare(b.name);
         return new Date(b.registrationDate).getTime() - new Date(a.registrationDate).getTime();
       });
-  }, [students, search, filterSport, filterMeal, sortBy]);
+  }, [students, search, filterSport, filterTeam, filterMeal, sortBy, teamNameById]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -300,19 +317,19 @@ export default function AdminStudents() {
                   setSearch(val);
                   setPage(1);
                 }}
-                placeholder="Search name, email, or phone..."
+                placeholder="Search name, team, email, or phone..."
                 ariaLabel="Search participants"
               />
             </div>
 
-            <div className="col-span-1 lg:col-span-3">
+            <div className="col-span-1 lg:col-span-2">
               <select
                 value={filterSport}
                 onChange={(e) => {
                   setFilterSport(e.target.value);
                   setPage(1);
                 }}
-                aria-label="Filter students by sport"
+                aria-label="Filter participants by sport"
                 className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
               >
                 <option value="all">All Sports</option>
@@ -324,12 +341,32 @@ export default function AdminStudents() {
 
             <div className="col-span-1 lg:col-span-2">
               <select
+                value={filterTeam}
+                onChange={(e) => {
+                  setFilterTeam(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filter participants by team"
+                className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
+              >
+                <option value="all">All Teams &amp; Tracks</option>
+                <option value="individual">Individual / Unassigned</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name} ({getSportName(t.sportId, sports)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-1 lg:col-span-2">
+              <select
                 value={filterMeal}
                 onChange={(e) => {
                   setFilterMeal(e.target.value as 'all' | 'veg' | 'nonveg' | 'pending');
                   setPage(1);
                 }}
-                aria-label="Filter students by meal status"
+                aria-label="Filter participants by meal status"
                 className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
               >
                 <option value="all">All Meal States</option>
@@ -339,7 +376,7 @@ export default function AdminStudents() {
               </select>
             </div>
 
-            <div className="col-span-2 lg:col-span-2">
+            <div className="col-span-1 lg:col-span-1">
               <select
                 value={sortBy}
                 onChange={(e) => {
@@ -349,8 +386,8 @@ export default function AdminStudents() {
                 aria-label="Sort participants"
                 className="input-field h-10 sm:h-11 py-1.5 text-xs sm:text-sm"
               >
-                <option value="date">Sort: Latest Registered</option>
-                <option value="name">Sort: Name (A–Z)</option>
+                <option value="date">Latest</option>
+                <option value="name">A–Z</option>
               </select>
             </div>
           </div>
@@ -359,9 +396,9 @@ export default function AdminStudents() {
         {/* Mobile Cards (2 per row) */}
         <div className="md:hidden grid grid-cols-2 gap-2.5 sm:gap-3">
           {loading ? (
-            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">Loading student records...</div>
+            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">Loading participant records...</div>
           ) : paginated.length === 0 ? (
-            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">No students match your filters</div>
+            <div className="col-span-2 card text-center py-8 text-charcoal-muted text-sm">No participants match your filters</div>
           ) : (
             paginated.map((s) => (
                 <div key={s.uid} className="card p-3 flex flex-col justify-between gap-2 min-w-0">
@@ -377,7 +414,9 @@ export default function AdminStudents() {
                         <Edit2 className="w-3 h-3" />
                       </button>
                     </div>
-                    <div className="text-[11px] text-charcoal-muted truncate">{s.email}</div>
+                    <div className="text-[11px] text-charcoal-muted truncate">
+                      {s.email || (s.teamId ? `Team: ${teamNameById.get(s.teamId) || s.teamId}` : 'Individual entry')}
+                    </div>
                     <div className="text-[11px] font-medium text-charcoal truncate">{getSportName(s.selectedSport, sports)}</div>
                   </div>
                   <div className="flex items-center justify-between gap-1 pt-1.5 border-t border-stone text-[10px]">
@@ -401,7 +440,7 @@ export default function AdminStudents() {
             <table className="w-full">
               <thead className="border-b border-stone">
                 <tr>
-                  <th className="table-header">Student</th>
+                  <th className="table-header">Participant</th>
                   <th className="table-header">Mobile</th>
                   <th className="table-header">Sport</th>
                   <th className="table-header">Meal &amp; E-Pass</th>
@@ -428,7 +467,9 @@ export default function AdminStudents() {
                       <tr key={s.uid} className="table-row">
                         <td className="table-cell">
                           <div className="font-semibold text-charcoal">{s.name}</div>
-                          <div className="text-xs text-charcoal-muted">{s.email}</div>
+                          <div className="text-xs text-charcoal-muted">
+                            {s.email || (s.teamId ? `${teamNameById.get(s.teamId) || s.teamId}${s.teamRole === 'leader' ? ' (Lead)' : ''}` : 'No email on file')}
+                          </div>
                         </td>
                         <td className="table-cell font-mono text-xs">{s.mobile || '—'}</td>
                         <td className="table-cell">{getSportName(s.selectedSport, sports)}</td>
@@ -460,7 +501,7 @@ export default function AdminStudents() {
                             onClick={() => openStudentModal(s)}
                             aria-label={`Edit ${s.name}`}
                             className="p-2 rounded-lg text-charcoal-muted hover:text-forest hover:bg-forest/10 transition-colors"
-                            title="Inspect & Edit Student"
+                            title="Inspect & Edit Participant"
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
@@ -501,7 +542,7 @@ export default function AdminStudents() {
         </div>
       </div>
 
-      {/* Edit Student Modal */}
+      {/* Edit Participant Modal */}
       <AnimatePresence>
         {selectedStudent && (
           <motion.div
@@ -513,7 +554,7 @@ export default function AdminStudents() {
             <motion.div
               role="dialog"
               aria-modal="true"
-              aria-label="Edit Student Record"
+              aria-label="Edit Participant Record"
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -522,9 +563,9 @@ export default function AdminStudents() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="font-display text-xl font-bold text-forest uppercase">
-                    Edit Student Record
+                    Edit Participant Record
                   </h2>
-                  <p className="text-xs text-charcoal-muted">{selectedStudent.email}</p>
+                  <p className="text-xs text-charcoal-muted">{selectedStudent.email || selectedStudent.mobile || selectedStudent.uid}</p>
                 </div>
                 <button
                   type="button"

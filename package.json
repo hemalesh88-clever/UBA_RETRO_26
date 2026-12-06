@@ -9,7 +9,12 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "verify": "npm run lint && npm run build && npx vitest run src/lib/theme.test.ts src/lib/soundEffects.test.ts src/data/officialSports.test.ts src/data/officialProgramme.test.ts src/data/officialGoods.test.ts src/utils/helpers.test.ts src/lib/reportExports.test.ts src/lib/savedAccounts.test.ts src/lib/authRouting.test.ts src/lib/refinementRegression.test.ts",
+    "verify": "npm run lint && npm run build && npx vitest run src/lib/theme.test.ts src/lib/soundEffects.test.ts src/data/officialSports.test.ts src/data/officialProgramme.test.ts src/data/officialGoods.test.ts src/utils/helpers.test.ts src/lib/reportExports.test.ts src/lib/savedAccounts.test.ts src/lib/authRouting.test.ts src/lib/refinementRegression.test.ts src/lib/bulkImportPipeline.test.ts",
+    "import:extract": "node scripts/bulk-import-participants/extract.mjs",
+    "import:validate": "node scripts/bulk-import-participants/validate.mjs",
+    "import:dry-run": "node scripts/bulk-import-participants/provision.mjs --dry-run",
+    "import:production": "node scripts/bulk-import-participants/provision.mjs --apply",
+    "import:verify": "node scripts/bulk-import-participants/verify.mjs",
     "deploy": "npm run verify && firebase deploy --only hosting,firestore:rules,firestore:indexes --project uba-event"
   },
   "dependencies": {
@@ -38,8 +43,10 @@
     "@vitejs/plugin-react": "^6.3.0",
     "autoprefixer": "^10.7.1",
     "oxlint": "^1.94.0",
+    "pdfjs-dist": "^6.5.438",
     "postcss": "^8.5.34",
     "tailwindcss": "^3.4.19",
+    "tesseract.js": "^7.0.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
