@@ -230,6 +230,7 @@ describe('RETRO Production Refinement & Consistency Guardrails', () => {
     expect(tailwindConfigSrc).toContain('elevation-floating');
     expect(appTsxSrc).toContain('RetroToastCard');
     expect(appTsxSrc).not.toContain('<LoadingScreen');
+    expect(appTsxSrc).not.toContain('RouteLoadingFallback');
 
     const baseToast = {
       id: 't1',

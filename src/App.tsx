@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
-import { SpinnerGap, WifiSlash } from '@phosphor-icons/react';
+import { WifiSlash } from '@phosphor-icons/react';
 import { Toaster } from 'react-hot-toast';
 import { auth } from './lib/firebase';
 import {
@@ -33,33 +33,18 @@ import { scrollPortalToTop } from './utils/helpers';
 import IntroCurtain from './components/layout/IntroCurtain';
 import RetroToastCard from './components/ui/RetroToastCard';
 import LandingPage from './pages/LandingPage';
+import AuthSplitLayout from './components/auth/AuthSplitShell';
+import RegisterPage from './pages/RegisterPage';
+import LoginPage from './pages/LoginPage';
+import StudentDashboard from './pages/student/Dashboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
-function RouteLoadingFallback() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-label="Loading view"
-      className="viewport-dynamic bg-cream flex items-center justify-center p-6"
-    >
-      <div className="flex flex-col items-center gap-2.5 text-charcoal-muted">
-        <SpinnerGap className="w-7 h-7 animate-spin text-brand" />
-      </div>
-    </div>
-  );
-}
-
-// Lazy-loaded portal routes for fast mobile initial paint
-const AuthSplitLayout = lazy(() => import('./components/auth/AuthSplitShell'));
-const RegisterPage = lazy(() => import('./pages/RegisterPage'));
-const LoginPage = lazy(() => import('./pages/LoginPage'));
-const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
+// Secondary routes pre-warmed quietly after initial paint so curtain unseals straight into content
 const StudentSports = lazy(() => import('./pages/student/StudentSports'));
 const StudentSettings = lazy(() => import('./pages/student/StudentSettings'));
 const StudentProfilePage = lazy(() => import('./pages/student/StudentProfilePage'));
 const SquadHub = lazy(() => import('./pages/student/SquadHub'));
 const MyTeamPage = lazy(() => import('./pages/student/MyTeam'));
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminSports = lazy(() => import('./pages/admin/AdminSports'));
 const AdminStudents = lazy(() => import('./pages/admin/AdminStudents'));
 const AdminTeams = lazy(() => import('./pages/admin/AdminTeams'));
@@ -72,7 +57,7 @@ const AccessDenied = lazy(() => import('./pages/AccessDenied'));
 
 function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
   const { user, studentProfile, isAdmin, isLoading, profileFetchError } = useAppStore();
-  if (isLoading) return <RouteLoadingFallback />;
+  if (isLoading) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (isAdmin && !studentProfile) return <Navigate to="/admin" replace />;
   if (!studentProfile && profileFetchError) return <Navigate to="/login" replace />;
@@ -82,7 +67,7 @@ function ProtectedStudentRoute({ children }: { children: React.ReactNode }) {
 
 function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
   const { user, isAdmin, isLoading } = useAppStore();
-  if (isLoading) return <RouteLoadingFallback />;
+  if (isLoading) return null;
   if (!user) return <Navigate to="/login" replace />;
   if (!isAdmin) return <Navigate to="/access-denied" replace />;
   return <>{children}</>;
@@ -362,7 +347,7 @@ export default function App() {
       >
         {(t) => <RetroToastCard t={t} />}
       </Toaster>
-      <Suspense fallback={<RouteLoadingFallback />}>
+      <Suspense fallback={null}>
         <Routes>
           {/* Public — instant render without auth blocking */}
           <Route path="/" element={<LandingPage />} />

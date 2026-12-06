@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { useAppStore } from '../../store/appStore';
 import RetroLogo from '../ui/RetroLogo';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -23,6 +24,9 @@ function prefersReducedMotionSetting(): boolean {
  * - Click/Tap: Skips immediately.
  */
 export default function IntroCurtain() {
+  const isAuthLoading = useAppStore((s) => s.isLoading);
+  const [minHoldDone, setMinHoldDone] = useState(() => prefersReducedMotionSetting());
+  const [maxHoldReached, setMaxHoldReached] = useState(() => prefersReducedMotionSetting());
   const [phase, setPhase] = useState<'holding' | 'opening' | 'done'>(() =>
     prefersReducedMotionSetting() ? 'done' : 'holding'
   );
@@ -37,19 +41,33 @@ export default function IntroCurtain() {
   useEffect(() => {
     if (prefersReducedMotionSetting()) return undefined;
 
-    const openTimer = window.setTimeout(() => {
-      setPhase((curr) => (curr === 'holding' ? 'opening' : curr));
-    }, 800);
-
-    const doneTimer = window.setTimeout(() => {
-      setPhase('done');
-    }, 1400);
+    const minTimer = window.setTimeout(() => setMinHoldDone(true), 800);
+    const maxTimer = window.setTimeout(() => setMaxHoldReached(true), 2600);
 
     return () => {
-      window.clearTimeout(openTimer);
-      window.clearTimeout(doneTimer);
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
     };
   }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotionSetting() || phase !== 'holding') return undefined;
+    if ((minHoldDone && !isAuthLoading) || maxHoldReached) {
+      const startOpen = window.setTimeout(() => {
+        setPhase('opening');
+      }, 0);
+      return () => window.clearTimeout(startOpen);
+    }
+    return undefined;
+  }, [phase, minHoldDone, isAuthLoading, maxHoldReached]);
+
+  useEffect(() => {
+    if (phase !== 'opening') return undefined;
+    const doneTimer = window.setTimeout(() => {
+      setPhase('done');
+    }, 600);
+    return () => window.clearTimeout(doneTimer);
+  }, [phase]);
 
   if (phase === 'done') {
     return null;
